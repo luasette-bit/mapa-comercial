@@ -228,3 +228,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Na tela de registrar contato, **Registrar contato** (o que já aconteceu, conta no relatório) e **Próximo contato** (quando ligar de novo, não conta no relatório) viraram dois blocos, cada um com o próprio botão. O Próximo contato fica no topo da coluna da direita (no celular, logo abaixo do registro).
 - O bloco mostra o retorno já marcado (ou atrasado, em vermelho), atalhos (amanhã, 2 dias, 1 e 2 semanas em dias úteis), dia, hora e lembrete. Botões: **Agendar/Remarcar retorno** (`modo=retorno`) e **Tirar retorno** (`modo=tirar`): só atualizam `fichas.retorno_em`/`retorno_nota`, sem criar registro; o formulário continua aberto e o que foi digitado no contato não se perde (só o bloco é redesenhado por `blocoProximo()`).
 - "Salvar contato" continua salvando o retorno junto se ele foi mudado e não agendado; o retorno que vencia hoje continua saindo da agenda ao salvar um contato; Negativa → Follow-up semestral continua marcando o retorno de 6 meses.
+
+## v88 — "Hoje" no Próximo contato e no calendário
+- Bloco Próximo contato: atalho **Hoje**. Calendário (seletor de data): **Hoje** junto dos atalhos (saiu do rodapé, onde era só um link).
+- Retorno para hoje: se a hora está vazia ou já passou, o sistema sugere o próximo horário cheio ou meia hora, com 30 minutos de folga (`horaDeHoje()`), tanto pelo atalho quanto escolhendo hoje no calendário. Agendar para um horário de hoje que já passou avisa e não salva.

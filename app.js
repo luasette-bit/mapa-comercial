@@ -2029,7 +2029,7 @@
     return `<section class="px-caixa" id="rg-ligar" aria-labelledby="px-tit">
       <div class="px-cab"><span class="px-cab-ico">${ICO_CAL}</span><span class="pilha" style="gap:0"><b id="px-tit">Próximo contato</b><span class="t12 fraco">Quando ligar de novo. Não conta no relatório.</span></span></div>
       ${marcado}
-      <div class="px-atalhos">${[[1, "Amanhã"], [2, "Em 2 dias"], [5, "1 semana"], [10, "2 semanas"]].map(([n, l]) => `<button type="button" class="mini" data-acao="lg-ret" data-d="${n}">${l}</button>`).join("")}</div>
+      <div class="px-atalhos">${[["hoje", "Hoje"], [1, "Amanhã"], [2, "Em 2 dias"], [5, "1 semana"], [10, "2 semanas"]].map(([n, l]) => `<button type="button" class="mini" data-acao="lg-ret" data-d="${n}">${l}</button>`).join("")}</div>
       <div class="px-campos">
         <div class="campo"><label for="rt-data">Dia</label><input id="rt-data" name="retorno_data" type="date" class="input" value="${esc(retDia)}" min="${vence ? retDia : hj}"></div>
         <div class="campo"><label for="rt-hora">Hora</label><input id="rt-hora" name="retorno_hora" type="time" class="input" value="${esc(ret.slice(11, 16))}"></div>
@@ -2311,6 +2311,7 @@
     }
     if (modo === "tirar") { d.retorno_em = null; d.retorno_nota = null; }
     if (modo === "retorno" && !rd) { toast("Escolha o dia do próximo contato."); $("#rt-data")?.focus(); return; }
+    if (modo === "retorno" && rd === hojeISO() && new Date(d.retorno_em).getTime() < Date.now() - 60e3) { toast(rh ? "Esse horário de hoje já passou. Escolha um horário mais tarde." : "Para hoje, escolha a hora."); $("#rt-hora")?.focus(); return; }
     if (d.retorno_em && (modo === "dados" || modo === "retorno") && diaDe(d.retorno_em) < hojeISO() && !(f && igual("retorno_em", f.retorno_em, d.retorno_em))) { toast("O dia de ligar de novo já passou. Escolha hoje ou outro dia."); $("#rt-data")?.focus(); return; }
     if (!f) {
       const dup = L.fichas.find((x) => x.usuario_id === S.user.id && ((d.cnpj && x.cnpj === d.cnpj) || norm(x.nome) === norm(d.nome)));
@@ -3395,6 +3396,11 @@
       case "lg-ret": {
         const n = +b.dataset.d, d = $("#rt-data"), h = $("#rt-hora");
         if (!d) break;
+        if (b.dataset.d === "hoje") {
+          // hoje: o próximo horário cheio ou meia hora, com pelo menos 30 minutos de folga
+          d.value = hojeISO(); dpSemana?.(d); horaDeHoje(h);
+          d.form && (d.form.dataset.sujo = "1"); break;
+        }
         if (!n) { d.value = ""; if (h) h.value = ""; const no = $("#rt-nota"); if (no) no.value = ""; }
         else { d.value = diasUteis(n); if (h && !h.value) h.value = "09:00"; }
         break;
@@ -5433,8 +5439,8 @@
       <div class="dp-g">${["D", "S", "T", "Q", "Q", "S", "S"].map((x) => `<span class="dp-s">${x}</span>`).join("")}${cel.join("")}</div>
       ${marc.size ? `<div class="dp-leg"><i></i> dia que já tem retorno ou demo marcados</div>` : ""}
       ${comHora ? `<div class="dp-hora"><label for="dp-hora">Hora</label><input id="dp-hora" type="time" class="input" value="${hora}" step="300"></div>` : ""}
-      <div class="dp-atalhos">${[["1", "Amanhã"], ["7", "1 semana"], ["30", "1 mês"], ["182", "6 meses"]].map(([n, l]) => `<button type="button" data-dp="atalho" data-v="${n}" class="${DP.sel === somaDias(hoje, +n) ? "on" : ""}">${l}</button>`).join("")}</div>
-      <div class="dp-rod"><button type="button" class="dp-lk" data-dp="limpar">Limpar</button><button type="button" class="dp-lk" data-dp="hoje">Hoje</button><button type="button" class="dp-ok" data-dp="ok">Escolher</button></div>`;
+      <div class="dp-atalhos">${[["0", "Hoje"], ["1", "Amanhã"], ["7", "1 semana"], ["30", "1 mês"], ["182", "6 meses"]].map(([n, l]) => `<button type="button" data-dp="atalho" data-v="${n}" class="${DP.sel === somaDias(hoje, +n) ? "on" : ""}">${l}</button>`).join("")}</div>
+      <div class="dp-rod"><button type="button" class="dp-lk" data-dp="limpar">Limpar</button><button type="button" class="dp-ok" data-dp="ok">Escolher</button></div>`;
   }
   function dpPosicionar() {
     const P = DP.el, inp = DP.input; if (!P || !inp?.isConnected) return dpFechar();
@@ -5451,11 +5457,18 @@
     inp.closest(".dp-wrap")?.classList.add("dp-aberto");
   }
   function dpFechar() { DP.input?.closest(".dp-wrap")?.classList.remove("dp-aberto"); DP.el?.remove(); DP.el = null; DP.input = null; }
+  // retorno para hoje: se a hora está vazia ou já passou, sugere o próximo horário cheio ou meia hora, com 30 minutos de folga
+  function horaDeHoje(h) {
+    if (!h) return;
+    const agora = localSP(new Date().toISOString()), min = +agora.slice(11, 13) * 60 + +agora.slice(14, 16) + 30, slot = Math.ceil(min / 30) * 30;
+    if (!h.value || h.value <= agora.slice(11, 16)) h.value = slot < 24 * 60 ? `${String(Math.floor(slot / 60)).padStart(2, "0")}:${String(slot % 60).padStart(2, "0")}` : "23:30";
+  }
   function dpAplicar(valor) {
     const inp = DP.input; if (!inp) return;
     if (valor && inp.type === "datetime-local") valor += "T" + ($("#dp-hora")?.value || "09:00");
     inp.value = valor || "";
     inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true }));
+    if (inp.id === "rt-data" && valor === hojeISO()) horaDeHoje($("#rt-hora"));
     dpSemana(inp); dpFechar(); inp.focus({ preventScroll: true });
   }
   function dpSemana(inp) {
