@@ -2019,6 +2019,26 @@
     if (!regs.length) return `<div class="rg-ult"><b>Últimos contatos</b><span class="t12 fraco">Primeiro contato com esta administradora.</span></div>`;
     return `<div class="rg-ult"><b>Últimos contatos</b>${regs.map((r) => `<div class="rg-ult-item"><span class="t12 fraco num">${ddmmaaaa(r.data)}</span><span class="t13">${esc(rotuloReg(r))}</span>${r.texto ? `<span class="t12 fraco">${esc(r.texto.length > 120 ? r.texto.slice(0, 120) + "…" : r.texto)}</span>` : ""}</div>`).join("")}</div>`;
   }
+  // Próximo contato: separado do registro do contato, com botão próprio (agendar não conta no relatório)
+  const ICO_CAL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+  function blocoProximo(f) {
+    const hj = hojeISO(), ret = f?.retorno_em ? localSP(f.retorno_em) : "", retDia = ret.slice(0, 10), atrasado = ret && retDia < hj, vence = ret && retDia <= hj;
+    const marcado = ret
+      ? `<div class="px-marcado ${atrasado ? "px-atrasado" : ""}"><span class="px-ico">${ICO_CAL}</span><span class="pilha" style="gap:1px;min-width:0"><span class="px-rot">${atrasado ? "Atrasado desde" : "Marcado para"}</span><b>${esc(quandoTxt(f.retorno_em).replace(" · ", " às "))}</b>${f.retorno_nota ? `<span class="px-nota">${esc(f.retorno_nota)}</span>` : ""}</span></div>`
+      : `<div class="px-vazio">Nenhum retorno marcado.</div>`;
+    return `<section class="px-caixa" id="rg-ligar" aria-labelledby="px-tit">
+      <div class="px-cab"><span class="px-cab-ico">${ICO_CAL}</span><span class="pilha" style="gap:0"><b id="px-tit">Próximo contato</b><span class="t12 fraco">Quando ligar de novo. Não conta no relatório.</span></span></div>
+      ${marcado}
+      <div class="px-atalhos">${[[1, "Amanhã"], [2, "Em 2 dias"], [5, "1 semana"], [10, "2 semanas"]].map(([n, l]) => `<button type="button" class="mini" data-acao="lg-ret" data-d="${n}">${l}</button>`).join("")}</div>
+      <div class="px-campos">
+        <div class="campo"><label for="rt-data">Dia</label><input id="rt-data" name="retorno_data" type="date" class="input" value="${esc(retDia)}" min="${vence ? retDia : hj}"></div>
+        <div class="campo"><label for="rt-hora">Hora</label><input id="rt-hora" name="retorno_hora" type="time" class="input" value="${esc(ret.slice(11, 16))}"></div>
+        <div class="campo px-largo"><label for="rt-nota">Lembrete</label><input id="rt-nota" name="retorno_nota" class="input" maxlength="300" value="${esc(f?.retorno_nota || "")}" placeholder="Ex.: falar com a Isabeli"></div>
+      </div>
+      <span class="t12 fraco">${vence ? "Ao salvar um contato hoje, este retorno sai da agenda. Para manter um, marque outro dia." : "Sem hora, o aviso chega às 9h."}</span>
+      <div class="px-acoes"><button type="submit" name="modo" value="retorno" class="btn px-agendar">${ret ? "Remarcar retorno" : "Agendar retorno"}</button>${ret ? '<button type="submit" name="modo" value="tirar" class="px-tirar">Tirar retorno</button>' : ""}</div>
+    </section>`;
+  }
   function formLigacao(f, op = {}) {
     const L = S.lg, hj = hojeISO(), existe = !!f?.id;
     const ret = f?.retorno_em ? localSP(f.retorno_em) : "", retDia = ret.slice(0, 10), vence = ret && retDia <= hj;
@@ -2044,7 +2064,7 @@
       <section class="rg-passo rg-registro" data-passo="contato" ${noCadastro ? "hidden" : ""}>
         <div class="rg-grade">
           <div class="pilha" style="gap:14px;min-width:0">
-            <div class="caixa-cinza rg-caixa"><b>Registrar contato</b>
+            <div class="caixa-cinza rg-caixa"><div class="px-cab rg-cab-contato"><span class="px-cab-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><span class="pilha" style="gap:0"><b>Registrar contato</b><span class="t12 fraco">O que já aconteceu. Conta no relatório.</span></span></div>
               <div class="rg-linha2">
                 <div class="campo"><label for="rg-data">Dia</label><input id="rg-data" name="data" type="date" class="input" value="${hj}" max="${hj}"></div>
                 <div class="campo" style="min-width:0"><span class="rotulo">Contato feito por</span><div class="chips">${Object.entries(CANAL).map(([k, l], i) => `<label class="chip-radio"><input type="radio" name="canal" value="${k}" ${i === 0 ? "checked" : ""}><span>${l}</span></label>`).join("")}</div></div>
@@ -2064,20 +2084,11 @@
               <div id="rg-demo" class="linha-flex" hidden><div class="campo"><label for="rg-demo-em">Dia e hora da demonstração</label><input id="rg-demo-em" name="rg_demo_em" type="datetime-local" class="input" value="${esc(f?.demo_em ? localSP(f.demo_em) : "")}" max="${esc(localSP(new Date().toISOString()).slice(0, 10))}T23:59"></div><div class="campo"><label for="rg-formato">Formato</label><select id="rg-formato" name="rg_formato" class="input"><option value="virtual">Virtual</option><option value="presencial" ${f?.demo_formato === "presencial" ? "selected" : ""}>Presencial</option></select></div><div class="campo" id="rg-apres-c" hidden><label for="rg-apres">Quem apresentou</label><select id="rg-apres" name="rg_apresentador" class="input"><option value="Leonardo">Leonardo</option><option value="Matheus">Matheus (cobrindo férias)</option></select></div></div>
               <div id="rg-painel" class="rg-painel" hidden></div>
               <div class="campo"><label for="rg-texto">Anotação</label><textarea id="rg-texto" name="texto" class="input lg-texto" rows="3" placeholder="Com quem falou, o que disse, próximo passo…"></textarea></div>
+              ${op.cnpj ? `<label class="lg-check"><input type="checkbox" name="proxima" ${L.proxima !== false ? "checked" : ""}> <span>Depois de salvar, abrir a próxima da lista</span></label>` : ""}
+              <div class="linha-flex rg-salvar"><button type="submit" name="modo" value="ligacao" class="btn btn-primario">${existe ? "Salvar contato" : op.cnpj ? "Salvar contato" : "Criar e salvar contato"}</button><span class="rg-conta t12" id="rg-conta" aria-live="polite">Escolha o que aconteceu.</span></div>
             </div>
-            <div class="caixa-cinza" id="rg-ligar"><b>Ligar de novo</b>
-              <div class="chips">${[[1, "Amanhã"], [2, "Em 2 dias"], [5, "Em 1 semana"], [10, "Em 2 semanas"]].map(([n, l]) => `<button type="button" class="mini" data-acao="lg-ret" data-d="${n}">${l}</button>`).join("")}<button type="button" class="mini" data-acao="lg-ret" data-d="0">Sem retorno</button></div>
-              <div class="linha-flex" style="align-items:flex-end;gap:12px">
-                <div class="campo" style="min-width:150px"><label for="rt-data">Dia</label><input id="rt-data" name="retorno_data" type="date" class="input" value="${esc(retDia)}" min="${vence ? retDia : hj}"></div>
-                <div class="campo" style="min-width:110px"><label for="rt-hora">Hora</label><input id="rt-hora" name="retorno_hora" type="time" class="input" value="${esc(ret.slice(11, 16))}"></div>
-                <div class="campo" style="flex:1 1 200px"><label for="rt-nota">Lembrete</label><input id="rt-nota" name="retorno_nota" class="input" maxlength="300" value="${esc(f?.retorno_nota || "")}" placeholder="Ex.: falar com a Isabeli"></div>
-              </div>
-              <span class="t12 fraco">${vence ? `Este retorno é de ${retDia === hj ? "hoje" : ddmm(retDia)}: ao salvar o contato ele sai da agenda. Para marcar outro, mude o dia.` : "Sem hora, o aviso chega às 9h. O retorno aparece na Agenda e você recebe um aviso no horário."}</span>
-            </div>
-            ${op.cnpj ? `<label class="lg-check"><input type="checkbox" name="proxima" ${L.proxima !== false ? "checked" : ""}> <span>Depois de salvar, abrir a próxima da lista</span></label>` : ""}
-            <div class="linha-flex rg-salvar"><button type="submit" name="modo" value="ligacao" class="btn btn-primario">${existe ? "Salvar contato" : op.cnpj ? "Salvar contato" : "Criar e salvar contato"}</button><span class="rg-conta t12" id="rg-conta" aria-live="polite">Escolha o que aconteceu.</span></div>
           </div>
-          <aside class="rg-lado"><div class="rg-resumo" id="rg-resumo">${resumoCadastro(f || {})}</div>${ultimosContatos(f)}</aside>
+          <aside class="rg-lado">${blocoProximo(f)}<div class="rg-resumo" id="rg-resumo">${resumoCadastro(f || {})}</div>${ultimosContatos(f)}</aside>
         </div>
       </section>
     </form>`;
@@ -2298,7 +2309,9 @@
         d.retorno_em = tsSP(nd, "09:00"); d.retorno_nota = "Follow-up semestral";
       } else { d.retorno_em = null; d.retorno_nota = null; }
     }
-    if (d.retorno_em && modo === "dados" && diaDe(d.retorno_em) < hojeISO() && !(f && igual("retorno_em", f.retorno_em, d.retorno_em))) { toast("O dia de ligar de novo já passou. Escolha hoje ou outro dia."); $("#rt-data")?.focus(); return; }
+    if (modo === "tirar") { d.retorno_em = null; d.retorno_nota = null; }
+    if (modo === "retorno" && !rd) { toast("Escolha o dia do próximo contato."); $("#rt-data")?.focus(); return; }
+    if (d.retorno_em && (modo === "dados" || modo === "retorno") && diaDe(d.retorno_em) < hojeISO() && !(f && igual("retorno_em", f.retorno_em, d.retorno_em))) { toast("O dia de ligar de novo já passou. Escolha hoje ou outro dia."); $("#rt-data")?.focus(); return; }
     if (!f) {
       const dup = L.fichas.find((x) => x.usuario_id === S.user.id && ((d.cnpj && x.cnpj === d.cnpj) || norm(x.nome) === norm(d.nome)));
       if (dup) { toast("Essa administradora já tem ficha. Abri a ficha dela."); if (mapa) { abrirFicha(dup.id); return; } L.novo = false; L.sel = dup.id; render(); return; }
@@ -2320,11 +2333,19 @@
       }
       const { data: nf } = await sb.from("fichas").select(COLS_FICHA).eq("id", id).single();
       if (nf) L.fichas[L.fichas.findIndex((x) => x.id === nf.id)] = nf;
+      if ((modo === "retorno" || modo === "tirar") && f && nf) {
+        derivar(); carregarAgenda();
+        const box = form.querySelector("#rg-ligar"); if (box) { box.outerHTML = blocoProximo(nf); form.querySelector("#rg-ligar")?.classList.add("px-salvo"); }
+        if (form.elements.retorno_orig) form.elements.retorno_orig.value = nf.retorno_em ? localSP(nf.retorno_em) : "";
+        form.querySelectorAll("button[type=submit]").forEach((b) => (b.disabled = false));
+        toast(nf.retorno_em ? `Retorno agendado: ${quandoTxt(nf.retorno_em).toLowerCase()}.` : "Retorno tirado da agenda.");
+        return;
+      }
       if (!mapa) { L.novo = false; L.sel = id; L.registrar = null; if (novo) L.gvAberto = novo.id; }
       L.passo = null;
       derivar(); form.dataset.sujo = "";
       const salvo = novo && L.regs.find((x) => x.id === novo.id);
-      toast(salvo ? (contaComoContato(salvo) ? `Salvo como ${salvo.nova ? "contato novo" : "follow-up"}${nf?.retorno_em ? ` · ligar de novo ${quandoTxt(nf.retorno_em).toLowerCase()}` : ""}.` : salvo.tipo === "sem_contato" ? "Salvo como sem contato." : "Registro salvo.") : f ? "Dados salvos." : "Ficha criada.");
+      toast(!salvo && modo === "retorno" ? `Ficha criada · retorno ${quandoTxt(nf?.retorno_em || d.retorno_em).toLowerCase()}.` : salvo ? (contaComoContato(salvo) ? `Salvo como ${salvo.nova ? "contato novo" : "follow-up"}${nf?.retorno_em ? ` · ligar de novo ${quandoTxt(nf.retorno_em).toLowerCase()}` : ""}.` : salvo.tipo === "sem_contato" ? "Salvo como sem contato." : "Registro salvo.") : f ? "Dados salvos." : "Ficha criada.");
       carregarAgenda();
       // demonstração realizada: vai direto para o Painel de Demonstrações Realizadas, com o cartão novo em destaque
       if (salvo?.tipo === "demo_realizada") {
@@ -3428,7 +3449,7 @@
     const f = ev.target, a = f.dataset.acao;
     if (!a || !(a.startsWith("lg-") || a.startsWith("rl-") || a.startsWith("vd-"))) return;
     ev.preventDefault();
-    if (a === "lg-salvar") salvarTudo(f, ev.submitter?.value === "dados" ? "dados" : "ligacao");
+    if (a === "lg-salvar") salvarTudo(f, ["dados", "retorno", "tirar"].includes(ev.submitter?.value) ? ev.submitter.value : "ligacao");
     if (a === "vd-perda") { const m = new FormData(f).get("motivo"); if (!m) { toast("Escolha o motivo."); return; } const id = S.vd.perder; S.vd.perder = null; await perderNegocio(id, String(m)); }
     if (a === "rl-obs") { const fd = new FormData(f); const obs = [0, 1, 2].map((i) => ({ titulo: String(fd.get("t" + i) || "").trim(), texto: String(fd.get("x" + i) || "").trim() })).filter((o) => o.titulo || o.texto); if (await salvarRel({ observacoes: obs })) { S.rl.editObs = false; toast("Observações salvas."); render(); } }
     if (a === "rl-reg") salvarEdicaoReg(f);

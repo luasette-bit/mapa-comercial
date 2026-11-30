@@ -223,3 +223,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - **Aviso de 5 minutos**: ganhou os botões "Abrir ficha" e "Adiar 10 min" e fica na tela até a pessoa agir. Adiar guarda em `mapa-adiados` e avisa de novo como "Lembrete · …" (descarta se passou mais de 1 hora).
 - `sw.js` trata os botões: com o sistema aberto manda a ação para a aba; com o sistema fechado abre a ficha (`?abrir=`) ou a agenda (`#/agenda`).
 - Os avisos só chegam com o sistema aberto em alguma aba (pode estar minimizado). Para chegar com tudo fechado seria preciso Web Push pelo servidor.
+
+## v87 — Próximo contato separado do registro do contato
+- Na tela de registrar contato, **Registrar contato** (o que já aconteceu, conta no relatório) e **Próximo contato** (quando ligar de novo, não conta no relatório) viraram dois blocos, cada um com o próprio botão. O Próximo contato fica no topo da coluna da direita (no celular, logo abaixo do registro).
+- O bloco mostra o retorno já marcado (ou atrasado, em vermelho), atalhos (amanhã, 2 dias, 1 e 2 semanas em dias úteis), dia, hora e lembrete. Botões: **Agendar/Remarcar retorno** (`modo=retorno`) e **Tirar retorno** (`modo=tirar`): só atualizam `fichas.retorno_em`/`retorno_nota`, sem criar registro; o formulário continua aberto e o que foi digitado no contato não se perde (só o bloco é redesenhado por `blocoProximo()`).
+- "Salvar contato" continua salvando o retorno junto se ele foi mudado e não agendado; o retorno que vencia hoje continua saindo da agenda ao salvar um contato; Negativa → Follow-up semestral continua marcando o retorno de 6 meses.
