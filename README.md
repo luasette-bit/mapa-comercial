@@ -246,3 +246,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Sócios da Receita (tabela `socios`, pelo CNPJ básico) aparecem como sugestão: um clique e entram na lista.
 - A lista só é gravada quando a pessoa mexe nela (agendar retorno ou registrar contato não mexem em `contatos`). Tirar alguém apaga o contato (regra do banco: só o dono do contato apaga). O que foi digitado na lista sobrevive a redesenhos da tela.
 - Celular: gaveta grande ocupa a tela toda (sem a faixa à esquerda).
+
+## v92 — Papel das pessoas em lista fechada
+- O papel de cada pessoa (Cadastro → Responsáveis, sócios e donos) virou uma lista que mostra sempre todas as opções (Sócio, Sócio-administrador, Dono, Proprietário, Responsável, Gerente, Síndico, Financeiro, Administrativo). "Outro…" troca a lista por um campo para escrever. Antes era uma sugestão do navegador, que só mostrava as opções parecidas com o que já estava escrito.

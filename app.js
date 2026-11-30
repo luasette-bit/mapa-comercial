@@ -386,6 +386,7 @@
     const v = [...f.elements].filter((e) => e.name && e.type !== "submit" && e.type !== "hidden").map((e) => [e.name, e.type === "radio" || e.type === "checkbox" ? e.value : null, e.type === "radio" || e.type === "checkbox" ? e.checked : e.value]);
     // a lista de pessoas tem campos repetidos: guarda o bloco inteiro com o que foi digitado
     const ps = f.querySelector(".ps-bloco[data-mexeu]");
+    if (ps) ps.querySelectorAll("option").forEach((o) => o.toggleAttribute("selected", o.selected));
     if (ps) ps.querySelectorAll("input").forEach((i) => { if (i.type === "radio") i.toggleAttribute("checked", i.checked); else i.setAttribute("value", i.value); });
     return { chave: (f.dataset.ficha || "") + "|" + (f.dataset.cnpj || ""), v, foco: document.activeElement?.id, ps: ps?.outerHTML };
   }
@@ -1994,7 +1995,13 @@
   ];
   /* ---- Pessoas da administradora (responsáveis, sócios, donos): várias por ficha, guardadas na tabela contatos.
      A marcada como principal vira fichas.responsavel / numero_responsavel (é a que aparece nos resumos, na agenda e nos avisos). */
-  const PAPEIS = ["Sócio", "Dono", "Responsável", "Gerente", "Síndico", "Financeiro", "Administrativo"];
+  const PAPEIS = ["Sócio", "Sócio-administrador", "Dono", "Proprietário", "Responsável", "Gerente", "Síndico", "Financeiro", "Administrativo"];
+  // papel: lista fechada que mostra sempre todas as opções; "Outro…" vira um campo para escrever
+  function campoPapel(v) {
+    v = String(v || "");
+    const opts = (v && !PAPEIS.some((x) => norm(x) === norm(v)) ? [v, ...PAPEIS] : PAPEIS);
+    return `<select name="ps_cargo" class="input" aria-label="Papel"><option value="">Escolha…</option>${opts.map((x) => `<option ${norm(x) === norm(v) ? "selected" : ""}>${esc(x)}</option>`).join("")}<option value="__outro">Outro…</option></select>`;
+  }
   const MINUSC = new Set(["de", "da", "do", "das", "dos", "e"]);
   const nomeBonito = (n) => String(n || "").toLowerCase().split(/\s+/).filter(Boolean).map((w, i) => (i && MINUSC.has(w) ? w : w[0].toUpperCase() + w.slice(1))).join(" ");
   let psSeq = 0;
@@ -2012,7 +2019,7 @@
       <input type="hidden" name="ps_id" value="${esc(x.id || "")}"><input type="hidden" name="ps_campo" value="${esc(x.campo || "")}">
       <label class="ps-prin" title="Contato principal"><input type="radio" name="ps_principal" value="${k}" ${principal ? "checked" : ""}><span class="ps-estrela" aria-hidden="true">★</span><span class="sr-only">Principal</span></label>
       <input name="ps_nome" class="input" maxlength="120" value="${esc(x.nome || "")}" placeholder="Nome" aria-label="Nome">
-      <input name="ps_cargo" class="input" maxlength="80" list="ps-papeis" value="${esc(x.cargo || "")}" placeholder="Sócio, dono…" aria-label="Papel">
+      ${campoPapel(x.cargo)}
       <input name="ps_tel" class="input" inputmode="tel" maxlength="40" value="${esc(x.tel || "")}" placeholder="(00) 00000-0000" aria-label="Telefone ou WhatsApp">
       <input name="ps_email" class="input" type="email" maxlength="120" value="${esc(x.email || "")}" placeholder="nome@empresa.com.br" aria-label="E-mail">
       <button type="button" class="ps-tirar" data-acao="lg-ps-tirar" aria-label="Tirar ${esc(x.nome || "esta pessoa")} da lista" title="Tirar da lista">✕</button>
@@ -2036,7 +2043,6 @@
       ${P.carregando ? '<span class="t12 fraco ps-carregando">Buscando as pessoas já salvas…</span>' : ""}
       <div class="ps-acoes"><button type="button" class="mini ps-add" data-acao="lg-ps-add">+ Adicionar pessoa</button><span class="ps-sug">${sugestoesSocios(basico, P.lista.map((x) => x.nome))}</span></div>
       <div class="ps-removidos" hidden></div>
-      <datalist id="ps-papeis">${PAPEIS.map((x) => `<option value="${x}">`).join("")}</datalist>
     </div>`;
   }
   // as pessoas salvas chegaram depois de o cadastro abrir: redesenha a lista, se ninguém mexeu nela ainda
@@ -3447,6 +3453,11 @@
     await carregarConcorrencia(true);
   });
 
+  app.addEventListener("change", (ev) => {
+    const sel = ev.target.closest?.('select[name="ps_cargo"]'); if (!sel || sel.value !== "__outro") return;
+    const inp = Object.assign(document.createElement("input"), { name: "ps_cargo", className: "input", maxLength: 80, placeholder: "Escreva o papel" });
+    inp.setAttribute("aria-label", "Papel"); sel.replaceWith(inp); inp.focus();
+  });
   app.addEventListener("click", async (ev) => {
     const b = ev.target.closest("[data-acao]"); if (!b || b.tagName === "FORM") return;
     const a = b.dataset.acao, L = S.lg, R = S.rl, A = S.ag;
