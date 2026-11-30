@@ -265,3 +265,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Em "Corrigir antes de baixar", o **Tipo de cliente** é escolhido sozinho e pode ser trocado: pela mensagem ("Imobiliária:", "Construtora:", "Administradora:", "Pessoa física"/"CPF") ou, sem isso, pelo produto (SCL = imobiliária, WO = construtora, o resto = administradora). O campo do nome acompanha; em Pessoa física vira "Nome da pessoa" e não procura ficha.
 - A escolha feita à mão fica até a mensagem ser apagada. O tipo vai junto na proposta salva (`dados.tipoCliente`) e volta em "Nova versão".
 - `propostas.js`: "Pessoa física: X" e "Nome completo: X" viram o nome; "CPF:" e "CNPJ:" são guardados e não viram item da proposta.
+
+## v96 — SCC Online: sem sistema informado, sai o passo 2 da implementação
+- "Sistema que usa hoje" em branco agora vale como "não usa sistema": o passo 2 (conversão de dados) sai do slide Procedimento de Implementação e os outros três se espalham (1, 2, 3). Com sistema informado continua igual: Superlógica = "Conversão de dados do sistema Superlógica" + migração faseada; outro = "Estudo de conversão de dados do sistema X". Saiu o aviso "Não sei qual sistema…".

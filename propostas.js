@@ -160,10 +160,11 @@
     // implementação (passo 2, conversão dos dados):
     //  - Superlógica: "Conversão de dados do sistema Superlógica;" + "(migração faseada; prédio a prédio);" (é o único que convertemos)
     //  - outro sistema: "Estudo de conversão de dados do sistema X;" sem observação
-    //  - sem sistema: o passo 2 sai e os outros três se espalham pela largura (1, 2, 3)
+    //  - sem sistema (ou sistema em branco): o passo 2 sai e os outros três se espalham pela largura (1, 2, 3)
     { const c = scc && slideCom((t) => t.includes("procedimento de implementa")); if (c) {
       const sis = String(dados.sistema || "").trim(), ssa = semAcento(sis);
-      const semSistema = /^(sem sistema|nenhum|nao tem|nao usa|planilha)/.test(ssa) || dados.semSistema;
+      // sem sistema informado = o cliente não usa sistema hoje: não tem conversão, o passo 2 sai
+      const semSistema = !ssa || /^(sem sistema|nenhum|nao tem|nao usa|nao sei|planilha)/.test(ssa) || dados.semSistema;
       const ehSuper = /superl[oó]?gica/.test(ssa);
       const f = acha(c.doc, (t) => t.includes("conversao de dados"));
       const obs = acha(c.doc, (t) => /^\(.*\);?$/.test(t.trim()));

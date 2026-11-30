@@ -4536,7 +4536,7 @@
       <details class="pr-corrigir" open><summary>Algo errado? Corrigir antes de baixar</summary>
       <div class="pr-cli"><span class="pr-sec">Tipo de cliente <span class="pr-sec-obs">${P.clienteManual ? "escolhido por você" : tem ? "reconhecido pelas informações" : ""}</span></span><div class="op-seg pr-cli-seg" role="radiogroup" aria-label="Tipo de cliente">${PR_CLIENTES.map(([k, l]) => `<button type="button" role="radio" data-acao="pr-cliente" data-v="${k}" aria-checked="${P.cliente === k}" aria-pressed="${P.cliente === k}">${l}</button>`).join("")}</div></div>
       <div class="pr-grade"><div class="campo"><label for="pr-adm">${prCliente(P)}</label><input id="pr-adm" class="input" ${P.cliente === "pf" ? 'placeholder="Ex.: Maria da Silva"' : 'list="pr-lista-adm"'} value="${esc(P.adm)}" autocomplete="off"><datalist id="pr-lista-adm">${prAdms().map((x) => `<option value="${esc(x.nome)}">`).join("")}</datalist></div>
-      ${P.tipo === "scc" ? `<div class="campo"><label for="pr-sis">Sistema que usa hoje</label><input id="pr-sis" class="input" value="${esc(P.sis)}"></div>
+      ${P.tipo === "scc" ? `<div class="campo"><label for="pr-sis">Sistema que usa hoje</label><input id="pr-sis" class="input" value="${esc(P.sis)}" placeholder="Vazio = não usa sistema (sai o passo da conversão)"></div>
       <div class="campo"><label for="pr-obs">Observação da migração</label><input id="pr-obs" class="input" value="${esc(P.obs)}" placeholder="Só se precisar mudar o padrão"></div>` : ""}</div></details></section>`;
     const dicas = `<div class="pr-dicas"><b>Como fica a proposta</b><span>Só entra o que veio nas informações. No SCC Online: sem tarifa, sai o slide de tarifas; sem CheckPay, saem os slides do CheckPay; sem app, sai a customização.</span><span>A adesão sai à vista e em 3x com 10%. Para o PDF, abra o PowerPoint e use Arquivo › Salvar como PDF.</span></div>`;
     return cab + `<div class="pr-layout2"><div class="pr-esq">${passo1}${passo2}</div><aside class="pr-dir"><div class="pr-card" id="pr-res">${prResultado()}</div>${dicas}</aside></div>`;
@@ -4600,7 +4600,6 @@
     const P = S.pr; if (!P.msg.trim()) return "";
     const { d } = prDados(), out = [];
     if (!P.adm) out.push("Diga para qual administradora é a proposta em <b>Corrigir antes de baixar</b>.");
-    if (P.tipo === "scc" && P.adm && !P.sis.trim()) out.push("Não sei qual sistema esse cliente usa hoje. Preencha em <b>Corrigir antes de baixar</b>: Superlógica = fazemos a conversão; outro = faremos o estudo; <b>Sem sistema</b> = o passo da conversão sai.");
     if (d.naoEntendi.length) out.push(`<b>Não entendi estas linhas, elas não entram:</b> ${d.naoEntendi.map(esc).join(" · ")}`);
     const novos = d.itens.filter((i) => i.novo); if (novos.length) out.push(`Item novo, confira: ${novos.map((i) => esc(i.rotulo.replace(/:$/, ""))).join(", ")}.`);
     return out.map((t) => `<p class="pr-aviso">${t}</p>`).join("");
@@ -4617,7 +4616,7 @@
     const tags = [...d.itens.map((i) => [i.rotulo.replace(/:$/, ""), i.valor]), d.appCustomizacao && ["Customização", d.appCustomizacao], d.condoconta && ["CondoConta", d.condoconta.tarifa], d.directbank && ["DirectBank", d.directbank.tarifa]].filter(Boolean);
     const sai = scc ? [!check && "slides do CheckPay", !tar && "slide de tarifas", !d.appCustomizacao && "customização do app"].filter(Boolean) : [];
     const n = 19 - (check ? 0 : 2) - (tar ? 0 : 1);
-    const sisA = prSa(P.sis.trim()), semSis = /^(sem sistema|nenhum|nao tem|nao usa|planilha)/.test(sisA), ehSuper = /superl[oó]?gica/.test(sisA);
+    const sisA = prSa(P.sis.trim()), semSis = !sisA || /^(sem sistema|nenhum|nao tem|nao usa|nao sei|planilha)/.test(sisA), ehSuper = /superl[oó]?gica/.test(sisA);
     const imp = P.tipo !== "scc" ? "" : semSis ? "sem o passo de conversão" : ehSuper ? "conversão da Superlógica" : P.sis.trim() ? `estudo de conversão do ${esc(P.sis.trim())}` : "";
     const anteriores = P.ficha ? prDaFicha(P.ficha).filter((x) => (x.tipo || "scc") === P.tipo) : [];
     const o = prOrigem(), semMod = P.modelosInfo?.[P.tipo] === null;
