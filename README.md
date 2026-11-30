@@ -236,3 +236,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v89 — Ficha (gaveta grande) ocupa toda a área ao lado do menu
 - Antes a gaveta grande tinha 96% da largura da janela, presa à direita, e a sobra cortava o menu lateral (escurecido e sem funcionar). Agora, no computador, ela começa onde o menu termina (`left: var(--lat)`), com o menu aberto ou recolhido. Vale para todas as gavetas grandes (ficha, Mapeamento, Agenda, Relatórios, Indicadores, Vendas, pós-vendas).
 - O menu fica nítido e clicável com a gaveta aberta: clicar num item do menu fecha as gavetas (`fecharGavetas()`) e troca de página. No celular nada muda.
+
+## v90 — Botão Fechar igual em todas as telas
+- Um estilo só para o "Fechar ✕" de todas as gavetas e painéis (o da ficha): 36 px de altura, fundo branco, borda, 13 px. Antes, na tela de registrar contato e no cadastro, o botão era espremido pelo layout (ficava com 15 px de altura). Na gaveta grande ele fica a 16 px do topo e 18 px da direita, como na ficha, e continua visível ao rolar.

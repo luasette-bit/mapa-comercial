@@ -2505,3 +2505,7 @@ main.main-inicio { container-type: inline-size; }
   .gaveta-fundo { left: var(--lat); }
   body.com-gaveta header.topo.lateral { z-index: 1700; }
 }
+/* botão Fechar: um estilo só em todas as gavetas e painéis (igual ao da ficha), sem ser espremido pelo conteúdo */
+.painel > .fechar-painel, .gaveta .fechar-painel { flex: none; height: 36px; min-height: 36px; padding: 0 14px; border-radius: 8px; background: var(--branco); border: 1px solid var(--borda); color: var(--tinta); font-size: 13px; font-weight: 600; gap: 6px; line-height: 1; }
+.painel > .fechar-painel:hover, .gaveta .fechar-painel:hover { background: var(--cinza); }
+.gaveta-grande .painel:not(.ficha-clara) > .fechar-painel { top: -9px; margin: -9px -13px 0 0; }
