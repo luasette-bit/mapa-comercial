@@ -268,3 +268,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v96 — SCC Online: sem sistema informado, sai o passo 2 da implementação
 - "Sistema que usa hoje" em branco agora vale como "não usa sistema": o passo 2 (conversão de dados) sai do slide Procedimento de Implementação e os outros três se espalham (1, 2, 3). Com sistema informado continua igual: Superlógica = "Conversão de dados do sistema Superlógica" + migração faseada; outro = "Estudo de conversão de dados do sistema X". Saiu o aviso "Não sei qual sistema…".
+
+## v97 — Propostas mais limpa
+- Saíram os exemplos dentro da caixa da mensagem ("Lares:", "SCC Online:"…) e os textos de exemplo dos campos de correção (sistema, observação da migração, nome da pessoa).
