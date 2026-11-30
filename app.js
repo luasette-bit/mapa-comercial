@@ -384,11 +384,15 @@
   function guardarForm() {
     const f = app.querySelector('form[data-acao="lg-salvar"]'); if (!f || !f.dataset.sujo) return null;
     const v = [...f.elements].filter((e) => e.name && e.type !== "submit" && e.type !== "hidden").map((e) => [e.name, e.type === "radio" || e.type === "checkbox" ? e.value : null, e.type === "radio" || e.type === "checkbox" ? e.checked : e.value]);
-    return { chave: (f.dataset.ficha || "") + "|" + (f.dataset.cnpj || ""), v, foco: document.activeElement?.id };
+    // a lista de pessoas tem campos repetidos: guarda o bloco inteiro com o que foi digitado
+    const ps = f.querySelector(".ps-bloco[data-mexeu]");
+    if (ps) ps.querySelectorAll("input").forEach((i) => { if (i.type === "radio") i.toggleAttribute("checked", i.checked); else i.setAttribute("value", i.value); });
+    return { chave: (f.dataset.ficha || "") + "|" + (f.dataset.cnpj || ""), v, foco: document.activeElement?.id, ps: ps?.outerHTML };
   }
   function devolverForm(g) {
     const f = app.querySelector('form[data-acao="lg-salvar"]'); if (!g || !f || (f.dataset.ficha || "") + "|" + (f.dataset.cnpj || "") !== g.chave) return;
     for (const [n, rv, val] of g.v) { const el = rv != null ? f.querySelector(`[name="${n}"][value="${CSS.escape(rv)}"]`) : f.elements[n]; if (!el || el instanceof RadioNodeList) continue; if (el.type === "radio" || el.type === "checkbox") el.checked = val; else el.value = val; }
+    if (g.ps) f.querySelector(".ps-bloco")?.replaceWith(Object.assign(document.createElement("template"), { innerHTML: g.ps }).content.firstElementChild);
     f.dataset.sujo = "1"; atualizarBlocoDemo(f, false); atualizarNegativa(f);
     const c = $("#rg-conta"); if (c) c.innerHTML = avisoContagem(f);
     if (g.foco) document.getElementById(g.foco)?.focus();
@@ -1985,16 +1989,92 @@
   // no cadastro os campos vêm agrupados por assunto, na ordem em que a conversa costuma acontecer
   const GRUPOS_CADASTRO = [
     ["A administradora", ["nome", "cnpj", "sistema", "cidade", "uf", "qtd_condominios", "qtd_unidades", "horario_funcionamento"]],
-    ["Quem atende", ["atendente", "responsavel", "numero_responsavel", "melhor_horario"]],
+    ["Quem atende", ["atendente", "melhor_horario"]],
     ["Como falar", ["telefones", "whatsapp", "email"]],
   ];
-  function camposAgrupados(f) {
-    const rot = Object.fromEntries(CAMPOS);
-    return GRUPOS_CADASTRO.map(([t, ks]) => `<div class="rg-grupo campo-largo"><span class="rg-grupo-t">${t}</span><div class="rg-grupo-campos">${ks.map((k) => campoFicha(k, rot[k], f, false).replace('class="campo campo-largo"', `class="campo ${["nome", "telefones"].includes(k) ? "rg-duplo" : ""}"`)).join("")}</div></div>`).join("");
+  /* ---- Pessoas da administradora (responsáveis, sócios, donos): várias por ficha, guardadas na tabela contatos.
+     A marcada como principal vira fichas.responsavel / numero_responsavel (é a que aparece nos resumos, na agenda e nos avisos). */
+  const PAPEIS = ["Sócio", "Dono", "Responsável", "Gerente", "Síndico", "Financeiro", "Administrativo"];
+  const MINUSC = new Set(["de", "da", "do", "das", "dos", "e"]);
+  const nomeBonito = (n) => String(n || "").toLowerCase().split(/\s+/).filter(Boolean).map((w, i) => (i && MINUSC.has(w) ? w : w[0].toUpperCase() + w.slice(1))).join(" ");
+  let psSeq = 0;
+  function pessoasDaFicha(f) {
+    const reg = f?.id ? garantirFx(f.id) : null;
+    const lista = (reg?.contatos || []).map((c) => ({ id: c.id, nome: c.nome || "", cargo: c.cargo || "", tel: c.whatsapp || c.celular || c.telefone || "", campo: c.whatsapp ? "whatsapp" : c.celular ? "celular" : c.telefone ? "telefone" : "", email: c.email || "" }));
+    // o responsável do cadastro antigo (um só) entra como a primeira pessoa
+    if (f?.responsavel && !lista.some((x) => norm(x.nome) === norm(f.responsavel))) lista.unshift({ id: "", nome: f.responsavel, cargo: "Responsável", tel: f.numero_responsavel || "", campo: "", email: "" });
+    const iPrin = f?.responsavel ? lista.findIndex((x) => norm(x.nome) === norm(f.responsavel)) : -1;
+    return { lista, iPrin, carregando: reg?.estado === "carregando" };
   }
-  function camposDados(f, ro, agrupado) {
+  function linhaPessoa(x, principal) {
+    const k = "p" + ++psSeq;
+    return `<div class="ps-linha" data-k="${k}">
+      <input type="hidden" name="ps_id" value="${esc(x.id || "")}"><input type="hidden" name="ps_campo" value="${esc(x.campo || "")}">
+      <label class="ps-prin" title="Contato principal"><input type="radio" name="ps_principal" value="${k}" ${principal ? "checked" : ""}><span class="ps-estrela" aria-hidden="true">★</span><span class="sr-only">Principal</span></label>
+      <input name="ps_nome" class="input" maxlength="120" value="${esc(x.nome || "")}" placeholder="Nome" aria-label="Nome">
+      <input name="ps_cargo" class="input" maxlength="80" list="ps-papeis" value="${esc(x.cargo || "")}" placeholder="Sócio, dono…" aria-label="Papel">
+      <input name="ps_tel" class="input" inputmode="tel" maxlength="40" value="${esc(x.tel || "")}" placeholder="(00) 00000-0000" aria-label="Telefone ou WhatsApp">
+      <input name="ps_email" class="input" type="email" maxlength="120" value="${esc(x.email || "")}" placeholder="nome@empresa.com.br" aria-label="E-mail">
+      <button type="button" class="ps-tirar" data-acao="lg-ps-tirar" aria-label="Tirar ${esc(x.nome || "esta pessoa")} da lista" title="Tirar da lista">✕</button>
+    </div>`;
+  }
+  function sugestoesSocios(basico, nomes) {
+    if (!basico) return "";
+    if (!S.socios.has(basico)) { carregarSocios([basico]).then(() => { const el = document.querySelector(`.ps-bloco[data-basico="${basico}"] .ps-sug`); if (el) el.innerHTML = sugestoesSocios(basico, nomesNaLista(el.closest(".ps-bloco"))); }); return ""; }
+    const ja = new Set(nomes.map(norm));
+    const soc = (S.socios.get(basico) || []).filter((x) => x.nome && !ja.has(norm(nomeBonito(x.nome))));
+    return soc.length ? `<span class="t12 fraco">Sócios na Receita:</span>${soc.map((x) => `<button type="button" class="ps-chip" data-acao="lg-ps-sug" data-nome="${esc(nomeBonito(x.nome))}" data-cargo="${/admin/i.test(x.qualificacao || "") ? "Sócio-administrador" : "Sócio"}">+ ${esc(nomeBonito(x.nome))}${x.qualificacao ? ` <span>· ${esc(x.qualificacao)}</span>` : ""}</button>`).join("")}` : "";
+  }
+  const nomesNaLista = (bloco) => [...(bloco?.querySelectorAll('[name="ps_nome"]') || [])].map((i) => i.value.trim()).filter(Boolean);
+  function blocoPessoas(f, op) {
+    const P = pessoasDaFicha(f), basico = String(f?.cnpj || op?.cnpj || "").replace(/\D/g, "").slice(0, 8);
+    const linhas = P.lista.length ? P.lista.map((x, i) => linhaPessoa(x, i === P.iPrin)).join("") : linhaPessoa({}, true);
+    return `<div class="ps-bloco" data-ficha="${esc(f?.id || "")}" data-basico="${esc(basico)}" ${P.carregando ? 'data-carregando="1"' : ""}>
+      <div class="ps-cab"><b>Responsáveis, sócios e donos</b><span class="t12 fraco">A pessoa com <span class="ps-estrela-txt">★</span> é a principal: aparece como responsável na ficha, na agenda e nos avisos.</span></div>
+      <div class="ps-tit" aria-hidden="true"><span></span><span>Nome</span><span>Papel</span><span>Telefone / WhatsApp</span><span>E-mail</span><span></span></div>
+      <div class="ps-lista">${linhas}</div>
+      ${P.carregando ? '<span class="t12 fraco ps-carregando">Buscando as pessoas já salvas…</span>' : ""}
+      <div class="ps-acoes"><button type="button" class="mini ps-add" data-acao="lg-ps-add">+ Adicionar pessoa</button><span class="ps-sug">${sugestoesSocios(basico, P.lista.map((x) => x.nome))}</span></div>
+      <div class="ps-removidos" hidden></div>
+      <datalist id="ps-papeis">${PAPEIS.map((x) => `<option value="${x}">`).join("")}</datalist>
+    </div>`;
+  }
+  // as pessoas salvas chegaram depois de o cadastro abrir: redesenha a lista, se ninguém mexeu nela ainda
+  function atualizarPessoas(fichaId) {
+    const b = document.querySelector(`.ps-bloco[data-ficha="${fichaId}"]`); if (!b || b.dataset.mexeu) return;
+    const f = S.lg.fichaPorId?.get(fichaId); if (f) b.outerHTML = blocoPessoas(f, {});
+  }
+  function lerPessoas(form) {
+    const b = form.querySelector(".ps-bloco"); if (!b) return null;
+    const pessoas = [...b.querySelectorAll(".ps-linha")].map((l) => {
+      const v = (n) => String(l.querySelector(`[name="${n}"]`)?.value || "").trim();
+      return { id: v("ps_id"), campo: v("ps_campo"), nome: v("ps_nome"), cargo: v("ps_cargo"), tel: v("ps_tel"), email: v("ps_email"), principal: !!l.querySelector('[name="ps_principal"]')?.checked, linha: l };
+    }).filter((x) => x.nome || x.tel || x.email);
+    return { pessoas, remover: [...b.querySelectorAll('[name="ps_remover"]')].map((i) => i.value), carregando: b.dataset.carregando === "1", mexeu: !!b.dataset.mexeu };
+  }
+  async function sincronizarPessoas(fichaId, P) {
+    if (!P || P.carregando || !P.mexeu) return true; // só grava a lista quando a pessoa mexeu nela
+    const reg = S.fx.cache.get(fichaId), atuais = new Map((reg?.contatos || []).map((c) => [c.id, c])), ops = [];
+    for (const x of P.pessoas) {
+      const campo = x.campo || (ehCelular(x.tel.replace(/\D/g, "")) ? "celular" : "telefone");
+      const dados = { nome: x.nome, cargo: x.cargo || null, email: x.email || null, [campo]: x.tel || null };
+      if (x.id) { const c = atuais.get(x.id); if (c && Object.keys(dados).every((k) => (c[k] ?? null) === dados[k])) continue; ops.push(sb.from("contatos").update(dados).eq("id", x.id)); }
+      else ops.push(sb.from("contatos").insert({ ...dados, ficha_id: fichaId, usuario_id: S.user.id }));
+    }
+    for (const id of P.remover) ops.push(sb.from("contatos").delete().eq("id", id));
+    if (!ops.length) return true;
+    const res = await Promise.all(ops), erro = res.find((r) => r.error);
+    S.fx.cache.delete(fichaId); garantirFx(fichaId);
+    if (erro) { console.error(erro.error); toast("O cadastro foi salvo, mas não deu para salvar todas as pessoas. Tente de novo."); return false; }
+    return true;
+  }
+  function camposAgrupados(f, op) {
+    const rot = Object.fromEntries(CAMPOS);
+    return GRUPOS_CADASTRO.map(([t, ks]) => `<div class="rg-grupo campo-largo"><span class="rg-grupo-t">${t}</span>${t === "Quem atende" ? blocoPessoas(f, op) : ""}<div class="rg-grupo-campos">${ks.map((k) => campoFicha(k, rot[k], f, false).replace('class="campo campo-largo"', `class="campo ${["nome", "telefones"].includes(k) ? "rg-duplo" : ""}"`)).join("")}</div></div>`).join("");
+  }
+  function camposDados(f, ro, agrupado, op) {
     return `<div class="lg-form">
-      ${agrupado ? camposAgrupados(f) : CAMPOS.map(([k, l]) => campoFicha(k, l, f, ro)).join("")}
+      ${agrupado ? camposAgrupados(f, op) : CAMPOS.map(([k, l]) => campoFicha(k, l, f, ro)).join("")}
       <div class="campo campo-largo"><label for="fx-observacoes">Informações adicionais</label><textarea id="fx-observacoes" name="observacoes" class="input lg-texto" rows="2" maxlength="4000" placeholder="O que vale para a administradora toda (ex.: 2 unidades, uma em Maringá e outra em Cascavel)" ${ro ? "disabled" : ""}>${esc(f?.observacoes || "")}</textarea></div>
       <details class="lg-dados campo-largo"><summary>Demonstração e contrato</summary><div class="lg-form">
         <div class="campo"><label for="fx-demo">Demonstração (data e hora)</label><input id="fx-demo" name="demo_em" type="datetime-local" class="input" value="${esc(localSP(f?.demo_em))}" ${ro ? "disabled" : ""}></div>
@@ -2063,7 +2143,7 @@
 
       <section class="rg-passo rg-cadastro" data-passo="dados" ${noCadastro ? "" : "hidden"}>
         <div class="rg-passo-cab"><b>${editar ? "Editar cadastro" : "Cadastro da administradora"}</b><span class="t12 fraco">${editar ? "Mude o que precisar e salve." : "Preencha enquanto conversa. Depois ele fica só para consulta."}</span></div>
-        ${camposDados(f, false, true)}
+        ${camposDados(f, false, true, op)}
         <div class="rg-rodape">${editar
           ? `<button type="button" class="btn btn-sec" data-acao="lg-voltar-ficha">Cancelar</button><button type="submit" name="modo" value="dados" class="btn btn-primario">Salvar cadastro</button>`
           : `<button type="submit" name="modo" value="dados" class="btn btn-sec">${existe ? "Salvar só o cadastro" : op.cnpj ? "Só guardar a ficha" : "Só criar a ficha"}</button><button type="button" class="btn btn-primario" data-acao="lg-passo" data-v="contato">Registrar contato →</button>`}
@@ -2277,6 +2357,14 @@
       d.sistema = sistemaDoForm(form);
     }
     if (d.cnpj) d.cnpj = d.cnpj.replace(/\D/g, "") || null;
+    const PS = lerPessoas(form);
+    if (PS && !PS.mexeu) { d.responsavel = f?.responsavel ?? null; d.numero_responsavel = f?.numero_responsavel ?? null; }
+    else if (PS) {
+      const semNome = PS.pessoas.find((x) => !x.nome);
+      if (semNome) { toast("Escreva o nome de cada pessoa, ou tire a linha."); irPasso(form, "dados", true); semNome.linha.querySelector('[name="ps_nome"]')?.focus(); return; }
+      const pr = PS.pessoas.find((x) => x.principal);
+      d.responsavel = pr?.nome || null; d.numero_responsavel = pr?.tel || null;
+    }
     d.observacoes = String(fd.get("observacoes") || "").trim() || null;
     const demo = String(fd.get("demo_em") || ""); d.demo_em = demo ? demo + ":00-03:00" : null;
     d.demo_formato = fd.get("demo_formato") || "virtual"; d.contrato_em = fd.get("contrato_em") || null; d.contato_anterior = fd.get("contato_anterior") === "on";
@@ -2336,6 +2424,7 @@
         const mudou = {}; for (const k of Object.keys(d)) if (!igual(k, f[k], d[k])) mudou[k] = d[k];
         if (Object.keys(mudou).length) { const { error } = await sb.from("fichas").update(mudou).eq("id", id); if (error) throw error; }
       }
+      await sincronizarPessoas(id, PS);
       let novo = null;
       if (res) {
         const { data: r, error } = await sb.from("registros").insert({ ficha_id: id, usuario_id: S.user.id, data: res[2] === "demo_realizada" && demoDia && demoDia <= hojeISO() ? demoDia : data0, tipo: res[2], detalhe: escolhidos.length === 1 ? res[3] : null, detalhes: escolhidos.map((b) => b[0]).concat(negDest === "follow" ? ["follow_semestral"] : negDest === "sem" ? ["sem_interesse"] : []), envio: envio.length ? envio : null, canal: fd.get("canal") || "ligacao", texto, apresentador: res[2] === "demo_realizada" ? String(fd.get("rg_apresentador") || "Leonardo") : null }).select().single(); if (error) throw error;
@@ -3402,6 +3491,30 @@
       case "lg-retomar": { const e = S.vd.etapas.find((x) => x.funil === S.vd.scc && x.ordem === 3); if (e) moverEtapaFicha(b.dataset.id, e.id); break; }
       case "lg-mais": L.mostrar += 100; { const l = $("#lg-lista"); if (l) l.innerHTML = linhasFichas(); } break;
       case "lg-rel-dia": S.view = "relatorios"; R.periodo = "dia"; R.ref = hojeISO(); render(); break;
+      case "lg-ps-add": case "lg-ps-sug": {
+        const bl = b.closest(".ps-bloco"), lista = bl?.querySelector(".ps-lista"); if (!lista) break;
+        const vazia = [...lista.querySelectorAll(".ps-linha")].find((l) => ![...l.querySelectorAll("input:not([type=hidden]):not([type=radio])")].some((i) => i.value.trim()));
+        const temPrin = !!lista.querySelector('[name="ps_principal"]:checked');
+        if (a === "lg-ps-sug" && vazia) vazia.remove();
+        lista.insertAdjacentHTML("beforeend", linhaPessoa(a === "lg-ps-sug" ? { nome: b.dataset.nome, cargo: b.dataset.cargo } : {}, !temPrin || (a === "lg-ps-sug" && vazia?.querySelector(":checked"))));
+        const nova = lista.lastElementChild;
+        if (a === "lg-ps-sug") { b.remove(); const sug = bl.querySelector(".ps-sug"); if (sug && !sug.querySelector(".ps-chip")) sug.innerHTML = ""; nova.querySelector('[name="ps_tel"]')?.focus(); }
+        else nova.querySelector('[name="ps_nome"]')?.focus();
+        bl.dataset.mexeu = "1"; if (bl.closest("form")) bl.closest("form").dataset.sujo = "1";
+        break;
+      }
+      case "lg-ps-tirar": {
+        const l = b.closest(".ps-linha"), bl = b.closest(".ps-bloco"); if (!l || !bl) break;
+        const id = l.querySelector('[name="ps_id"]')?.value, era = !!l.querySelector('[name="ps_principal"]:checked'), nome = l.querySelector('[name="ps_nome"]')?.value.trim();
+        if (id) bl.querySelector(".ps-removidos").insertAdjacentHTML("beforeend", `<input type="hidden" name="ps_remover" value="${esc(id)}">`);
+        l.remove();
+        if (!bl.querySelector(".ps-linha")) bl.querySelector(".ps-lista").insertAdjacentHTML("beforeend", linhaPessoa({}, true));
+        else if (era) { const r = bl.querySelector('[name="ps_principal"]'); if (r) r.checked = true; }
+        bl.dataset.mexeu = "1"; if (bl.closest("form")) bl.closest("form").dataset.sujo = "1";
+        if (nome) { const sug = bl.querySelector(".ps-sug"); if (sug) sug.innerHTML = sugestoesSocios(bl.dataset.basico, nomesNaLista(bl)); }
+        toast(nome ? `${nome} sai da lista quando você salvar.` : "Linha tirada.");
+        break;
+      }
       case "lg-ret": {
         const n = +b.dataset.d, d = $("#rt-data"), h = $("#rt-hora");
         if (!d) break;
@@ -3471,6 +3584,7 @@
     if (a === "rl-aj") { const fd = new FormData(f), aj = {}; for (const [k, v] of fd) if (String(v).trim() !== "") aj[k] = Math.max(0, parseInt(v, 10) || 0); if (await salvarRel({ ajustes: aj })) { S.rl.editAj = false; toast(Object.keys(aj).length ? "Números corrigidos." : "Números voltaram a ser contados pelo sistema."); render(); } }
   });
   app.addEventListener("input", (ev) => {
+    const psb = ev.target.closest?.(".ps-bloco"); if (psb) psb.dataset.mexeu = "1";
     const fm = ev.target.closest?.('form[data-acao="lg-salvar"]'); if (fm) { fm.dataset.sujo = "1"; if (!$("#rg-painel")?.hidden) atualizarBlocoDemo(fm, false); }
     if (ev.target.id === "vd-busca") { const v = ev.target.value; clearTimeout(S.vd.espera); S.vd.espera = setTimeout(() => { const a = $("#vd-busca"); if (!a) return; S.vd.busca = a.value; atualizarVendas(); }, 200); void v; return; }
     if (ev.target.id === "lg-busca") { clearTimeout(S.lg.espera); S.lg.espera = setTimeout(() => { const a = $("#lg-busca"); if (!a) return; S.lg.busca = a.value; S.lg.mostrar = 100; const l = $("#lg-lista"); if (l) l.innerHTML = linhasFichas(); sincronizarRota(); }, 200); }
@@ -3526,7 +3640,7 @@
       sb.from("tarefas").select(COLS_TAREFA).eq("ficha_id", fichaId).order("prazo", { ascending: true, nullsFirst: false }).then(dados),
       sb.from("contatos").select(COLS_CONTATO).eq("ficha_id", fichaId).order("nome").then(dados),
     ]).then(([emp, t, c]) => { reg.emp = emp; reg.tarefas = t; reg.contatos = c; reg.estado = "ok"; }, (e) => { console.error(e); reg.estado = "erro"; C.delete(fichaId); })
-      .finally(() => { atualizarPainelFx(fichaId); atualizarCanais(fichaId); });
+      .finally(() => { atualizarPainelFx(fichaId); atualizarCanais(fichaId); atualizarPessoas(fichaId); });
     return reg;
   }
   const tsTarefa = (t) => (t.prazo ? Date.parse(t.prazo) : Infinity);

@@ -2509,3 +2509,43 @@ main.main-inicio { container-type: inline-size; }
 .painel > .fechar-painel, .gaveta .fechar-painel { flex: none; height: 36px; min-height: 36px; padding: 0 14px; border-radius: 8px; background: var(--branco); border: 1px solid var(--borda); color: var(--tinta); font-size: 13px; font-weight: 600; gap: 6px; line-height: 1; }
 .painel > .fechar-painel:hover, .gaveta .fechar-painel:hover { background: var(--cinza); }
 .gaveta-grande .painel:not(.ficha-clara) > .fechar-painel { top: -9px; margin: -9px -13px 0 0; }
+
+/* ---------------------------------------------------------------- v91: várias pessoas no cadastro (responsáveis, sócios, donos) */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.ps-bloco { display: flex; flex-direction: column; gap: 8px; padding: 14px; margin-bottom: 12px; border-radius: 12px; background: #F6F8FC; border: 1px solid var(--linha-clara); }
+.ps-cab { display: flex; flex-direction: column; gap: 2px; margin-bottom: 2px; }
+.ps-cab b { font-size: 14px; color: var(--azul-escuro); }
+.ps-estrela-txt { color: #E0A800; }
+.ps-tit, .ps-linha { display: grid; grid-template-columns: 34px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.4fr) 34px; gap: 8px; align-items: center; }
+.ps-tit span { font-size: 12px; font-weight: 600; color: var(--fraco); }
+.ps-linha .input { height: 42px; background: #fff; min-width: 0; width: 100%; box-sizing: border-box; }
+.ps-prin { position: relative; display: flex; align-items: center; justify-content: center; width: 34px; height: 42px; cursor: pointer; }
+.ps-prin input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.ps-estrela { font-size: 20px; line-height: 1; color: #C9D2E3; transition: color .15s, transform .15s; }
+.ps-prin:hover .ps-estrela { color: #E8C45A; }
+.ps-prin input:checked + .ps-estrela { color: #E0A800; transform: scale(1.12); }
+.ps-prin input:focus-visible + .ps-estrela { outline: 3px solid #8FB0F0; outline-offset: 4px; border-radius: 4px; }
+.ps-tirar { width: 34px; height: 34px; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--fraco); font-size: 14px; cursor: pointer; }
+.ps-tirar:hover { background: var(--vermelho-fundo); color: var(--vermelho); border-color: var(--vermelho-borda); }
+.ps-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 2px; }
+.ps-add { height: 36px; color: var(--link); border-color: #C5D3EE; }
+.ps-add:hover { background: #EDF3FC; }
+.ps-sug { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ps-chip { height: 30px; padding: 0 10px; border-radius: 99px; border: 1px dashed #9DB4E0; background: #fff; color: var(--azul); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.ps-chip span { font-weight: 400; color: var(--fraco); }
+.ps-chip:hover { border-style: solid; background: #EDF3FC; }
+.ps-carregando { padding-left: 42px; }
+@media (max-width: 760px) {
+  .ps-tit { display: none; }
+  .ps-linha { grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 34px; padding: 8px 0; border-top: 1px solid var(--linha-clara); }
+  .ps-linha [name="ps_nome"] { grid-column: 2 / 4; }
+  .ps-linha .ps-tirar { grid-column: 4; grid-row: 1; }
+  .ps-linha [name="ps_cargo"], .ps-linha [name="ps_tel"] { grid-row: 2; }
+  .ps-linha [name="ps_cargo"] { grid-column: 2; } .ps-linha [name="ps_tel"] { grid-column: 3 / 5; }
+  .ps-linha [name="ps_email"] { grid-column: 2 / 5; }
+}
+@media (max-width: 760px) {
+  .ps-linha [name="ps_cargo"], .ps-linha [name="ps_tel"], .ps-linha [name="ps_email"] { grid-column: 2 / 5; grid-row: auto; }
+  .ps-chip { height: auto; min-height: 30px; padding: 6px 12px; text-align: left; line-height: 1.3; }
+}
+@media (max-width: 900px) { .gaveta-grande { width: 100%; } }

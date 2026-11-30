@@ -239,3 +239,10 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v90 — Botão Fechar igual em todas as telas
 - Um estilo só para o "Fechar ✕" de todas as gavetas e painéis (o da ficha): 36 px de altura, fundo branco, borda, 13 px. Antes, na tela de registrar contato e no cadastro, o botão era espremido pelo layout (ficava com 15 px de altura). Na gaveta grande ele fica a 16 px do topo e 18 px da direita, como na ficha, e continua visível ao rolar.
+
+## v91 — Várias pessoas no cadastro (responsáveis, sócios, donos)
+- No Cadastro, "Quem atende" ganhou a lista **Responsáveis, sócios e donos**: várias pessoas por administradora, cada uma com nome, papel, telefone/WhatsApp e e-mail, "+ Adicionar pessoa" e ✕ para tirar. Usa a tabela `contatos` (a mesma da aba Contatos da ficha), sem coluna nova.
+- A pessoa com ★ é a principal e vira `fichas.responsavel` / `numero_responsavel` (o que aparece nos resumos, na agenda e nos avisos). O responsável antigo (campo único) aparece como a primeira pessoa e entra em `contatos` na primeira vez que a lista for salva.
+- Sócios da Receita (tabela `socios`, pelo CNPJ básico) aparecem como sugestão: um clique e entram na lista.
+- A lista só é gravada quando a pessoa mexe nela (agendar retorno ou registrar contato não mexem em `contatos`). Tirar alguém apaga o contato (regra do banco: só o dono do contato apaga). O que foi digitado na lista sobrevive a redesenhos da tela.
+- Celular: gaveta grande ocupa a tela toda (sem a faixa à esquerda).
