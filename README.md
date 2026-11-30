@@ -232,3 +232,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v88 — "Hoje" no Próximo contato e no calendário
 - Bloco Próximo contato: atalho **Hoje**. Calendário (seletor de data): **Hoje** junto dos atalhos (saiu do rodapé, onde era só um link).
 - Retorno para hoje: se a hora está vazia ou já passou, o sistema sugere o próximo horário cheio ou meia hora, com 30 minutos de folga (`horaDeHoje()`), tanto pelo atalho quanto escolhendo hoje no calendário. Agendar para um horário de hoje que já passou avisa e não salva.
+
+## v89 — Ficha (gaveta grande) ocupa toda a área ao lado do menu
+- Antes a gaveta grande tinha 96% da largura da janela, presa à direita, e a sobra cortava o menu lateral (escurecido e sem funcionar). Agora, no computador, ela começa onde o menu termina (`left: var(--lat)`), com o menu aberto ou recolhido. Vale para todas as gavetas grandes (ficha, Mapeamento, Agenda, Relatórios, Indicadores, Vendas, pós-vendas).
+- O menu fica nítido e clicável com a gaveta aberta: clicar num item do menu fecha as gavetas (`fecharGavetas()`) e troca de página. No celular nada muda.

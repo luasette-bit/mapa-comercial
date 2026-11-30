@@ -2499,3 +2499,9 @@ main.main-inicio { container-type: inline-size; }
 .dp-atalhos { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; } .dp-atalhos button { font-size: 12px; padding: 0 2px; white-space: nowrap; }
 .dp { width: 360px; }
 .dp-atalhos { gap: 4px; } .dp-atalhos button { padding: 0; letter-spacing: -.01em; }
+/* gaveta grande (ficha e afins): ocupa toda a área ao lado do menu, sem cortar o menu; o menu continua clicável */
+@media (min-width: 901px) {
+  .gaveta-grande { left: var(--lat); width: auto; transition: left .2s; }
+  .gaveta-fundo { left: var(--lat); }
+  body.com-gaveta header.topo.lateral { z-index: 1700; }
+}

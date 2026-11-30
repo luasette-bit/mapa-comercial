@@ -424,6 +424,15 @@
     document.body.classList.toggle("com-gaveta", !!gv);
     sincronizarRota();
   }
+  // clicou no menu com uma gaveta aberta: fecha todas antes de trocar de página (o menu fica clicável ao lado da gaveta)
+  function fecharGavetas() {
+    Object.assign(S.lg, { sel: null, novo: false, registrar: null, passo: null });
+    S.sel = null; S.selRow = null; if (S.ag) S.ag.novo = false;
+    if (S.pv) { S.pv.vis = null; S.pv.sel = null; }
+    if (S.rl) Object.assign(S.rl, { editReg: null, editTipo: null, editDest: null });
+    if (S.ind) { S.ind.drill = null; S.ind.metas = false; }
+    if (S.vend) S.vend.res = null;
+  }
   const gaveta = (html, fechar) => `<div class="gaveta-fundo" data-acao="${fechar}"></div><div class="gaveta gaveta-grande" role="dialog" aria-modal="true">${html}</div>`;
   function renderTela() {
     fundo(!S.user || S.recuperando || (S.perfil && !S.perfil.aprovado));
@@ -3741,7 +3750,7 @@
         break;
       }
       case "atualizar": S.menu = false; atualizarDados(); render(); break;
-      case "ir": S.voltarAtivo = !b.closest("header"); S.view = b.dataset.view; if (S.view === "concorrencia") { S.cc.abertura = true; Abertura.abrir(); } S.sel = null; S.selRow = null; S.show = 60; render(); if (b.dataset.view === "regiao") localizarPendentes(S.uf); break;
+      case "ir": if (b.closest("header")) fecharGavetas(); S.voltarAtivo = !b.closest("header"); S.view = b.dataset.view; if (S.view === "concorrencia") { S.cc.abertura = true; Abertura.abrir(); } S.sel = null; S.selRow = null; S.show = 60; render(); if (b.dataset.view === "regiao") localizarPendentes(S.uf); break;
       case "fechar-msg": S.msg = ""; render(); break;
       case "so-novas": S.soNovas = true; render(); break;
       case "tipo": S.tipo = b.dataset.v; S.show = 60; salvarPreferencias(); render(); break;
