@@ -1996,10 +1996,12 @@
   ];
   /* ---- Pessoas da administradora (responsáveis, sócios, donos): várias por ficha, guardadas na tabela contatos.
      A marcada como principal vira fichas.responsavel / numero_responsavel (é a que aparece nos resumos, na agenda e nos avisos). */
-  const PAPEIS = ["Sócio", "Sócio-administrador", "Dono", "Proprietário", "Responsável", "Gerente", "Síndico", "Financeiro", "Administrativo"];
+  const PAPEIS = ["Dono (sócio-administrador)", "Sócio", "Responsável", "Gerente", "Síndico", "Financeiro", "Administrativo"];
+  // nomes antigos que querem dizer o mesmo que "Dono (sócio-administrador)"
+  const ehDono = (v) => /^(dono|proprietari[oa]|socio[- ]administrador(a)?|dono \(socio-administrador\))$/.test(norm(v || "").trim());
   // papel: lista fechada que mostra sempre todas as opções; "Outro…" vira um campo para escrever
   function campoPapel(v) {
-    v = String(v || "");
+    v = String(v || ""); if (ehDono(v)) v = "Dono (sócio-administrador)";
     const opts = (v && !PAPEIS.some((x) => norm(x) === norm(v)) ? [v, ...PAPEIS] : PAPEIS);
     return `<select name="ps_cargo" class="input" aria-label="Papel"><option value="">Escolha…</option>${opts.map((x) => `<option ${norm(x) === norm(v) ? "selected" : ""}>${esc(x)}</option>`).join("")}<option value="__outro">Outro…</option></select>`;
   }
@@ -2031,7 +2033,7 @@
     if (!S.socios.has(basico)) { carregarSocios([basico]).then(() => { const el = document.querySelector(`.ps-bloco[data-basico="${basico}"] .ps-sug`); if (el) el.innerHTML = sugestoesSocios(basico, nomesNaLista(el.closest(".ps-bloco"))); }); return ""; }
     const ja = new Set(nomes.map(norm));
     const soc = (S.socios.get(basico) || []).filter((x) => x.nome && !ja.has(norm(nomeBonito(x.nome))));
-    return soc.length ? `<span class="t12 fraco">Sócios na Receita:</span>${soc.map((x) => `<button type="button" class="ps-chip" data-acao="lg-ps-sug" data-nome="${esc(nomeBonito(x.nome))}" data-cargo="${/admin/i.test(x.qualificacao || "") ? "Sócio-administrador" : "Sócio"}">+ ${esc(nomeBonito(x.nome))}${x.qualificacao ? ` <span>· ${esc(x.qualificacao)}</span>` : ""}</button>`).join("")}` : "";
+    return soc.length ? `<span class="t12 fraco">Sócios na Receita:</span>${soc.map((x) => `<button type="button" class="ps-chip" data-acao="lg-ps-sug" data-nome="${esc(nomeBonito(x.nome))}" data-cargo="${/s[oó]cio-admin/i.test(x.qualificacao || "") ? "Dono (sócio-administrador)" : "Sócio"}">+ ${esc(nomeBonito(x.nome))}${x.qualificacao ? ` <span>· ${esc(x.qualificacao)}</span>` : ""}</button>`).join("")}` : "";
   }
   const nomesNaLista = (bloco) => [...(bloco?.querySelectorAll('[name="ps_nome"]') || [])].map((i) => i.value.trim()).filter(Boolean);
   function blocoPessoas(f, op) {
@@ -2047,6 +2049,14 @@
     </div>`;
   }
   // as pessoas salvas chegaram depois de o cadastro abrir: redesenha a lista, se ninguém mexeu nela ainda
+  // donos e sócios da ficha (contatos com papel de dono ou sócio), para o cartão Dados
+  function donosHtml(fichaId) {
+    const reg = fichaId ? garantirFx(fichaId) : null;
+    const ds = (reg?.contatos || []).filter((c) => ehDono(c.cargo) || /s[oó]cio|administrador|diretor|presidente/i.test(c.cargo || ""));
+    ds.sort((a, b) => Number(ehDono(b.cargo)) - Number(ehDono(a.cargo)) || COLL.compare(a.nome, b.nome));
+    return ds.map((c) => `<span class="fc-dono">${esc(c.nome)}<i>${esc(ehDono(c.cargo) ? "dono" : String(c.cargo || "").toLowerCase())}</i></span>`).join("");
+  }
+  function atualizarDonos(fichaId) { const el = document.getElementById(`fc-donos-${fichaId}`); if (!el) return; const h = donosHtml(fichaId); el.hidden = !h; const b = el.querySelector("b"); if (b) b.innerHTML = h; }
   function atualizarPessoas(fichaId) {
     const b = document.querySelector(`.ps-bloco[data-ficha="${fichaId}"]`); if (!b || b.dataset.mexeu) return;
     const f = S.lg.fichaPorId?.get(fichaId); if (f) b.outerHTML = blocoPessoas(f, {});
@@ -2261,6 +2271,7 @@
       ["predio", "Unidades", f.qtd_unidades ? fmtN(f.qtd_unidades) : ""],
       ["nota", "Informações adicionais", f.observacoes, false, true],
     ].filter((d) => d[2]).map(([i, l, v, html, largo]) => `<div class="mc-dado ${largo ? "mc-largo-sempre" : ""}"><span>${I[i]}${l}</span><b>${html ? v : esc(v)}</b></div>`).join("");
+    const donosBloco = `<div class="mc-dado mc-largo-sempre fc-donos" id="fc-donos-${f.id}" ${donosHtml(f.id) ? "" : "hidden"}><span>${I.pessoa}Donos e sócios</span><b>${donosHtml(f.id)}</b></div>`;
     const proximo = demoFut ? `Demonstração ${f.demo_formato === "presencial" ? "presencial" : "virtual"} ${quandoTxt(demoFut).toLowerCase().replace(" · ", " às ")}.`
       : f.retorno_em ? `${diaDe(f.retorno_em) < hj ? "Retorno atrasado: era" : "Ligar de novo"} ${quandoTxt(f.retorno_em).toLowerCase().replace(" · ", " às ")}${f.retorno_nota ? `. ${f.retorno_nota}` : ""}.`
       : (ef.ordem != null ? ef.negocio?.status === "ganho" || passo === 3 : f.funil === "contrato") ? "Contrato fechado. Agora é com o time de implantação." : "Nenhum próximo passo marcado ainda.";
@@ -2307,7 +2318,7 @@
       <div class="fc-grade">
         <div class="fc-col">
           ${(() => { const reg = garantirFx(f.id); return blocoCanais(f, reg.emp, reg.contatos, reg.estado === "carregando"); })()}
-          ${dados ? `<div class="fc-cartao"><h3 class="fc-tit">Dados</h3><div class="mc-dados">${dados}</div></div>` : ""}
+          <div class="fc-cartao"><h3 class="fc-tit">Dados</h3><div class="mc-dados">${dados}${donosBloco}</div></div>
           ${painelFx(f, ro)}
         </div>
         <section class="fc-cartao fc-hist" aria-label="Histórico de contatos">
@@ -3652,7 +3663,7 @@
       sb.from("tarefas").select(COLS_TAREFA).eq("ficha_id", fichaId).order("prazo", { ascending: true, nullsFirst: false }).then(dados),
       sb.from("contatos").select(COLS_CONTATO).eq("ficha_id", fichaId).order("nome").then(dados),
     ]).then(([emp, t, c]) => { reg.emp = emp; reg.tarefas = t; reg.contatos = c; reg.estado = "ok"; }, (e) => { console.error(e); reg.estado = "erro"; C.delete(fichaId); })
-      .finally(() => { atualizarPainelFx(fichaId); atualizarCanais(fichaId); atualizarPessoas(fichaId); });
+      .finally(() => { atualizarPainelFx(fichaId); atualizarCanais(fichaId); atualizarPessoas(fichaId); atualizarDonos(fichaId); });
     return reg;
   }
   const tsTarefa = (t) => (t.prazo ? Date.parse(t.prazo) : Infinity);
@@ -3824,7 +3835,7 @@
     const { data, error } = await q;
     if (error) { console.error(error); toast("Não foi possível salvar o contato. Tente de novo."); return; }
     if (reg) { const i = reg.contatos.findIndex((c) => c.id === data.id); if (i >= 0) reg.contatos[i] = data; else reg.contatos.push(data); reg.contatos.sort((a, b) => COLL.compare(a.nome, b.nome)); }
-    S.fx.form = null; atualizarPainelFx(fichaId); atualizarCanais(fichaId); toast(id ? "Contato atualizado." : "Contato adicionado.");
+    S.fx.form = null; atualizarPainelFx(fichaId); atualizarCanais(fichaId); atualizarDonos(fichaId); toast(id ? "Contato atualizado." : "Contato adicionado.");
   }
   app.addEventListener("click", async (ev) => {
     const b = ev.target.closest("[data-acao^='fx-']"); if (!b) return;
