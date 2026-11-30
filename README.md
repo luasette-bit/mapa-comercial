@@ -271,3 +271,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v97 — Propostas mais limpa
 - Saíram os exemplos dentro da caixa da mensagem ("Lares:", "SCC Online:"…) e os textos de exemplo dos campos de correção (sistema, observação da migração, nome da pessoa).
+
+## v98 — Nova página: Termos de Adesão
+- Mesma ideia de Propostas: **1. Qual produto?** (os 6 produtos, cada um com o seu modelo de termo em Word no Storage, espaço `propostas`, arquivo `termo-<produto>.docx`; a administração envia/troca na própria página) e **2. Informações do cliente** (cola a mensagem; opcional: arrasta o cartão CNPJ em PDF).
+- `termos.js` (window.Termos): `lerMensagem()` entende endereço completo (logradouro, número, bairro, cidade/UF, CEP), proprietário/responsável e CPF, telefone, e-mail, testemunhas (nome, CPF, e-mail), adesão (parcelas, valor, 1º vencimento) e mensalidade (valor e "a partir de dezembro" ou data). `calcular()` faz as parcelas mês a mês e a mensalidade no mesmo dia. `lerCartaoCnpj()` lê o texto do PDF da Receita (pdf.js carregado na hora, do jsDelivr). `preencherTermo()` preenche o Word pelo NOME de cada campo (serve modelo em branco ou um termo já preenchido: o que estava embaixo é trocado), inclusive a tabela de valores (módulos, adesão com vencimentos e total, mensalidade).
+- Camadas: base da Receita pelo CNPJ (`empresas`, depois BrasilAPI) < mensagem < cartão CNPJ < correção à mão. A proposta do cliente (mesmo nome) dá os **módulos contratados**. Campos vazios ficam em amarelo e o cartão da direita mostra o que falta.
+- Cada termo baixado fica na tabela nova `termos` (RLS igual à de propostas) e aparece em **Termos feitos** (baixar de novo, nova versão, excluir com dois cliques).

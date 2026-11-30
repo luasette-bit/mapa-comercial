@@ -452,7 +452,7 @@
   function htmlLogado() {
     if (S.view !== "concorrencia") S.cc.abertura = false; // ao voltar para a Concorrência, a abertura toca de novo
     if (S.view === "clientes" && !ehPos()) S.view = "inicio";
-    const tela = S.view === "inicio" ? telaInicio() : S.view === "mapeamento" ? telaMapeamento() : S.view === "regiao" ? telaRegiao() : S.view === "listas" ? telaListas() : S.view === "adms" ? telaAdms() : S.view === "vendas" ? telaVendas() : S.view === "oportunidades" ? telaOportunidades() : S.view === "propostas" ? telaPropostas() : S.view === "clientes" ? telaClientes() : S.view === "agenda" ? telaAgenda() : S.view === "relatorios" ? telaRelatorios() : S.view === "indicadores" ? telaIndicadores() : S.view === "concorrencia" ? telaConcorrencia() : telaEquipe();
+    const tela = S.view === "inicio" ? telaInicio() : S.view === "mapeamento" ? telaMapeamento() : S.view === "regiao" ? telaRegiao() : S.view === "listas" ? telaListas() : S.view === "adms" ? telaAdms() : S.view === "vendas" ? telaVendas() : S.view === "oportunidades" ? telaOportunidades() : S.view === "propostas" ? telaPropostas() : S.view === "termos" ? telaTermos() : S.view === "clientes" ? telaClientes() : S.view === "agenda" ? telaAgenda() : S.view === "relatorios" ? telaRelatorios() : S.view === "indicadores" ? telaIndicadores() : S.view === "concorrencia" ? telaConcorrencia() : telaEquipe();
     return `<div data-pedaco="topo" class="pedaco">${topo()}</div><main class="${S.view === "inicio" ? "main-inicio" : ""}">${S.view === "inicio" ? tela : `<div data-pedaco="faixa" class="pedaco">${faixaAgenda()}</div><div data-pedaco="tela" class="pedaco">${S.voltarAtivo && !(S.view === "adms" && S.lg.sel) ? '<div class="voltar-barra"><button type="button" class="fc-voltar" data-acao="voltar">← Voltar</button></div>' : ""}${tela}</div>`}</main>`;
   }
   const PEDACOS = new Map();
@@ -500,21 +500,22 @@
     vendas: '<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>',
     oportunidades: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
     propostas: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4M12 9.5v-1"/>',
+    termos: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3v5h5v4M8 12h6M8 16h3"/><path d="m14.5 19.5 1.8 1.8 4-4"/>',
     relatorios: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
     indicadores: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     equipe: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
   };
-  const NAV_GRUPOS = [["Geral", ["inicio", "agenda"]], ["Prospecção", ["mapeamento", "regiao", "listas", "concorrencia"]], ["Carteira", ["adms", "clientes"]], ["Comercial", ["vendas", "oportunidades", "propostas"]], ["Análises", ["relatorios", "indicadores"]]];
+  const NAV_GRUPOS = [["Geral", ["inicio", "agenda"]], ["Prospecção", ["mapeamento", "regiao", "listas", "concorrencia"]], ["Carteira", ["adms", "clientes"]], ["Comercial", ["vendas", "oportunidades", "propostas", "termos"]], ["Análises", ["relatorios", "indicadores"]]];
   const navIco = (k) => `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONE[k] || NAV_ICONE.inicio}</svg>`;
   function topo() {
     const nAg = S.ag?.carregado ? pendentesAgenda() : 0;
     if (!S.op.lista && !S.op.carregando && !S.op.erro && S.perfil?.aprovado) setTimeout(() => carregarOportunidades(true), 0);
     const nCc = S.cc.carregado ? S.cc.eventos.filter(brechaAtiva).length : 0;
     // [chave, nome, contador]
-    let nav = [["inicio", "Início"], ["agenda", "Agenda", nAg], ["mapeamento", "Mapeamento"], ["regiao", "Região"], ["listas", "Listas"], ["concorrencia", "Concorrência", nCc], ["adms", "Administradoras"], ["vendas", "Vendas"], ["oportunidades", rotuloNavOp()], ["propostas", "Propostas"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
+    let nav = [["inicio", "Início"], ["agenda", "Agenda", nAg], ["mapeamento", "Mapeamento"], ["regiao", "Região"], ["listas", "Listas"], ["concorrencia", "Concorrência", nCc], ["adms", "Administradoras"], ["vendas", "Vendas"], ["oportunidades", rotuloNavOp()], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
     if (ehVendedor()) nav = nav.filter(([k]) => !["mapeamento", "regiao", "listas"].includes(k));
     if (ehPos()) { nav.push(["clientes", "Clientes"]); nav = nav.filter(([k]) => ["inicio", "agenda", "clientes", "vendas", "adms"].includes(k)); }
-    if (ehGestor()) nav = [["inicio", "Início"], ["agenda", "Agenda do time", nAg], ["oportunidades", "Oportunidades"], ["propostas", "Propostas"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
+    if (ehGestor()) nav = [["inicio", "Início"], ["agenda", "Agenda do time", nAg], ["oportunidades", "Oportunidades"], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
     const item = ([k, l, n]) => `<button type="button" class="nav-item" data-acao="ir" data-view="${k}" data-nome="${esc(l)}" ${k === "agenda" ? 'id="nav-agenda"' : ""} ${S.view === k ? 'aria-current="page"' : ""}>${navIco(k)}<span class="nav-rot">${l}</span>${n ? `<span class="contador"${n > 99 ? ' data-mini="99+"' : ""}>${fmtN(n)}</span>` : ""}</button>`;
     const grupos = NAV_GRUPOS.map(([g, ks]) => { const its = ks.map((k) => nav.find((x) => x[0] === k)).filter(Boolean); return its.length ? `<div class="nav-grupo"><span class="nav-gtit">${g}</span>${its.map(item).join("")}</div>` : ""; }).join("");
     const equipe = S.perfil?.papel === "admin" ? item(["equipe", "Equipe", S.pendentes]) : "";
@@ -5333,7 +5334,314 @@
 
   /* ------------------------------------------------------------- início */
   /* ---- rota: a tela atual fica no endereço (#/vendas?funil=SCC). F5 volta para o mesmo lugar e o Voltar do navegador funciona */
-  const VIEWS = ["inicio", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
+  /* ------------------------------------------------- Termos de Adesão */
+  // Igual a Propostas: escolhe o produto, cola a mensagem com os dados do cliente (e, se tiver, o cartão CNPJ em PDF)
+  // e o sistema preenche o termo no modelo em Word do produto. Quem lê e preenche é termos.js (window.Termos).
+  // Modelos no Storage (espaço "propostas", arquivo termo-<produto>.docx); cada termo feito fica na tabela termos.
+  // Camadas dos dados: base da Receita (pelo CNPJ) < mensagem < cartão CNPJ em PDF < o que a pessoa corrigiu à mão.
+  S.tm = { aba: "fazer", tipo: "scc", tipoManual: false, msg: "", base: {}, pdf: null, pdfNome: "", db: null, ed: {}, mods: null, propId: null, propManual: false, ficha: null, extraTest: 0,
+    lista: null, carregando: false, modelosInfo: undefined, modelos: {}, gerando: false, enviando: false, busca: "" };
+  const tmArquivo = (t) => `termo-${t}.docx`;
+  const TM_CAMPOS_EMP = ["cliente", "doc", "logradouro", "numero", "complemento", "bairro", "cidade", "uf", "cep", "telefone", "celular", "inscricao"];
+  async function carregarTermos() {
+    const T = S.tm; if (T.carregando) return; T.carregando = true;
+    try {
+      if (!S.pr.lista && !S.pr.carregando) carregarPropostas();
+      const [l, m] = await Promise.all([
+        sb.from("termos").select("id,tipo,cliente,ficha_id,proposta_id,mensagem,dados,usuario_id,criado_em").order("criado_em", { ascending: false }).limit(300),
+        sb.storage.from("propostas").list("", { search: "termo-", limit: 100 }),
+      ]);
+      if (l.error) throw l.error;
+      T.lista = l.data || []; T.modelosInfo = {};
+      for (const [t] of PR_TIPOS) { const a = (m.data || []).find((x) => x.name === tmArquivo(t)); T.modelosInfo[t] = a ? { arquivo: a.name, em: a.updated_at || a.created_at || "" } : null; }
+    } catch (e) { console.error(e); T.lista = T.lista || []; toast("Não deu para carregar os termos."); }
+    finally { T.carregando = false; if (S.view === "termos") render(); }
+  }
+  // o valor de um campo: o que a pessoa corrigiu, senão o PDF, senão a mensagem, senão a base da Receita
+  function tmV(k) {
+    const T = S.tm;
+    if (k in T.ed) return T.ed[k];
+    if (T.pdf && TM_CAMPOS_EMP.includes(k) && T.pdf[k]) return T.pdf[k];
+    if (T.base[k] != null && T.base[k] !== "") return T.base[k];
+    if (T.db && T.db[k]) return T.db[k];
+    return "";
+  }
+  function tmLer() { // relê a mensagem e acha produto, proposta, ficha e cadastro na Receita
+    const T = S.tm, hoje = new Date(), d = Termos.calcular(Termos.lerMensagem(T.msg, hoje), hoje), a = d.adesao, m = d.mensal;
+    if (!T.tipoManual && T.msg.trim()) T.tipo = prTipoDaMensagem(T.msg);
+    T.base = { cliente: d.cliente, doc: d.doc, logradouro: d.logradouro, numero: d.numero, complemento: d.complemento, bairro: d.bairro, cidade: d.cidade, uf: d.uf, cep: d.cep,
+      telefone: d.telefone, celular: d.celular, inscricao: d.inscricao, resp_nome: d.resp.nome, resp_cpf: d.resp.cpf, resp_email: d.resp.email,
+      ades_parc: a ? String(a.parcelas || 1) : "", ades_valor: a && a.valor ? Termos.reais(a.valor) : a?.isento ? "Isento" : "", ades_1: a?.primeira ? Termos.dataBR(a.primeira) : "",
+      mensal_valor: m && m.valor ? Termos.reais(m.valor) : "", mensal_inicio: m?.inicio ? Termos.dataBR(m.inicio) : "" };
+    d.testemunhas.forEach((t, i) => { T.base[`t${i}_nome`] = t.nome; T.base[`t${i}_cpf`] = t.cpf; T.base[`t${i}_email`] = t.email; });
+    T.base.nTest = d.testemunhas.length;
+    tmLigar();
+  }
+  function tmLigar() { // proposta do cliente (módulos) e ficha (CNPJ e endereço da Receita)
+    const T = S.tm, nome = tmV("cliente");
+    if (!T.propManual) { const p = tmAcharProposta(nome, T.tipo); T.propId = p ? p.id : null; if (!("mods" in T.ed)) T.mods = p ? tmModulosDa(p) : null; }
+    const f = nome ? prAcharAdm(nome, true) : null; T.ficha = f ? f.id : (T.propId ? (S.pr.lista || []).find((x) => x.id === T.propId)?.ficha_id || null : null);
+    const cnpj = docSo(tmV("doc")).length === 14 ? docSo(tmV("doc")) : docSo((S.pr.fichas || []).find((x) => x.id === T.ficha)?.cnpj || "");
+    if (cnpj.length === 14 && T.db?.cnpjBusca !== cnpj) tmBuscarCnpj(cnpj);
+  }
+  const docSo = (s) => String(s || "").replace(/\D/g, "");
+  function tmAcharProposta(nome, tipo) {
+    if (!nome) return null;
+    const ks = prChaves(nome); if (!ks.length) return null;
+    let melhor = null;
+    for (const p of S.pr.lista || []) {
+      const pk = prChaves(p.administradora || ""); if (!pk.length) continue;
+      const n = pk.filter((k) => ks.includes(k)).length; if (n < Math.max(1, Math.min(pk.length, ks.length))) continue;
+      const nota = n / Math.max(pk.length, ks.length) + ((p.tipo || "scc") === tipo ? 1 : 0);
+      if (!melhor || nota > melhor.nota) melhor = { p, nota };
+    }
+    return melhor ? melhor.p : null;
+  }
+  function tmModulosDa(p) {
+    const d = p.dados || {}, xs = [d.produto || PR_NOME[p.tipo || "scc"]];
+    for (const i of d.itens || []) { const r = String(i.rotulo || "").replace(/:$/, "").trim(); if (r && !xs.includes(r)) xs.push(r); }
+    if (d.appCustomizacao && !xs.some((x) => /aplicativo|app/i.test(x))) xs.push("Aplicativo personalizado");
+    if (d.condoconta) xs.push("CondoConta"); if (d.directbank) xs.push("DirectBank");
+    return xs.filter(Boolean);
+  }
+  async function tmBuscarCnpj(cnpj) { // cadastro da Receita: primeiro a base do sistema, depois a BrasilAPI
+    const T = S.tm; T.db = { cnpjBusca: cnpj };
+    let r = null;
+    try { const { data } = await sb.from("empresas").select("razao_social,logradouro,numero,complemento,bairro,municipio,uf,cep,telefone1,email").eq("cnpj", cnpj).maybeSingle(); if (data) r = { cliente: data.razao_social, logradouro: data.logradouro, numero: data.numero, complemento: data.complemento, bairro: data.bairro, cidade: data.municipio, uf: data.uf, cep: data.cep, telefone: data.telefone1 }; } catch { /* */ }
+    if (!r) try { const x = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpj}`).then((res) => (res.ok ? res.json() : null)); if (x) r = { cliente: x.razao_social, logradouro: [x.descricao_tipo_de_logradouro, x.logradouro].filter(Boolean).join(" "), numero: x.numero, complemento: x.complemento, bairro: x.bairro, cidade: x.municipio, uf: x.uf, cep: x.cep, telefone: x.ddd_telefone_1 }; } catch { /* */ }
+    if (S.tm.db?.cnpjBusca !== cnpj) return;
+    if (r) { for (const k of Object.keys(r)) r[k] = r[k] ? String(r[k]).trim() : ""; if (r.cep) r.cep = Termos.fmtCep(r.cep); r.doc = Termos.fmtDoc(cnpj); }
+    T.db = { ...(r || {}), cnpjBusca: cnpj, achou: !!r };
+    if (S.view === "termos") tmAtualizar(true);
+  }
+  // cartão CNPJ em PDF: lê o texto com o pdf.js (carregado só quando precisa)
+  let pdfjsP = null;
+  async function tmLerPdf(arq) {
+    const T = S.tm; if (!arq) return;
+    if (!/\.pdf$/i.test(arq.name) && arq.type !== "application/pdf") { toast("Escolha o cartão CNPJ em PDF."); return; }
+    T.pdfNome = arq.name; T.pdf = { lendo: true }; tmAtualizar(true);
+    try {
+      pdfjsP = pdfjsP || import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs").then((m) => { m.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs"; return m; });
+      const pdfjs = await pdfjsP, doc = await pdfjs.getDocument({ data: await arq.arrayBuffer() }).promise, itens = [];
+      for (let i = 1; i <= Math.min(doc.numPages, 3); i++) { const c = await (await doc.getPage(i)).getTextContent(); for (const it of c.items) if (it.str && it.str.trim()) itens.push(it.str); }
+      const r = Termos.lerCartaoCnpj(itens);
+      if (!r.cnpj && !r.razao) { T.pdf = null; toast("Não consegui ler esse PDF. Ele é o cartão CNPJ da Receita?"); tmAtualizar(true); return; }
+      T.pdf = { cliente: r.razao, doc: r.cnpj, logradouro: r.logradouro, numero: r.numero, complemento: r.complemento, bairro: r.bairro, cidade: r.cidade, uf: r.uf, cep: r.cep, telefone: r.telefone };
+      toast("Cartão CNPJ lido: razão social, CNPJ e endereço preenchidos.");
+      tmLigar(); tmAtualizar(true);
+    } catch (e) { console.error(e); T.pdf = null; toast("Não deu para ler o PDF. Tente de novo."); tmAtualizar(true); }
+  }
+  function tmDados() { // tudo o que vai no termo
+    const T = S.tm, v = tmV, parc = Math.max(1, parseInt(v("ades_parc"), 10) || 1), isento = /isent/i.test(v("ades_valor"));
+    const p1 = Termos.lerData(v("ades_1")), val = +String(v("ades_valor")).replace(/[^\d,]/g, "").replace(",", ".") || 0;
+    const mv = +String(v("mensal_valor")).replace(/[^\d,]/g, "").replace(",", ".") || 0, mi = Termos.lerData(v("mensal_inicio"));
+    const nT = Math.max(1, T.base.nTest || 0) + T.extraTest, test = [];
+    for (let i = 0; i < nT; i++) test.push({ nome: v(`t${i}_nome`), cpf: v(`t${i}_cpf`), email: v(`t${i}_email`) });
+    const d = { produto: PR_NOME[T.tipo], cliente: v("cliente"), doc: v("doc"), logradouro: v("logradouro"), numero: v("numero"), complemento: v("complemento"), bairro: v("bairro"),
+      cidade: v("cidade"), uf: v("uf"), cep: v("cep"), telefone: v("telefone"), celular: v("celular"), inscricao: v("inscricao"),
+      resp: { nome: v("resp_nome"), cpf: v("resp_cpf"), email: v("resp_email") }, testemunhas: test,
+      adesao: v("ades_valor") || p1 ? { parcelas: parc, valor: val, primeira: p1, isento } : null,
+      mensal: mv || mi ? { valor: mv, inicio: mi } : null,
+      modulos: T.mods || [PR_NOME[T.tipo]], numero_proposta: "numero_proposta" in T.ed ? T.ed.numero_proposta : String(new Date().getFullYear()),
+      consultor: "consultor" in T.ed ? T.ed.consultor : "Leonardo Santana", validade: v("validade") };
+    return Termos.calcular(d);
+  }
+  function tmFaltas(d) {
+    const f = [];
+    if (!d.cliente) f.push("razão social"); if (!d.doc) f.push("CNPJ ou CPF"); if (!d.logradouro) f.push("endereço"); if (!d.numero) f.push("número do endereço");
+    if (!d.cidade || !d.uf) f.push("cidade e UF"); if (!d.cep) f.push("CEP");
+    if (!d.resp.nome) f.push("nome do responsável"); if (!d.resp.cpf) f.push("CPF do responsável"); if (!d.resp.email) f.push("e-mail do responsável");
+    if (!d.adesao) f.push("adesão"); else if (!d.adesao.isento && !d.adesao.primeira) f.push("vencimento da 1ª parcela");
+    if (!d.mensal?.valor) f.push("mensalidade"); else if (!d.mensal.inicio) f.push("início da mensalidade");
+    return f;
+  }
+  function telaTermos() {
+    const T = S.tm;
+    if (!T.lista && !T.carregando) carregarTermos();
+    const feitos = T.aba === "feitos";
+    const cab = `<div class="pr-topo"><div class="pilha" style="gap:4px"><h1 style="margin:0">Termos de Adesão</h1><p class="fraco" style="margin:0">${feitos ? "Todos os termos já feitos. Baixe de novo, faça uma nova versão ou exclua." : "Escolha o produto e cole as informações do cliente. O sistema preenche o termo e você só confere."}</p></div>
+      <div class="pr-abas" role="tablist" aria-label="Páginas de Termos de Adesão">
+        <button type="button" role="tab" data-acao="tm-aba" data-v="fazer" aria-selected="${!feitos}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Fazer termo</button>
+        <button type="button" role="tab" data-acao="tm-aba" data-v="feitos" aria-selected="${feitos}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Termos feitos${T.lista?.length ? ` <span class="pr-qtd">${T.lista.length}</span>` : ""}</button>
+      </div></div>`;
+    if (feitos) return cab + tmFeitos();
+    const admin = S.perfil?.papel === "admin", tem = !!T.msg.trim(), info = T.modelosInfo ? T.modelosInfo[T.tipo] : undefined, nomeT = PR_NOME[T.tipo];
+    const modelo = admin ? `<div class="pr-modelo2"><span class="t12">${info ? `<b>Termo de ${esc(nomeT)}</b> em uso desde ${ddmmaaaa(String(info.em).slice(0, 10))}.` : info === undefined ? "Conferindo o modelo…" : `<b>${esc(nomeT)} ainda não tem modelo de termo.</b> Envie o termo em Word (.docx): ele vira o modelo de todos.`}</span>
+        <label class="mini pr-enviar ${info === null ? "pr-enviar-1" : ""}">${T.enviando ? "Enviando…" : info === null ? "Enviar o modelo" : "Trocar o modelo"}<input type="file" id="tm-modelo" accept=".docx" hidden ${T.enviando ? "disabled" : ""}></label></div>`
+      : info === null ? `<div class="pr-modelo2"><span class="t12"><b>${esc(nomeT)} ainda não tem modelo de termo.</b> Peça para a administradora do sistema enviar.</span></div>` : "";
+    const passo1 = `<section class="pr-passo"><div class="pr-passo-cab"><span class="pr-num">1</span><div><h2>Qual produto?</h2><p>O sistema já marca pelas informações, mas você pode trocar.</p></div>${tem && !T.tipoManual ? '<span class="pr-auto">reconhecido</span>' : ""}</div>
+      <div class="pr-prodcards" role="radiogroup" aria-label="Produto do termo">${PR_TIPOS.map(([k, l]) => { const m = T.modelosInfo ? !!T.modelosInfo[k] : null, q = (T.lista || []).filter((x) => (x.tipo || "scc") === k).length;
+        return `<button type="button" role="radio" class="pr-pc" data-acao="tm-tipo" data-v="${k}" aria-checked="${T.tipo === k}" style="--c:${PR_COR[k]}"><span class="pr-pc-ic">${PR_SIGLA[k]}</span><span class="pr-pc-tx"><b>${esc(l)}</b><span class="pr-pc-st">${m === null ? "" : `<i class="${m ? "ok" : ""}">${m ? "Modelo pronto" : "Sem modelo"}</i>`}${q ? ` · ${q} ${q === 1 ? "termo" : "termos"}` : ""}</span></span></button>`; }).join("")}</div>${modelo}</section>`;
+    const passo2 = `<section class="pr-passo"><div class="pr-passo-cab"><span class="pr-num ${tem || T.pdf ? "pr-num-ok" : ""}">2</span><div><h2>Informações do cliente</h2><p>Cole a mensagem do jeito que veio e, se tiver, anexe o cartão CNPJ.</p></div></div>
+      <div class="pr-caixa"><textarea id="tm-msg" class="pr-texto" aria-label="Informações do cliente" spellcheck="false">${esc(T.msg)}</textarea>
+      <div class="pr-dica" ${tem ? "hidden" : ""}><span class="pr-dica-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4h6v3H9zM9 11h6M9 15h4"/></svg></span><b>Cole aqui as informações do cliente</b><span>Não precisa arrumar nada.</span></div></div>
+      <label class="tm-pdf" id="tm-pdf"><span class="tm-pdf-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6m0 0-2.5 2.5M12 12l2.5 2.5"/></svg></span><span class="pilha" style="gap:1px"><b>Arraste aqui o cartão CNPJ (PDF)</b><span class="t12 fraco">Ou clique para escolher. O sistema lê razão social, CNPJ e endereço.</span></span><span id="tm-pdf-st">${tmPdfSt()}</span><input type="file" id="tm-pdf-arq" accept="application/pdf,.pdf" hidden></label>
+      <div id="tm-ligado">${tmLigado()}</div>
+      <details class="pr-corrigir" open><summary>Algo errado? Corrigir antes de baixar</summary><div id="tm-campos">${tmCampos()}</div></details></section>`;
+    return cab + `<div class="pr-layout2"><div class="pr-esq">${passo1}${passo2}</div><aside class="pr-dir"><div class="pr-card tm-card" id="tm-res">${tmResultado()}</div>
+      <div class="pr-dicas"><b>Como o termo é preenchido</b><span>Da mensagem: endereço, proprietário, CPF, telefone, e-mail, testemunha e vencimentos. Da proposta do cliente: os módulos contratados. Do cartão CNPJ em PDF (ou do CNPJ, pela base da Receita): razão social, CNPJ e endereço completo.</span><span>As parcelas da adesão vencem todo mês no mesmo dia da primeira. A mensalidade começa no mesmo dia, no mês informado.</span></div></aside></div>`;
+  }
+  const tmPdfSt = () => { const T = S.tm; return T.pdf?.lendo ? '<span class="tm-pdf-ok tm-pdf-lendo">Lendo…</span>' : T.pdf ? `<span class="tm-pdf-ok">${esc(T.pdfNome)} · lido ✓</span><button type="button" class="tm-pdf-x" data-acao="tm-pdf-tirar" aria-label="Tirar o cartão CNPJ">✕</button>` : ""; };
+  function tmLigado() {
+    const T = S.tm; if (!T.msg.trim() && !T.pdf) return "";
+    const p = T.propId ? (S.pr.lista || []).find((x) => x.id === T.propId) : null;
+    const db = T.db?.achou && !T.pdf ? `<div class="tm-prop tm-prop-db"><span class="tm-prop-ic">✓</span><span><b>Achei o CNPJ na base da Receita.</b> Razão social e endereço vieram de lá quando a mensagem não trazia.</span></div>` : "";
+    return (p ? `<div class="tm-prop"><span class="tm-prop-ic">✓</span><span><b>Achei a proposta de ${esc(p.administradora)}</b> (${esc(PR_NOME[p.tipo || "scc"])}, ${ddmmaaaa(String(p.criado_em).slice(0, 10))}). Os módulos contratados vêm dela.</span></div>`
+      : `<div class="tm-prop tm-prop-at"><span class="tm-prop-ic">!</span><span><b>Não achei a proposta desse cliente.</b> Confira os módulos contratados embaixo.</span></div>`) + db;
+  }
+  const tmIn = (k, l, cls = "", extra = "") => `<div class="campo ${cls}"><label for="tm-${k}">${l}</label><input id="tm-${k}" class="input ${tmV(k) ? "" : "tm-vazio"}" data-tm="${k}" value="${esc(tmV(k))}" autocomplete="off" ${extra}></div>`;
+  function tmCampos() {
+    const T = S.tm, nT = Math.max(1, T.base.nTest || 0) + T.extraTest, mods = T.mods || [PR_NOME[T.tipo]];
+    const testes = Array.from({ length: nT }, (_, i) => `<div class="tm-ass"><span class="tm-tag tm-tag2">Testemunha</span>${["nome", "cpf", "email"].map((c) => `<input class="input" data-tm="t${i}_${c}" value="${esc(tmV(`t${i}_${c}`))}" aria-label="${c === "nome" ? "Nome" : c === "cpf" ? "CPF" : "E-mail"} da testemunha ${i + 1}" placeholder="${c === "nome" ? "Nome" : c === "cpf" ? "CPF (opcional)" : "E-mail"}">`).join("")}</div>`).join("");
+    return `<div class="tm-sec">Cliente</div>
+      <div class="tm-g4">${tmIn("cliente", "Razão social", "tm-2")}${tmIn("doc", "CNPJ / CPF", "tm-2")}${tmIn("logradouro", "Endereço", "tm-2")}${tmIn("numero", "Número")}${tmIn("complemento", "Complemento")}
+      ${tmIn("bairro", "Bairro")}${tmIn("cidade", "Cidade")}${tmIn("uf", "UF", "", 'maxlength="2"')}${tmIn("cep", "CEP")}${tmIn("telefone", "Telefone")}${tmIn("celular", "Celular")}${tmIn("inscricao", "Inscrição municipal", "tm-2")}</div>
+      <div class="tm-sec">Quem assina</div>
+      <div class="tm-ass"><span class="tm-tag">Responsável</span>${[["resp_nome", "Nome"], ["resp_cpf", "CPF"], ["resp_email", "E-mail"]].map(([k, l]) => `<input class="input ${tmV(k) ? "" : "tm-vazio"}" data-tm="${k}" value="${esc(tmV(k))}" aria-label="${l} do responsável" placeholder="${l}">`).join("")}</div>
+      ${testes}<button type="button" class="mini tm-add" data-acao="tm-test-add">+ Outra testemunha</button>
+      <div class="tm-sec">Valores e vencimentos</div>
+      <div class="tm-mods" id="tm-mods">${mods.map((x, i) => `<span>${esc(x)}<button type="button" data-acao="tm-mod-tirar" data-i="${i}" aria-label="Tirar ${esc(x)}">✕</button></span>`).join("")}<input class="tm-mod-in" id="tm-mod-in" placeholder="+ módulo" aria-label="Acrescentar módulo (Enter)"></div>
+      <div class="tm-g4">${tmIn("ades_parc", "Adesão: parcelas", "", 'inputmode="numeric"')}${tmIn("ades_valor", "Valor de cada parcela")}${tmIn("ades_1", "1ª parcela", "", 'placeholder="dd/mm/aaaa"')}<div class="campo"><label>Total da adesão</label><div class="tm-total" id="tm-total"></div></div>
+      ${tmIn("mensal_valor", "Mensalidade", "tm-2")}${tmIn("mensal_inicio", "A partir de", "tm-2", 'placeholder="dd/mm/aaaa"')}</div>
+      <div class="tm-venc" id="tm-venc"></div>
+      <div class="tm-sec">Cabeçalho</div>
+      <div class="tm-g4"><div class="campo"><label for="tm-numero_proposta">Proposta nº</label><input id="tm-numero_proposta" class="input" data-tm="numero_proposta" value="${esc("numero_proposta" in T.ed ? T.ed.numero_proposta : String(new Date().getFullYear()))}"></div>
+      <div class="campo tm-2"><label for="tm-consultor">Consultor</label><input id="tm-consultor" class="input" data-tm="consultor" list="tm-pessoas" value="${esc("consultor" in T.ed ? T.ed.consultor : "Leonardo Santana")}"><datalist id="tm-pessoas">${(S.op.pessoas || S.lg.pessoas || []).map((p) => `<option value="${esc(p.nome)}">`).join("")}</datalist></div>
+      ${tmIn("validade", "Validade da proposta")}</div>`;
+  }
+  function tmResultado() {
+    const T = S.tm, d = tmDados(), tem = T.msg.trim() || T.pdf, info = T.modelosInfo ? T.modelosInfo[T.tipo] : undefined;
+    if (!tem) return `<div class="pr-vazio"><span class="pr-vazio-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span><b>O termo aparece aqui</b><span>Cole as informações do cliente ao lado.</span></div>`;
+    const faltas = tmFaltas(d), a = d.adesao, m = d.mensal, R = Termos.reais;
+    const cel = (r, v, cls = "") => `<td class="${v ? "" : "tm-f-falta"} ${cls}"><i>${r}</i>${v ? esc(v) : "falta"}</td>`;
+    const lado = [d.cidade && d.uf ? `${d.cidade} - ${d.uf}` : d.cidade, d.doc ? (docSo(d.doc).length === 11 ? "CPF " : "CNPJ ") + d.doc : ""].filter(Boolean).join(" · ");
+    const ades = a ? (a.isento ? "Isento" : `${a.parcelas > 1 ? `${a.parcelas}x de ${R(a.valor)}` : `À vista ${R(a.valor)}`}${a.datas?.length ? ` (${a.datas.map((x) => Termos.dataBR(x).slice(0, 5)).join(", ")})` : ""}`) : "";
+    return `<div class="tm-card-cab"><span class="tm-chip">${esc(PR_NOME[T.tipo].toUpperCase())} · TERMO DE ADESÃO</span><h3>${esc(d.cliente || "Cliente sem nome")}</h3><span class="tm-sub">${esc(lado || "Confira os dados antes de baixar")}</span></div>
+      <div class="tm-folha"><div class="tm-f-t">${esc(PR_NOME[T.tipo])} - FORMULÁRIO DE ADESÃO</div>
+      <table><tr>${cel("Proposta Nº", d.numero_proposta)}<td colspan="2"><i>Consultor</i>${esc(d.consultor)}</td></tr>
+      <tr>${cel("Razão social", d.cliente).replace("<td", '<td colspan="2"')}${cel("CNPJ/CPF", d.doc)}</tr>
+      <tr>${cel("Endereço", d.logradouro).replace("<td", '<td colspan="2"')}${cel("Número", d.numero)}</tr>
+      <tr><td><i>Bairro</i>${esc(d.bairro)}</td>${cel("Cidade", d.cidade)}${cel("UF · CEP", [d.uf, d.cep].filter(Boolean).join(" · "))}</tr>
+      <tr>${cel("Contato", d.resp.nome ? `Responsável: ${d.resp.nome}` : "").replace("<td", '<td colspan="2"')}${cel("CPF", d.resp.cpf)}</tr></table>
+      <div class="tm-f-v"><span>Módulos: ${esc((d.modulos || []).join(", "))}</span><span>Adesão ${esc(ades || "—")} <b>${a ? (a.isento ? "Isento" : R(a.total || 0)) : ""}</b></span><span>Mensalidade${m?.inicio ? ` a partir de ${Termos.dataBR(m.inicio)}` : ""} <b>${m?.valor ? R(m.valor) : ""}</b></span></div></div>
+      <div class="tm-check">${faltas.length ? faltas.map((f) => `<span class="at">! Falta ${esc(f)}</span>`).join("") : '<span class="ok">✓ Tudo preenchido</span>'}</div>
+      <button type="button" class="btn tm-baixar" data-acao="tm-baixar" ${info ? "" : "disabled"} ${T.gerando ? "disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>${T.gerando ? "Preparando…" : info ? "Baixar termo em Word" : info === null ? `Falta o modelo de ${esc(PR_NOME[T.tipo])}` : "Conferindo o modelo…"}</button>
+      <span class="t12 fraco" style="text-align:center">Para o PDF: abra no Word e use Arquivo › Salvar como PDF.</span>`;
+  }
+  function tmAtualizar(campos) { // redesenha só as partes que mudam (sem perder o foco de quem está digitando)
+    const T = S.tm; if (S.view !== "termos" || T.aba !== "fazer") return;
+    const r = $("#tm-res"); if (r) r.innerHTML = tmResultado();
+    const l = $("#tm-ligado"); if (l) l.innerHTML = tmLigado();
+    const st = $("#tm-pdf-st"); if (st) st.innerHTML = tmPdfSt();
+    if (campos) { const c = $("#tm-campos"); if (c) { const foco = document.activeElement?.dataset?.tm; c.innerHTML = tmCampos(); if (foco) c.querySelector(`[data-tm="${foco}"]`)?.focus(); } }
+    const d = tmDados(), a = d.adesao, tot = $("#tm-total"), ven = $("#tm-venc");
+    if (tot) tot.textContent = a ? (a.isento ? "Isento" : Termos.reais(a.total || 0)) : "—";
+    if (ven) ven.innerHTML = a?.datas?.length ? `Parcelas: ${a.datas.map((x) => `<b>${Termos.dataBR(x)}</b>`).join(" · ")}` : "";
+  }
+  function tmFeitos() {
+    const T = S.tm; if (!T.lista) return '<div class="pr-vazio"><b>Carregando…</b></div>';
+    const q = prSa(T.busca), xs = T.lista.filter((x) => !q || prSa(x.cliente).includes(q));
+    const busca = `<div class="campo" style="max-width:420px;margin-bottom:14px"><label for="tm-busca">Procurar</label><input id="tm-busca" class="input" type="search" value="${esc(T.busca)}" placeholder="Nome do cliente"></div>`;
+    if (!xs.length) return busca + `<div class="pr-vazio"><b>${T.lista.length ? "Nada com esse nome." : "Nenhum termo feito ainda."}</b></div>`;
+    return busca + `<div class="pr-grade">${xs.map((x) => { const meu = x.usuario_id === S.user.id || S.perfil?.papel === "admin", d = x.dados || {};
+      return `<article class="pr-card"><div class="pr-c-cab" style="--c:${PR_COR[x.tipo || "scc"]}"><span class="pr-c-ic">${PR_SIGLA[x.tipo || "scc"]}</span><div class="pilha" style="gap:2px;min-width:0"><b class="pr-c-nome">${esc(x.cliente)}</b><span class="t12 fraco">${esc(PR_NOME[x.tipo || "scc"])} · ${ddmmaaaa(String(x.criado_em).slice(0, 10))}${d.cidade ? ` · ${esc(d.cidade)}${d.uf ? "/" + esc(d.uf) : ""}` : ""}</span></div></div>
+        <div class="pr-acoes2"><button type="button" class="mini pr-b-baixar" data-acao="tm-rebaixar" data-id="${x.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Baixar</button><button type="button" class="mini" data-acao="tm-versao" data-id="${x.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Nova versão</button>
+        ${meu ? `<button type="button" class="mini pr-excluir pr-b-lixo" data-acao="tm-excluir" data-id="${x.id}" aria-label="Excluir o termo de ${esc(x.cliente)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3"/></svg></button>` : ""}</div></article>`; }).join("")}</div>`;
+  }
+  async function tmModelo(tipo) {
+    const T = S.tm; if (T.modelos[tipo]) return T.modelos[tipo];
+    const info = T.modelosInfo?.[tipo]; if (!info) throw new Error("sem modelo");
+    const { data, error } = await sb.storage.from("propostas").download(info.arquivo); if (error) throw error;
+    T.modelos[tipo] = await data.arrayBuffer(); return T.modelos[tipo];
+  }
+  function tmBaixarArquivo(blob, nome) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome.replace(/[\\/:*?"<>|]/g, "-") + ".docx"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); }
+  async function tmGerar(d, tipo, salvar) {
+    const r = await Termos.preencherTermo(await tmModelo(tipo), d, { JSZip: window.JSZip });
+    tmBaixarArquivo(r.arquivo, r.nome);
+    if (r.avisos.length) toast(r.avisos.join(" "));
+    if (salvar) {
+      const T = S.tm, guarda = JSON.parse(JSON.stringify(d)); // datas viram texto
+      const { error } = await sb.from("termos").insert({ tipo, cliente: d.cliente || "Sem nome", ficha_id: T.ficha, proposta_id: T.propId, mensagem: T.msg, dados: { ...guarda, ed: T.ed, mods: T.mods, extraTest: T.extraTest, pdf: T.pdf } });
+      if (error) { console.error(error); toast("O termo foi baixado, mas não deu para guardar em Termos feitos."); } else { T.lista = null; carregarTermos(); }
+    }
+  }
+  const tmDeGuardado = (x) => { const d = x.dados || {}; const conv = (s) => (s ? new Date(s) : null);
+    if (d.adesao) { d.adesao.primeira = conv(d.adesao.primeira); d.adesao.datas = (d.adesao.datas || []).map(conv); } if (d.mensal) d.mensal.inicio = conv(d.mensal.inicio); return d; };
+  app.addEventListener("input", (ev) => {
+    const t = ev.target, T = S.tm; if (S.view !== "termos") return;
+    if (t.id === "tm-busca") { T.busca = t.value; render(); const b = $("#tm-busca"); if (b) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); } return; }
+    if (t.id === "tm-msg") {
+      const tipoAntes = T.tipo; T.msg = t.value; tmLer();
+      const dica = t.closest(".pr-caixa")?.querySelector(".pr-dica"); if (dica) dica.hidden = !!T.msg.trim();
+      if (T.tipo !== tipoAntes) { const pos = t.selectionStart; render(); const n = $("#tm-msg"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch { /* */ } } return; }
+      tmAtualizar(true); return;
+    }
+    if (t.dataset.tm) {
+      const k = t.dataset.tm; T.ed[k] = t.value; t.classList.toggle("tm-vazio", !t.value);
+      if (k === "cliente") tmLigar();
+      if (k === "doc" && docSo(t.value).length === 14) tmBuscarCnpj(docSo(t.value));
+      tmAtualizar(false);
+    }
+  });
+  app.addEventListener("keydown", (ev) => {
+    if (ev.target.id !== "tm-mod-in" || ev.key !== "Enter") return; ev.preventDefault();
+    const v = ev.target.value.trim(); if (!v) return; const T = S.tm;
+    T.mods = [...(T.mods || [PR_NOME[T.tipo]]), v]; T.ed.mods = true; tmAtualizar(true); $("#tm-mod-in")?.focus();
+  });
+  app.addEventListener("change", (ev) => {
+    if (ev.target.id === "tm-pdf-arq") { tmLerPdf(ev.target.files[0]); ev.target.value = ""; }
+    if (ev.target.id === "tm-modelo") tmEnviarModelo(ev.target.files[0]);
+  });
+  app.addEventListener("dragover", (ev) => { const z = ev.target.closest?.("#tm-pdf"); if (!z) return; ev.preventDefault(); z.classList.add("tm-pdf-sobre"); });
+  app.addEventListener("dragleave", (ev) => { ev.target.closest?.("#tm-pdf")?.classList.remove("tm-pdf-sobre"); });
+  app.addEventListener("drop", (ev) => { const z = ev.target.closest?.("#tm-pdf"); if (!z) return; ev.preventDefault(); z.classList.remove("tm-pdf-sobre"); tmLerPdf(ev.dataTransfer.files[0]); });
+  async function tmEnviarModelo(arq) {
+    const T = S.tm; if (!arq) return;
+    if (!/\.docx$/i.test(arq.name)) { toast("Envie o termo em Word (.docx)."); return; }
+    T.enviando = true; render();
+    try {
+      const buf = await arq.arrayBuffer(); await JSZip.loadAsync(buf); // confere se é um Word de verdade
+      const { error } = await sb.storage.from("propostas").upload(tmArquivo(T.tipo), arq, { upsert: true, contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+      if (error) throw error;
+      T.modelos[T.tipo] = buf; toast(`Modelo do termo de ${PR_NOME[T.tipo]} salvo.`);
+    } catch (e) { console.error(e); toast("Não deu para enviar o modelo. Ele é um arquivo .docx?"); }
+    finally { T.enviando = false; T.lista = null; carregarTermos(); }
+  }
+  app.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-acao]"); if (!b || !b.dataset.acao.startsWith("tm-")) return;
+    const T = S.tm, a = b.dataset.acao;
+    if (a === "tm-aba") { T.aba = b.dataset.v; render(); window.scrollTo(0, 0); }
+    else if (a === "tm-tipo") { T.tipo = b.dataset.v; T.tipoManual = true; if (!T.propManual) tmLigar(); render(); }
+    else if (a === "tm-pdf-tirar") { ev.preventDefault(); T.pdf = null; T.pdfNome = ""; tmLigar(); tmAtualizar(true); }
+    else if (a === "tm-test-add") { T.extraTest++; tmAtualizar(true); }
+    else if (a === "tm-mod-tirar") { const xs = [...(T.mods || [PR_NOME[T.tipo]])]; xs.splice(+b.dataset.i, 1); T.mods = xs; T.ed.mods = true; tmAtualizar(true); }
+    else if (a === "tm-baixar") {
+      const d = tmDados(); if (!d.cliente) { toast("Escreva a razão social ou o nome do cliente."); $("#tm-cliente")?.focus(); return; }
+      T.gerando = true; tmAtualizar(false);
+      try { await tmGerar(d, T.tipo, true); toast("Termo pronto. Confira no Word antes de enviar."); }
+      catch (e) { console.error(e); toast("Não deu para montar o termo. Confira se o modelo está certo."); }
+      finally { T.gerando = false; tmAtualizar(false); }
+    }
+    else if (a === "tm-rebaixar") {
+      const x = (T.lista || []).find((y) => String(y.id) === b.dataset.id); if (!x) return;
+      b.disabled = true; try { await tmGerar(tmDeGuardado(JSON.parse(JSON.stringify(x))), x.tipo || "scc", false); } catch (e) { console.error(e); toast("Não deu para montar o termo. Confira se o modelo está certo."); } finally { b.disabled = false; }
+    }
+    else if (a === "tm-versao") {
+      const x = (T.lista || []).find((y) => String(y.id) === b.dataset.id); if (!x) return; const d = x.dados || {};
+      Object.assign(T, { aba: "fazer", tipo: x.tipo || "scc", tipoManual: true, msg: x.mensagem || "", ed: d.ed || {}, mods: d.mods || null, extraTest: d.extraTest || 0, pdf: d.pdf || null, pdfNome: d.pdf ? "cartão CNPJ" : "", propId: x.proposta_id, propManual: !!x.proposta_id });
+      tmLer(); render(); window.scrollTo(0, 0); toast("Mude o que precisar e baixe: vira um termo novo.");
+    }
+    else if (a === "tm-excluir") {
+      const x = (T.lista || []).find((y) => String(y.id) === b.dataset.id); if (!x) return;
+      if (b.dataset.certeza !== "1") { // dois cliques: o primeiro pede confirmação no próprio botão
+        b.dataset.certeza = "1"; b.classList.add("pr-excluir-conf"); b.textContent = "Confirmar exclusão"; b.setAttribute("aria-label", `Confirmar: excluir o termo de ${x.cliente}`);
+        setTimeout(() => { if (b.isConnected && b.dataset.certeza === "1") render(); }, 4000); return;
+      }
+      const { error } = await sb.from("termos").delete().eq("id", x.id);
+      if (error) { toast("Não deu para excluir."); return; } T.lista = T.lista.filter((y) => y.id !== x.id); render(); toast("Termo excluído.");
+    }
+  });
+  const VIEWS = ["inicio", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "termos", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
   const ROTA = {
     mapeamento: { emp: [() => S.sel, (v) => { S.rotaEmp = v; }] },
     adms: {
