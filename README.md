@@ -256,3 +256,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - `propostas.js` reconhece "Nome da imobiliária: X", "Nome da administradora: X", "Construtora: X", "Cliente: X" etc. como o nome do cliente (antes virava "Item novo").
 - Sem produto escrito na mensagem, "Imobiliária: X" (ou "Nome da imobiliária: X") marca SCL Online e "Construtora: X" marca WO.
 - A busca da ficha usa só o nome escrito na mensagem (quando tem) e ignora palavras genéricas como "grupo", "construtora", "imóveis" (antes "Grupo F. Moura" casava com "Grupo Gemaq").
+
+## v94 — Propostas: só liga a uma ficha quando o nome bate de verdade
+- Com o nome do cliente escrito na mensagem, `prAcharAdm(nome, true)` só liga a uma ficha se as palavras dos dois nomes baterem dos dois lados (ignorando palavras genéricas). Antes bastava metade: "Grupo F. Moura" virava "Moura Moro Administração de Condomínios".
+- "Algo errado? Corrigir antes de baixar" fica sempre aberto: o nome do cliente aparece sempre para conferir.

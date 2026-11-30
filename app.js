@@ -4472,9 +4472,12 @@
       if (a.nome && !vistos.has(a.id)) { vistos.add(a.id); r.push(a); }
     return r;
   }
-  function prAcharAdm(texto) {
-    const t = " " + prSa(texto).replace(/[.\-&]/g, "").replace(/[^a-z0-9 ]/g, " ") + " "; let melhor = null;
-    for (const a of prAdms()) { const ks = prChaves(a.nome); if (!ks.length) continue; const n = ks.filter((k) => t.includes(" " + k + " ")).length, nota = n / ks.length;
+  // nomeExato: o texto é o nome do cliente escrito na mensagem; aí as palavras dos dois nomes têm de bater dos dois lados
+  // ("Grupo F. Moura" não é "Moura Moro Administração de Condomínios", que tem "moro" a mais)
+  function prAcharAdm(texto, nomeExato) {
+    const t = " " + prSa(texto).replace(/[.\-&]/g, "").replace(/[^a-z0-9 ]/g, " ") + " ", tks = nomeExato ? prChaves(texto) : null; let melhor = null;
+    if (nomeExato && !tks.length) return null;
+    for (const a of prAdms()) { const ks = prChaves(a.nome); if (!ks.length) continue; const n = ks.filter((k) => t.includes(" " + k + " ")).length, nota = nomeExato ? (n / Math.max(ks.length, tks.length)) * (n === ks.length ? 1 : 0.5) : n / ks.length;
       if (n && (!melhor || nota > melhor.nota || (nota === melhor.nota && ks.length > melhor.ks))) melhor = { ...a, nota, ks: ks.length }; }
     return melhor && melhor.nota >= 0.5 ? melhor : null;
   }
@@ -4519,7 +4522,7 @@
       <div class="pr-caixa"><textarea id="pr-msg" class="pr-texto" aria-label="Informações da proposta" spellcheck="false">${esc(P.msg)}</textarea>
       <div class="pr-dica" ${tem ? "hidden" : ""}><span class="pr-dica-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4h6v3H9zM9 11h6M9 15h4"/></svg></span><b>Cole aqui as informações da proposta</b><span>Não precisa arrumar nada.</span><span class="pr-ex"><span>Lares:</span><span>SCC Online:</span><span>Adesão: R$ 1.900,00</span><span>Mensalidade: R$ 1.100,00</span></span></div></div>
       <div id="pr-avisos">${prAvisos()}</div>
-      <details class="pr-corrigir" ${P.editado || (tem && !P.adm) ? "open" : ""}><summary>Algo errado? Corrigir antes de baixar</summary>
+      <details class="pr-corrigir" open><summary>Algo errado? Corrigir antes de baixar</summary>
       <div class="pr-grade"><div class="campo"><label for="pr-adm">${prCliente(P.tipo)}</label><input id="pr-adm" class="input" list="pr-lista-adm" value="${esc(P.adm)}" autocomplete="off"><datalist id="pr-lista-adm">${prAdms().map((x) => `<option value="${esc(x.nome)}">`).join("")}</datalist></div>
       ${P.tipo === "scc" ? `<div class="campo"><label for="pr-sis">Sistema que usa hoje</label><input id="pr-sis" class="input" value="${esc(P.sis)}"></div>
       <div class="campo"><label for="pr-obs">Observação da migração</label><input id="pr-obs" class="input" value="${esc(P.obs)}" placeholder="Só se precisar mudar o padrão"></div>` : ""}</div></details></section>`;
@@ -4619,7 +4622,7 @@
   function prAtualizar() { const r = $("#pr-res"); if (!r) return; r.innerHTML = prResultado(); const tem = !!S.pr.msg.trim(); const d = $(".pr-dica"); if (d) d.hidden = tem; const n = $("#pr-num2"); if (n) n.classList.toggle("pr-num-ok", tem); const av = $("#pr-avisos"); if (av) av.innerHTML = prAvisos(); }
   function prDetectar() {
     const P = S.pr; if (P.editado) return;
-    const t = P.msg.trim() ? Propostas.lerMensagem(P.msg).titulo : "", a = prAcharAdm(t || P.msg); // com o nome escrito na mensagem, procura só por ele
+    const t = P.msg.trim() ? Propostas.lerMensagem(P.msg).titulo : "", a = prAcharAdm(t || P.msg, !!t); // com o nome escrito na mensagem, procura só por ele
     P.ficha = a ? a.id : null; P.adm = a ? a.nome : t || ""; P.sis = a ? a.sis : "";
     for (const [id, v] of [["#pr-adm", P.adm], ["#pr-sis", P.sis]]) { const el = $(id); if (el && document.activeElement !== el) el.value = v; }
     const det = $(".pr-corrigir"); if (det && P.msg.trim() && !P.adm) det.open = true;
