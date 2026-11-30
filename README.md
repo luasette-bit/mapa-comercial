@@ -260,3 +260,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v94 — Propostas: só liga a uma ficha quando o nome bate de verdade
 - Com o nome do cliente escrito na mensagem, `prAcharAdm(nome, true)` só liga a uma ficha se as palavras dos dois nomes baterem dos dois lados (ignorando palavras genéricas). Antes bastava metade: "Grupo F. Moura" virava "Moura Moro Administração de Condomínios".
 - "Algo errado? Corrigir antes de baixar" fica sempre aberto: o nome do cliente aparece sempre para conferir.
+
+## v95 — Propostas: tipo de cliente (Administradora, Imobiliária, Construtora, Pessoa física)
+- Em "Corrigir antes de baixar", o **Tipo de cliente** é escolhido sozinho e pode ser trocado: pela mensagem ("Imobiliária:", "Construtora:", "Administradora:", "Pessoa física"/"CPF") ou, sem isso, pelo produto (SCL = imobiliária, WO = construtora, o resto = administradora). O campo do nome acompanha; em Pessoa física vira "Nome da pessoa" e não procura ficha.
+- A escolha feita à mão fica até a mensagem ser apagada. O tipo vai junto na proposta salva (`dados.tipoCliente`) e volta em "Nova versão".
+- `propostas.js`: "Pessoa física: X" e "Nome completo: X" viram o nome; "CPF:" e "CNPJ:" são guardados e não viram item da proposta.

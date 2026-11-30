@@ -46,7 +46,8 @@
       }
       const k = semAcento(m[1]), v = limpaValor(m[2]);
       // "Nome da imobiliária: X", "Administradora: X", "Construtora: X"… é o nome do cliente
-      if (v && /^(nome( d[aoe])?( (administradora|imobiliaria|construtora|empresa|cliente|condominio))?|administradora|imobiliaria|construtora|cliente|empresa)$/.test(k.trim())) { d.titulo = m[2].trim().replace(/[.;]+$/, ""); return; }
+      if (v && /^(nome( d[aoe])?( (administradora|imobiliaria|construtora|empresa|cliente|condominio))?|administradora|imobiliaria|construtora|cliente|empresa|pessoa fisica|nome completo)$/.test(k.trim())) { d.titulo = m[2].trim().replace(/[.;]+$/, ""); return; }
+      if (/^(cpf|cnpj)$/.test(k.trim())) { d[k.trim()] = v; return; } // documento: guarda, não vira item da proposta
       if (!v) { // título de bloco
         if (/condo ?conta/.test(k)) secao = "condoconta";
         else if (/direct ?bank/.test(k)) secao = "directbank";

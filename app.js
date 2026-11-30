@@ -4444,7 +4444,7 @@
   // Quem lê a mensagem e mexe no PowerPoint é propostas.js (window.Propostas). Só entra o que veio na mensagem:
   // sem tarifa, sai o slide de tarifas; sem CheckPay, saem os slides do CheckPay; sem app, sai a customização.
   // O modelo (.pptx) fica no Storage (espaço "propostas", arquivo modelo.pptx); cada proposta gerada fica na tabela propostas.
-  S.pr = { tipo: "scc", tipoManual: false, modelos: {}, msg: "", adm: "", sis: "", obs: "", ficha: null, editado: false, modelo: null, modeloInfo: undefined, gerando: false, lista: null, carregando: false, enviando: false };
+  S.pr = { tipo: "scc", tipoManual: false, cliente: "adm", clienteManual: false, modelos: {}, msg: "", adm: "", sis: "", obs: "", ficha: null, editado: false, modelo: null, modeloInfo: undefined, gerando: false, lista: null, carregando: false, enviando: false };
   // cada produto tem o seu modelo no Storage: modelo-<tipo>.pptx (o primeiro modelo do SCC foi salvo como modelo.pptx)
   const PR_TIPOS = [["scc", "SCC Online"], ["scl", "SCL Online"], ["app", "Aplicativo Personalizado"], ["omp", "Omeupredio"], ["wo", "WO (WorkOffice)"], ["sfp", "SFP e eSocial"]];
   const PR_NOME = Object.fromEntries(PR_TIPOS);
@@ -4463,8 +4463,19 @@
   }
   const prSa = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const PR_COMUM = new Set(["administradora", "administracao", "administradoras", "condominios", "condominio", "gestao", "imobiliaria", "imobiliarias", "imoveis", "construtora", "construcoes", "incorporadora", "engenharia", "empreendimentos", "contabilidade", "condominial", "servicos", "ltda", "eireli", "grupo", "assessoria", "consultoria", "empresa", "empresas", "cia", "comercial", "solucoes", "nome"]);
-  // quem é o cliente em cada produto: SCC (e o resto) atende administradoras, SCL imobiliárias, WO construtoras
-  const prCliente = (t) => (t === "scl" ? "Imobiliária" : t === "wo" ? "Construtora" : "Administradora");
+  // tipo de cliente: o sistema escolhe pela mensagem (ou pelo produto: SCC e o resto = administradora, SCL = imobiliária,
+  // WO = construtora) e a pessoa pode trocar. Pessoa física: o campo vira o nome da pessoa e não procura ficha.
+  const PR_CLIENTES = [["adm", "Administradora"], ["imob", "Imobiliária"], ["constr", "Construtora"], ["pf", "Pessoa física"]];
+  const PR_CLI_CAMPO = { adm: "Administradora", imob: "Imobiliária", constr: "Construtora", pf: "Nome da pessoa" };
+  const prCliente = (P) => PR_CLI_CAMPO[P.cliente] || "Administradora";
+  function prClienteDaMensagem(msg, tipo) {
+    const t = prSa(msg);
+    if (/pessoa fisica|\bcpf\b/.test(t)) return "pf";
+    if (/\bimobiliaria\s*:/.test(t)) return "imob";
+    if (/\bconstrutora\s*:/.test(t)) return "constr";
+    if (/\badministradora\s*:/.test(t)) return "adm";
+    return tipo === "scl" ? "imob" : tipo === "wo" ? "constr" : "adm";
+  }
   const prChaves = (n) => prSa(n).replace(/[.\-&]/g, "").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !PR_COMUM.has(w)); // "C.A.C" vira "cac"
   function prAdms() { // primeiro as que viram demo (Oportunidades), depois todas as fichas que a pessoa enxerga
     const vistos = new Set(), r = [];
@@ -4518,12 +4529,13 @@
     const passo1 = `<section class="pr-passo"><div class="pr-passo-cab"><span class="pr-num">1</span><div><h2>Qual produto?</h2><p>O sistema já marca pelas informações, mas você pode trocar.</p></div>${tem && !P.tipoManual ? '<span class="pr-auto">reconhecido</span>' : ""}</div>
       <div class="pr-prodcards" role="radiogroup" aria-label="Produto da proposta">${PR_TIPOS.map(([k, l]) => { const m = P.modelosInfo ? !!P.modelosInfo[k] : null, q = qtd(k);
         return `<button type="button" role="radio" class="pr-pc" data-acao="pr-tipo" data-v="${k}" aria-checked="${P.tipo === k}" style="--c:${PR_COR[k]}"><span class="pr-pc-ic">${PR_SIGLA[k]}</span><span class="pr-pc-tx"><b>${esc(l)}</b><span class="pr-pc-st">${m === null ? "" : `<i class="${m ? "ok" : ""}">${m ? "Modelo pronto" : "Sem modelo"}</i>`}${q ? `<span>· ${q} ${q === 1 ? "proposta" : "propostas"}</span>` : ""}</span></span><span class="pr-pc-ck"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-5"/></svg></span></button>`; }).join("")}</div>${modelo}</section>`;
-    const passo2 = `<section class="pr-passo"><div class="pr-passo-cab"><span class="pr-num ${tem ? "pr-num-ok" : ""}" id="pr-num2">2</span><div><h2>Informações da proposta</h2><p>${prCliente(P.tipo)}, produtos e valores, do jeito que vieram.</p></div></div>
+    const passo2 = `<section class="pr-passo"><div class="pr-passo-cab"><span class="pr-num ${tem ? "pr-num-ok" : ""}" id="pr-num2">2</span><div><h2>Informações da proposta</h2><p>${P.cliente === "pf" ? "Cliente" : prCliente(P)}, produtos e valores, do jeito que vieram.</p></div></div>
       <div class="pr-caixa"><textarea id="pr-msg" class="pr-texto" aria-label="Informações da proposta" spellcheck="false">${esc(P.msg)}</textarea>
       <div class="pr-dica" ${tem ? "hidden" : ""}><span class="pr-dica-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4h6v3H9zM9 11h6M9 15h4"/></svg></span><b>Cole aqui as informações da proposta</b><span>Não precisa arrumar nada.</span><span class="pr-ex"><span>Lares:</span><span>SCC Online:</span><span>Adesão: R$ 1.900,00</span><span>Mensalidade: R$ 1.100,00</span></span></div></div>
       <div id="pr-avisos">${prAvisos()}</div>
       <details class="pr-corrigir" open><summary>Algo errado? Corrigir antes de baixar</summary>
-      <div class="pr-grade"><div class="campo"><label for="pr-adm">${prCliente(P.tipo)}</label><input id="pr-adm" class="input" list="pr-lista-adm" value="${esc(P.adm)}" autocomplete="off"><datalist id="pr-lista-adm">${prAdms().map((x) => `<option value="${esc(x.nome)}">`).join("")}</datalist></div>
+      <div class="pr-cli"><span class="pr-sec">Tipo de cliente <span class="pr-sec-obs">${P.clienteManual ? "escolhido por você" : tem ? "reconhecido pelas informações" : ""}</span></span><div class="op-seg pr-cli-seg" role="radiogroup" aria-label="Tipo de cliente">${PR_CLIENTES.map(([k, l]) => `<button type="button" role="radio" data-acao="pr-cliente" data-v="${k}" aria-checked="${P.cliente === k}" aria-pressed="${P.cliente === k}">${l}</button>`).join("")}</div></div>
+      <div class="pr-grade"><div class="campo"><label for="pr-adm">${prCliente(P)}</label><input id="pr-adm" class="input" ${P.cliente === "pf" ? 'placeholder="Ex.: Maria da Silva"' : 'list="pr-lista-adm"'} value="${esc(P.adm)}" autocomplete="off"><datalist id="pr-lista-adm">${prAdms().map((x) => `<option value="${esc(x.nome)}">`).join("")}</datalist></div>
       ${P.tipo === "scc" ? `<div class="campo"><label for="pr-sis">Sistema que usa hoje</label><input id="pr-sis" class="input" value="${esc(P.sis)}"></div>
       <div class="campo"><label for="pr-obs">Observação da migração</label><input id="pr-obs" class="input" value="${esc(P.obs)}" placeholder="Só se precisar mudar o padrão"></div>` : ""}</div></details></section>`;
     const dicas = `<div class="pr-dicas"><b>Como fica a proposta</b><span>Só entra o que veio nas informações. No SCC Online: sem tarifa, sai o slide de tarifas; sem CheckPay, saem os slides do CheckPay; sem app, sai a customização.</span><span>A adesão sai à vista e em 3x com 10%. Para o PDF, abra o PowerPoint e use Arquivo › Salvar como PDF.</span></div>`;
@@ -4582,13 +4594,13 @@
     };
     return [...grupos].map(([k, ps]) => `<div class="pr-mes">${esc(new Date(k + "-15T12:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" }))} · ${ps.length}</div><div class="pr-grade">${ps.map(card).join("")}</div>`).join("");
   }
-  function prDados() { const P = S.pr, d = Propostas.lerMensagem(P.msg); return { d, dados: { ...d, produto: PR_NOME[P.tipo], administradora: P.adm.trim(), sistema: /^sem sistema$/i.test(P.sis.trim()) ? "" : P.sis.trim(), obsMigracao: P.obs.trim() } }; }
+  function prDados() { const P = S.pr, d = Propostas.lerMensagem(P.msg); return { d, dados: { ...d, produto: PR_NOME[P.tipo], administradora: P.adm.trim(), tipoCliente: P.cliente, sistema: /^sem sistema$/i.test(P.sis.trim()) ? "" : P.sis.trim(), obsMigracao: P.obs.trim() } }; }
   const PR_SIGLA = { scc: "SCC", scl: "SCL", app: "APP", omp: "OMP", wo: "WO", sfp: "SFP" };
   function prAvisos() { // embaixo da caixa: o que não deu para ler e o que falta saber
     const P = S.pr; if (!P.msg.trim()) return "";
     const { d } = prDados(), out = [];
     if (!P.adm) out.push("Diga para qual administradora é a proposta em <b>Corrigir antes de baixar</b>.");
-    if (P.tipo === "scc" && P.adm && !P.sis.trim()) out.push("Não sei qual sistema essa administradora usa hoje. Preencha em <b>Corrigir antes de baixar</b>: Superlógica = fazemos a conversão; outro = faremos o estudo; <b>Sem sistema</b> = o passo da conversão sai.");
+    if (P.tipo === "scc" && P.adm && !P.sis.trim()) out.push("Não sei qual sistema esse cliente usa hoje. Preencha em <b>Corrigir antes de baixar</b>: Superlógica = fazemos a conversão; outro = faremos o estudo; <b>Sem sistema</b> = o passo da conversão sai.");
     if (d.naoEntendi.length) out.push(`<b>Não entendi estas linhas, elas não entram:</b> ${d.naoEntendi.map(esc).join(" · ")}`);
     const novos = d.itens.filter((i) => i.novo); if (novos.length) out.push(`Item novo, confira: ${novos.map((i) => esc(i.rotulo.replace(/:$/, ""))).join(", ")}.`);
     return out.map((t) => `<p class="pr-aviso">${t}</p>`).join("");
@@ -4600,7 +4612,7 @@
     const { d } = prDados(), ca = Propostas.calcAdesao(d.adesao), scc = P.tipo === "scc";
     const f = P.ficha ? (P.fichas || []).find((x) => x.id === P.ficha) || (S.op.lista || []).find((x) => x.ficha_id === P.ficha) : null;
     const sub = [f && f.cidade ? esc(f.cidade) + (f.uf ? " - " + esc(f.uf) : "") : "", P.tipo === "scc" && P.sis ? "usa " + esc(P.sis) : ""].filter(Boolean).join(" · ") || "Confira o nome antes de baixar";
-    const selo = P.editado ? '<span class="pr-selo pr-selo-at">Corrigido por você</span>' : P.ficha ? '<span class="pr-selo">Reconhecida pelas informações</span>' : `<span class="pr-selo pr-selo-at">${P.adm ? "Não achei a ficha" : "Administradora não reconhecida"}</span>`;
+    const selo = P.editado ? '<span class="pr-selo pr-selo-at">Corrigido por você</span>' : P.ficha ? '<span class="pr-selo">Reconhecida pelas informações</span>' : P.cliente === "pf" ? '<span class="pr-selo">Pessoa física</span>' : `<span class="pr-selo pr-selo-at">${P.adm ? "Não achei a ficha" : `${PR_CLI_CAMPO[P.cliente]} não reconhecida`}</span>`;
     const check = d.itens.some((i) => /check ?pay/i.test(i.rotulo)), tar = d.condoconta || d.directbank;
     const tags = [...d.itens.map((i) => [i.rotulo.replace(/:$/, ""), i.valor]), d.appCustomizacao && ["Customização", d.appCustomizacao], d.condoconta && ["CondoConta", d.condoconta.tarifa], d.directbank && ["DirectBank", d.directbank.tarifa]].filter(Boolean);
     const sai = scc ? [!check && "slides do CheckPay", !tar && "slide de tarifas", !d.appCustomizacao && "customização do app"].filter(Boolean) : [];
@@ -4622,7 +4634,8 @@
   function prAtualizar() { const r = $("#pr-res"); if (!r) return; r.innerHTML = prResultado(); const tem = !!S.pr.msg.trim(); const d = $(".pr-dica"); if (d) d.hidden = tem; const n = $("#pr-num2"); if (n) n.classList.toggle("pr-num-ok", tem); const av = $("#pr-avisos"); if (av) av.innerHTML = prAvisos(); }
   function prDetectar() {
     const P = S.pr; if (P.editado) return;
-    const t = P.msg.trim() ? Propostas.lerMensagem(P.msg).titulo : "", a = prAcharAdm(t || P.msg, !!t); // com o nome escrito na mensagem, procura só por ele
+    if (!P.clienteManual) P.cliente = prClienteDaMensagem(P.msg, P.tipoManual ? P.tipo : prTipoDaMensagem(P.msg));
+    const t = P.msg.trim() ? Propostas.lerMensagem(P.msg).titulo : "", a = P.cliente === "pf" ? null : prAcharAdm(t || P.msg, !!t); // com o nome escrito na mensagem, procura só por ele
     P.ficha = a ? a.id : null; P.adm = a ? a.nome : t || ""; P.sis = a ? a.sis : "";
     for (const [id, v] of [["#pr-adm", P.adm], ["#pr-sis", P.sis]]) { const el = $(id); if (el && document.activeElement !== el) el.value = v; }
     const det = $(".pr-corrigir"); if (det && P.msg.trim() && !P.adm) det.open = true;
@@ -4670,9 +4683,10 @@
     const t = ev.target, P = S.pr;
     if (t.id === "pr-busca") { P.busca = t.value; const c = $("#pr-cards"); if (c) c.innerHTML = prCards(); return; }
     if (t.id === "pr-msg") {
-      P.msg = t.value; P.editado = false; P.feita = false; P.origemManual = false; prDetectar();
+      const cliAntes = P.cliente;
+      P.msg = t.value; P.editado = false; P.feita = false; P.origemManual = false; if (!P.msg.trim()) P.clienteManual = false; prDetectar();
       const tipo = P.tipoManual ? P.tipo : prTipoDaMensagem(P.msg);
-      if (tipo !== P.tipo || (!P.msg.trim()) !== (!$("#pr-res")?.innerHTML.trim())) { // trocou o produto: redesenha e volta o cursor para o texto
+      if (tipo !== P.tipo || P.cliente !== cliAntes || (!P.msg.trim()) !== (!$("#pr-res")?.innerHTML.trim())) { // trocou o produto: redesenha e volta o cursor para o texto
         P.tipo = tipo; const pos = t.selectionStart; render(); const n = $("#pr-msg"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch { /* */ } } return;
       }
       prAtualizar(); return;
@@ -4693,10 +4707,15 @@
     else if (b.dataset.acao === "pr-prod") { S.pr.prod = b.dataset.v; render(); }
     else if (b.dataset.acao === "pr-versao") { // nova versão: volta para Fazer proposta com a mensagem e a administradora dessa proposta
       const p = (S.pr.lista || []).find((x) => String(x.id) === b.dataset.id); if (!p) return;
-      Object.assign(S.pr, { aba: "fazer", msg: p.mensagem || "", adm: p.administradora, sis: p.dados?.sistema || "", obs: p.dados?.obsMigracao || "", ficha: p.ficha_id, editado: true, tipo: p.tipo || "scc", tipoManual: true, feita: false, origem: p.origem || "direta", origemManual: true });
+      Object.assign(S.pr, { aba: "fazer", msg: p.mensagem || "", adm: p.administradora, sis: p.dados?.sistema || "", obs: p.dados?.obsMigracao || "", ficha: p.ficha_id, editado: true, tipo: p.tipo || "scc", tipoManual: true, cliente: p.dados?.tipoCliente || (p.tipo === "scl" ? "imob" : p.tipo === "wo" ? "constr" : "adm"), clienteManual: true, feita: false, origem: p.origem || "direta", origemManual: true });
       render(); window.scrollTo(0, 0); setTimeout(() => $("#pr-msg")?.focus(), 50); toast("Mude os valores na mensagem e baixe: vira uma versão nova.");
     }
-    else if (b.dataset.acao === "pr-tipo") { S.pr.tipo = b.dataset.v; S.pr.tipoManual = true; render(); }
+    else if (b.dataset.acao === "pr-tipo") { S.pr.tipo = b.dataset.v; S.pr.tipoManual = true; if (!S.pr.clienteManual) S.pr.cliente = prClienteDaMensagem(S.pr.msg, S.pr.tipo); render(); }
+    else if (b.dataset.acao === "pr-cliente") {
+      const P = S.pr; P.cliente = b.dataset.v; P.clienteManual = true;
+      if (P.cliente === "pf" && P.ficha) { P.ficha = null; } // pessoa física não tem ficha de empresa
+      render(); $("#pr-adm")?.focus();
+    }
     else if (b.dataset.acao === "pr-baixar") {
       const p = (S.pr.lista || []).find((x) => String(x.id) === b.dataset.id); if (!p) return;
       b.disabled = true; try { await prMontar({ ...p.dados, produto: PR_NOME[p.tipo] || "SCC Online", administradora: p.administradora }, p.tipo || "scc"); } catch (e) { console.error(e); toast("Não deu para montar de novo."); } finally { b.disabled = false; }
@@ -4708,7 +4727,7 @@
       S.pr.lista = (S.pr.lista || []).filter((x) => String(x.id) !== b.dataset.id); toast("Proposta excluída."); renderDados();
     } else if (b.dataset.acao === "pr-nova") { // vindo de Oportunidades: já com a administradora
       const o = (S.op.lista || []).find((x) => x.ficha_id === b.dataset.id);
-      Object.assign(S.pr, { aba: "fazer", feita: false, origemManual: false, msg: "", adm: o?.nome || "", sis: o?.sistema || "", obs: "", ficha: b.dataset.id, editado: true, tipo: "scc", tipoManual: false });
+      Object.assign(S.pr, { aba: "fazer", feita: false, origemManual: false, msg: "", adm: o?.nome || "", sis: o?.sistema || "", obs: "", ficha: b.dataset.id, editado: true, tipo: "scc", tipoManual: false, cliente: "adm", clienteManual: false });
       S.voltarAtivo = true; S.view = "propostas"; render(); setTimeout(() => $("#pr-msg")?.focus(), 50);
     }
   });
