@@ -249,3 +249,10 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v92 — Papel das pessoas em lista fechada
 - O papel de cada pessoa (Cadastro → Responsáveis, sócios e donos) virou uma lista que mostra sempre todas as opções (Sócio, Sócio-administrador, Dono, Proprietário, Responsável, Gerente, Síndico, Financeiro, Administrativo). "Outro…" troca a lista por um campo para escrever. Antes era uma sugestão do navegador, que só mostrava as opções parecidas com o que já estava escrito.
+
+## v93 — Propostas: cliente certo para cada produto
+- O campo do cliente muda com o produto: **Administradora** (SCC Online, Omeupredio, App, SFP), **Imobiliária** (SCL Online) e **Construtora** (WO). O subtítulo do passo 2 acompanha.
+- "Sistema que usa hoje" e "Observação da migração" só aparecem no SCC Online (os outros produtos não pedem).
+- `propostas.js` reconhece "Nome da imobiliária: X", "Nome da administradora: X", "Construtora: X", "Cliente: X" etc. como o nome do cliente (antes virava "Item novo").
+- Sem produto escrito na mensagem, "Imobiliária: X" (ou "Nome da imobiliária: X") marca SCL Online e "Construtora: X" marca WO.
+- A busca da ficha usa só o nome escrito na mensagem (quando tem) e ignora palavras genéricas como "grupo", "construtora", "imóveis" (antes "Grupo F. Moura" casava com "Grupo Gemaq").

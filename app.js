@@ -4456,10 +4456,15 @@
     if (/\bscc\b/.test(t)) return "scc";
     if (/o ?meu ?predio|omeupredio/.test(t)) return "omp";
     if (/(app|aplicativo) personalizado/.test(t)) return "app";
+    // sem produto escrito: o tipo de cliente diz o produto (imobiliária = SCL, construtora = WO)
+    if (/\bimobiliaria\s*:/.test(t)) return "scl";
+    if (/\bconstrutora\s*:/.test(t)) return "wo";
     return "scc";
   }
   const prSa = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const PR_COMUM = new Set(["administradora", "administracao", "administradoras", "condominios", "condominio", "gestao", "imobiliaria", "contabilidade", "condominial", "servicos", "ltda", "eireli"]);
+  const PR_COMUM = new Set(["administradora", "administracao", "administradoras", "condominios", "condominio", "gestao", "imobiliaria", "imobiliarias", "imoveis", "construtora", "construcoes", "incorporadora", "engenharia", "empreendimentos", "contabilidade", "condominial", "servicos", "ltda", "eireli", "grupo", "assessoria", "consultoria", "empresa", "empresas", "cia", "comercial", "solucoes", "nome"]);
+  // quem é o cliente em cada produto: SCC (e o resto) atende administradoras, SCL imobiliárias, WO construtoras
+  const prCliente = (t) => (t === "scl" ? "Imobiliária" : t === "wo" ? "Construtora" : "Administradora");
   const prChaves = (n) => prSa(n).replace(/[.\-&]/g, "").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !PR_COMUM.has(w)); // "C.A.C" vira "cac"
   function prAdms() { // primeiro as que viram demo (Oportunidades), depois todas as fichas que a pessoa enxerga
     const vistos = new Set(), r = [];
@@ -4510,14 +4515,14 @@
     const passo1 = `<section class="pr-passo"><div class="pr-passo-cab"><span class="pr-num">1</span><div><h2>Qual produto?</h2><p>O sistema já marca pelas informações, mas você pode trocar.</p></div>${tem && !P.tipoManual ? '<span class="pr-auto">reconhecido</span>' : ""}</div>
       <div class="pr-prodcards" role="radiogroup" aria-label="Produto da proposta">${PR_TIPOS.map(([k, l]) => { const m = P.modelosInfo ? !!P.modelosInfo[k] : null, q = qtd(k);
         return `<button type="button" role="radio" class="pr-pc" data-acao="pr-tipo" data-v="${k}" aria-checked="${P.tipo === k}" style="--c:${PR_COR[k]}"><span class="pr-pc-ic">${PR_SIGLA[k]}</span><span class="pr-pc-tx"><b>${esc(l)}</b><span class="pr-pc-st">${m === null ? "" : `<i class="${m ? "ok" : ""}">${m ? "Modelo pronto" : "Sem modelo"}</i>`}${q ? `<span>· ${q} ${q === 1 ? "proposta" : "propostas"}</span>` : ""}</span></span><span class="pr-pc-ck"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-5"/></svg></span></button>`; }).join("")}</div>${modelo}</section>`;
-    const passo2 = `<section class="pr-passo"><div class="pr-passo-cab"><span class="pr-num ${tem ? "pr-num-ok" : ""}" id="pr-num2">2</span><div><h2>Informações da proposta</h2><p>Administradora, produtos e valores, do jeito que vieram.</p></div></div>
+    const passo2 = `<section class="pr-passo"><div class="pr-passo-cab"><span class="pr-num ${tem ? "pr-num-ok" : ""}" id="pr-num2">2</span><div><h2>Informações da proposta</h2><p>${prCliente(P.tipo)}, produtos e valores, do jeito que vieram.</p></div></div>
       <div class="pr-caixa"><textarea id="pr-msg" class="pr-texto" aria-label="Informações da proposta" spellcheck="false">${esc(P.msg)}</textarea>
       <div class="pr-dica" ${tem ? "hidden" : ""}><span class="pr-dica-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4h6v3H9zM9 11h6M9 15h4"/></svg></span><b>Cole aqui as informações da proposta</b><span>Não precisa arrumar nada.</span><span class="pr-ex"><span>Lares:</span><span>SCC Online:</span><span>Adesão: R$ 1.900,00</span><span>Mensalidade: R$ 1.100,00</span></span></div></div>
       <div id="pr-avisos">${prAvisos()}</div>
       <details class="pr-corrigir" ${P.editado || (tem && !P.adm) ? "open" : ""}><summary>Algo errado? Corrigir antes de baixar</summary>
-      <div class="pr-grade"><div class="campo"><label for="pr-adm">Administradora</label><input id="pr-adm" class="input" list="pr-lista-adm" value="${esc(P.adm)}" autocomplete="off"><datalist id="pr-lista-adm">${prAdms().map((x) => `<option value="${esc(x.nome)}">`).join("")}</datalist></div>
-      <div class="campo"><label for="pr-sis">Sistema que usa hoje</label><input id="pr-sis" class="input" value="${esc(P.sis)}"></div>
-      <div class="campo"><label for="pr-obs">Observação da migração</label><input id="pr-obs" class="input" value="${esc(P.obs)}" placeholder="Só se precisar mudar o padrão"></div></div></details></section>`;
+      <div class="pr-grade"><div class="campo"><label for="pr-adm">${prCliente(P.tipo)}</label><input id="pr-adm" class="input" list="pr-lista-adm" value="${esc(P.adm)}" autocomplete="off"><datalist id="pr-lista-adm">${prAdms().map((x) => `<option value="${esc(x.nome)}">`).join("")}</datalist></div>
+      ${P.tipo === "scc" ? `<div class="campo"><label for="pr-sis">Sistema que usa hoje</label><input id="pr-sis" class="input" value="${esc(P.sis)}"></div>
+      <div class="campo"><label for="pr-obs">Observação da migração</label><input id="pr-obs" class="input" value="${esc(P.obs)}" placeholder="Só se precisar mudar o padrão"></div>` : ""}</div></details></section>`;
     const dicas = `<div class="pr-dicas"><b>Como fica a proposta</b><span>Só entra o que veio nas informações. No SCC Online: sem tarifa, sai o slide de tarifas; sem CheckPay, saem os slides do CheckPay; sem app, sai a customização.</span><span>A adesão sai à vista e em 3x com 10%. Para o PDF, abra o PowerPoint e use Arquivo › Salvar como PDF.</span></div>`;
     return cab + `<div class="pr-layout2"><div class="pr-esq">${passo1}${passo2}</div><aside class="pr-dir"><div class="pr-card" id="pr-res">${prResultado()}</div>${dicas}</aside></div>`;
   }
@@ -4591,14 +4596,14 @@
     if (!P.msg.trim()) return capa("Sua proposta", "Aparece aqui enquanto você cola as informações.") + `<div class="pr-vazio2"><div class="pr-pap" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><b>Esperando as informações</b><span>Cole na caixa ao lado e a proposta se monta sozinha.</span></div><button type="button" class="pr-baixar" disabled>Baixar PowerPoint</button>`;
     const { d } = prDados(), ca = Propostas.calcAdesao(d.adesao), scc = P.tipo === "scc";
     const f = P.ficha ? (P.fichas || []).find((x) => x.id === P.ficha) || (S.op.lista || []).find((x) => x.ficha_id === P.ficha) : null;
-    const sub = [f && f.cidade ? esc(f.cidade) + (f.uf ? " - " + esc(f.uf) : "") : "", P.sis ? "usa " + esc(P.sis) : ""].filter(Boolean).join(" · ") || "Confira o nome antes de baixar";
+    const sub = [f && f.cidade ? esc(f.cidade) + (f.uf ? " - " + esc(f.uf) : "") : "", P.tipo === "scc" && P.sis ? "usa " + esc(P.sis) : ""].filter(Boolean).join(" · ") || "Confira o nome antes de baixar";
     const selo = P.editado ? '<span class="pr-selo pr-selo-at">Corrigido por você</span>' : P.ficha ? '<span class="pr-selo">Reconhecida pelas informações</span>' : `<span class="pr-selo pr-selo-at">${P.adm ? "Não achei a ficha" : "Administradora não reconhecida"}</span>`;
     const check = d.itens.some((i) => /check ?pay/i.test(i.rotulo)), tar = d.condoconta || d.directbank;
     const tags = [...d.itens.map((i) => [i.rotulo.replace(/:$/, ""), i.valor]), d.appCustomizacao && ["Customização", d.appCustomizacao], d.condoconta && ["CondoConta", d.condoconta.tarifa], d.directbank && ["DirectBank", d.directbank.tarifa]].filter(Boolean);
     const sai = scc ? [!check && "slides do CheckPay", !tar && "slide de tarifas", !d.appCustomizacao && "customização do app"].filter(Boolean) : [];
     const n = 19 - (check ? 0 : 2) - (tar ? 0 : 1);
     const sisA = prSa(P.sis.trim()), semSis = /^(sem sistema|nenhum|nao tem|nao usa|planilha)/.test(sisA), ehSuper = /superl[oó]?gica/.test(sisA);
-    const imp = semSis ? "sem o passo de conversão" : ehSuper ? "conversão da Superlógica" : P.sis.trim() ? `estudo de conversão do ${esc(P.sis.trim())}` : "";
+    const imp = P.tipo !== "scc" ? "" : semSis ? "sem o passo de conversão" : ehSuper ? "conversão da Superlógica" : P.sis.trim() ? `estudo de conversão do ${esc(P.sis.trim())}` : "";
     const anteriores = P.ficha ? prDaFicha(P.ficha).filter((x) => (x.tipo || "scc") === P.tipo) : [];
     const o = prOrigem(), semMod = P.modelosInfo?.[P.tipo] === null;
     return capa(esc(P.adm || "Administradora não identificada"), sub, selo) + `<div class="pr-corpo2">
@@ -4614,7 +4619,7 @@
   function prAtualizar() { const r = $("#pr-res"); if (!r) return; r.innerHTML = prResultado(); const tem = !!S.pr.msg.trim(); const d = $(".pr-dica"); if (d) d.hidden = tem; const n = $("#pr-num2"); if (n) n.classList.toggle("pr-num-ok", tem); const av = $("#pr-avisos"); if (av) av.innerHTML = prAvisos(); }
   function prDetectar() {
     const P = S.pr; if (P.editado) return;
-    const a = prAcharAdm(P.msg), t = P.msg.trim() ? Propostas.lerMensagem(P.msg).titulo : "";
+    const t = P.msg.trim() ? Propostas.lerMensagem(P.msg).titulo : "", a = prAcharAdm(t || P.msg); // com o nome escrito na mensagem, procura só por ele
     P.ficha = a ? a.id : null; P.adm = a ? a.nome : t || ""; P.sis = a ? a.sis : "";
     for (const [id, v] of [["#pr-adm", P.adm], ["#pr-sis", P.sis]]) { const el = $(id); if (el && document.activeElement !== el) el.value = v; }
     const det = $(".pr-corrigir"); if (det && P.msg.trim() && !P.adm) det.open = true;
@@ -4671,7 +4676,7 @@
     }
     if (t.id === "pr-adm" || t.id === "pr-sis" || t.id === "pr-obs") {
       P.editado = true; P[t.id.slice(3)] = t.value;
-      if (t.id === "pr-adm") { const a = prAdms().find((x) => prSa(x.nome) === prSa(t.value)); P.ficha = a ? a.id : null; if (a && !$("#pr-sis").value) { P.sis = a.sis; $("#pr-sis").value = a.sis; } }
+      if (t.id === "pr-adm") { const a = prAdms().find((x) => prSa(x.nome) === prSa(t.value)); P.ficha = a ? a.id : null; if (a && $("#pr-sis") && !$("#pr-sis").value) { P.sis = a.sis; $("#pr-sis").value = a.sis; } }
       prAtualizar();
     }
   });

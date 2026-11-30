@@ -45,6 +45,8 @@
         return;
       }
       const k = semAcento(m[1]), v = limpaValor(m[2]);
+      // "Nome da imobiliária: X", "Administradora: X", "Construtora: X"… é o nome do cliente
+      if (v && /^(nome( d[aoe])?( (administradora|imobiliaria|construtora|empresa|cliente|condominio))?|administradora|imobiliaria|construtora|cliente|empresa)$/.test(k.trim())) { d.titulo = m[2].trim().replace(/[.;]+$/, ""); return; }
       if (!v) { // título de bloco
         if (/condo ?conta/.test(k)) secao = "condoconta";
         else if (/direct ?bank/.test(k)) secao = "directbank";
