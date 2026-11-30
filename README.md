@@ -217,3 +217,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Início: cabeçalho mais baixo e botão "Começar a prospectar / Continuar em…" menor, sem disputar com a saudação; os cartões cabem na primeira tela em 1366×768.
 - Brecha da concorrência: sem a borda vermelha em volta; faixa à esquerda amarela para "Brecha aberta" (notícia) e vermelha, com fundo levemente rosado, só para "Brecha agora" (portal fora do ar).
 - Cartões com o mesmo respiro e números na mesma família de tamanhos. Os cartões se reorganizam pelo espaço (container query em `main.main-inicio`): 3 por linha, 2 (o último ocupa a linha toda) ou 1 no celular, sem espremer nem vazar para o lado.
+
+## v86 — Resumo da agenda do dia e botões nos avisos
+- **Resumo do dia** (notificação do navegador): na primeira vez que a pessoa abre o sistema no dia, com os avisos ligados, chega "Sua agenda de hoje: X retornos e Y demos" com até 3 linhas (retornos atrasados, próximo compromisso, demo do dia). Uma vez por dia por pessoa (`mapa-resumo-<id>` no navegador); dia sem nada marcado não gera aviso. Botões: Ver agenda / Fechar. Gestor não recebe (igual aos avisos de 5 minutos).
+- **Aviso de 5 minutos**: ganhou os botões "Abrir ficha" e "Adiar 10 min" e fica na tela até a pessoa agir. Adiar guarda em `mapa-adiados` e avisa de novo como "Lembrete · …" (descarta se passou mais de 1 hora).
+- `sw.js` trata os botões: com o sistema aberto manda a ação para a aba; com o sistema fechado abre a ficha (`?abrir=`) ou a agenda (`#/agenda`).
+- Os avisos só chegam com o sistema aberto em alguma aba (pode estar minimizado). Para chegar com tudo fechado seria preciso Web Push pelo servidor.

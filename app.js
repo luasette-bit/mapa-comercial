@@ -2907,24 +2907,63 @@
   async function ativarAvisos() {
     if (avisosStatus() === "sem") { toast("Este navegador não mostra avisos."); return; }
     const p = await Notification.requestPermission();
-    if (p === "granted") { await registrarSw(); toast("Avisos ligados. Você recebe um aviso 5 minutos antes de cada retorno."); }
+    if (p === "granted") { await registrarSw(); toast("Avisos ligados. Você recebe o resumo da agenda ao abrir o sistema no dia e um aviso 5 minutos antes de cada retorno."); verificarAvisos(); }
     else toast("Os avisos não foram liberados.");
     render();
   }
-  function avisar(f, tipo, ts) {
-    const h = localSP(ts).slice(11, 16);
-    const tit = tipo === "retorno" ? `${h} · Ligar para ${f.nome}` : `${h} · Demonstração com ${f.nome}`;
-    const corpo = [tipo === "retorno" && f.retorno_nota ? f.retorno_nota : "", f.responsavel ? `Responsável: ${f.responsavel}` : "", f.telefones || ""].filter(Boolean).join("\n");
-    toast(tit);
+  // mostra a notificação; com o service worker ela ganha botões (o clique nos botões chega pelo sw.js)
+  async function notificar(tit, op, aoClicar) {
     if (avisosStatus() !== "granted") return;
-    const op = { body: corpo, icon: "icone-512.png", badge: "favicon-32.png", tag: `${f.id}-${tipo}`, data: { id: f.id } };
+    if (!swReg) await registrarSw();
     try {
-      if (swReg) swReg.showNotification(tit, op);
-      else { const n = new Notification(tit, op); n.onclick = () => { window.focus(); abrirFicha(f.id); n.close(); }; }
+      if (swReg) await swReg.showNotification(tit, op);
+      else { const { actions, ...simples } = op; const n = new Notification(tit, simples); n.onclick = () => { window.focus(); aoClicar(); n.close(); }; }
     } catch (e) { console.warn(e); }
+  }
+  function avisar(f, tipo, ts, adiado) {
+    const h = localSP(ts).slice(11, 16);
+    const tit = (adiado ? "Lembrete · " : "") + (tipo === "retorno" ? `${h} · Ligar para ${f.nome}` : `${h} · Demonstração com ${f.nome}`);
+    const corpo = [tipo === "retorno" && f.retorno_nota ? f.retorno_nota : tipo === "demo" ? `Demonstração ${f.demo_formato === "presencial" ? "presencial" : "virtual"}` : "", f.responsavel ? `Responsável: ${f.responsavel}` : "", f.telefones || ""].filter(Boolean).join("\n");
+    toast(tit);
+    notificar(tit, { body: corpo, icon: "icone-512.png", badge: "favicon-32.png", tag: `${f.id}-${tipo}`, renotify: true, requireInteraction: true, data: { id: f.id, tipo, ts },
+      actions: [{ action: "abrir", title: "Abrir ficha" }, { action: "adiar", title: "Adiar 10 min" }] }, () => abrirFicha(f.id));
+  }
+  // resumo da agenda: uma vez por dia por pessoa, na primeira vez que o sistema abre com a agenda carregada
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+  function resumoDoDia() {
+    const hj = hojeISO(), chave = `mapa-resumo-${S.user.id}`;
+    try { if (localStorage.getItem(chave) === hj) return; } catch { /* sem armazenamento */ }
+    const its = itensAgenda();
+    const atr = its.filter((i) => i.tipo === "retorno" && i.dia < hj), ret = its.filter((i) => i.tipo === "retorno" && i.dia === hj), demos = its.filter((i) => i.tipo === "demo" && i.dia === hj), vis = its.filter((i) => i.tipo === "visita" && i.dia === hj);
+    try { localStorage.setItem(chave, hj); } catch { /* */ }
+    if (!atr.length && !ret.length && !demos.length && !vis.length) return; // dia vazio: não incomoda
+    const partes = [ret.length ? plural(ret.length, "retorno", "retornos") : "", demos.length ? plural(demos.length, "demo", "demos") : "", vis.length ? plural(vis.length, "visita", "visitas") : ""].filter(Boolean);
+    const tit = partes.length ? `Sua agenda de hoje: ${partes.join(", ").replace(/, ([^,]*)$/, " e $1")}` : `Sua agenda de hoje: ${plural(atr.length, "retorno atrasado", "retornos atrasados")}`;
+    const agora = localSP(new Date().toISOString()).slice(11, 16), prox = [...ret, ...vis].find((i) => i.hora >= agora) || ret[0] || vis[0], demo = demos.find((i) => i.hora >= agora) || demos[0];
+    const linhas = [
+      atr.length && partes.length ? `${plural(atr.length, "retorno atrasado", "retornos atrasados")} de dias anteriores` : "",
+      prox ? `${prox.hora >= agora ? "Próximo" : "Primeiro"}: ${prox.hora} · ${prox.tipo === "visita" ? "" : "Ligar para "}${prox.f.nome}` : "",
+      demo ? `Demo: ${demo.hora} · ${demo.f.nome} (${demo.f.demo_formato === "presencial" ? "presencial" : "virtual"})` : "",
+    ].filter(Boolean);
+    notificar(tit, { body: linhas.join("\n"), icon: "icone-512.png", badge: "favicon-32.png", tag: "resumo-do-dia", data: { view: "agenda" },
+      actions: [{ action: "agenda", title: "Ver agenda" }, { action: "fechar", title: "Fechar" }] }, () => irPara("agenda"));
+  }
+  function irPara(view) { if (!S.user || !S.perfil?.aprovado) return; window.focus(); S.view = view; S.sel = null; S.selRow = null; render(); }
+  // "Adiar 10 min": guarda e avisa de novo depois
+  function lerAdiados() { try { return JSON.parse(localStorage.getItem("mapa-adiados") || "[]") || []; } catch { return []; } }
+  function adiarAviso(d) {
+    if (!d?.id) return;
+    const l = lerAdiados().filter((x) => !(x.id === d.id && x.tipo === d.tipo)); l.push({ id: d.id, tipo: d.tipo, ts: d.ts, em: Date.now() + 10 * 60e3 });
+    try { localStorage.setItem("mapa-adiados", JSON.stringify(l)); } catch { /* */ }
+    toast("Certo, aviso de novo em 10 minutos.");
   }
   function verificarAvisos() {
     if (!S.user || !S.ag.carregado || ehGestor()) return;
+    if (avisosStatus() === "granted") resumoDoDia();
+    const ad = lerAdiados(); if (ad.length) {
+      const resto = ad.filter((x) => { if (Date.now() < x.em) return true; if (Date.now() > x.em + 60 * 60e3) return false; const f = S.ag.fichas.find((y) => y.id === x.id); if (f) avisar(f, x.tipo, x.ts, true); return false; });
+      if (resto.length !== ad.length) try { localStorage.setItem("mapa-adiados", JSON.stringify(resto)); } catch { /* */ }
+    }
     let ja; try { ja = JSON.parse(localStorage.getItem("mapa-avisos") || "{}") || {}; } catch { ja = {}; }
     const agora = Date.now(); let mudou = false;
     for (const f of S.ag.fichas) for (const [ts, tipo] of [[f.retorno_em, "retorno"], [f.etapa === "demo_agendada" ? f.demo_em : null, "demo"]]) {
@@ -2950,7 +2989,12 @@
     carregarLig(); carregarVendas();
     if (!silencioso) toast("Atualizando os dados…");
   }
-  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => { if (e.data?.abrir && S.user) abrirFicha(e.data.abrir); });
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => {
+    if (!S.user) return;
+    if (e.data?.abrir) abrirFicha(e.data.abrir);
+    else if (e.data?.ir) irPara(e.data.ir);
+    else if (e.data?.adiar) adiarAviso(e.data.adiar);
+  });
 
   /* ---- Relatórios: dia, semana e mês */
   function periodoDe(p, ref) {
