@@ -2614,3 +2614,4 @@ main.main-inicio { container-type: inline-size; }
 .fc-donos b { display: flex; flex-wrap: wrap; gap: 6px; font-weight: 400; }
 .fc-dono { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; border-radius: 99px; background: var(--azul-claro); color: var(--azul-escuro); font-size: 13.5px; font-weight: 600; }
 .fc-dono i { font-style: normal; font-weight: 500; font-size: 11.5px; color: var(--fraco); }
+.fc-dono-prin { background: #FFF6DB; color: #5C4300; } .fc-estrela { color: #E0A800; margin-right: -2px; }

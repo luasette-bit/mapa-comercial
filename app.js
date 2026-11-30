@@ -2050,11 +2050,16 @@
   }
   // as pessoas salvas chegaram depois de o cadastro abrir: redesenha a lista, se ninguém mexeu nela ainda
   // donos e sócios da ficha (contatos com papel de dono ou sócio), para o cartão Dados
+  // responsáveis e donos da ficha: o responsável principal (★) primeiro, depois quem tem papel de dono, sócio, responsável,
+  // administrador, diretor ou presidente nos contatos. Nome completo (o da Receita costuma trazer o nome da administradora).
   function donosHtml(fichaId) {
-    const reg = fichaId ? garantirFx(fichaId) : null;
-    const ds = (reg?.contatos || []).filter((c) => ehDono(c.cargo) || /s[oó]cio|administrador|diretor|presidente/i.test(c.cargo || ""));
-    ds.sort((a, b) => Number(ehDono(b.cargo)) - Number(ehDono(a.cargo)) || COLL.compare(a.nome, b.nome));
-    return ds.map((c) => `<span class="fc-dono">${esc(c.nome)}<i>${esc(ehDono(c.cargo) ? "dono" : String(c.cargo || "").toLowerCase())}</i></span>`).join("");
+    const f = S.lg.fichaPorId?.get(fichaId), reg = fichaId ? garantirFx(fichaId) : null;
+    const mesmo = (a, b) => { const x = norm(a || "").split(/\s+/).filter(Boolean), y = norm(b || "").split(/\s+/).filter(Boolean); return x.length && y.length && (x.join(" ") === y.join(" ") || (x[0] === y[0] && x[x.length - 1] === y[y.length - 1])); };
+    const ds = (reg?.contatos || []).filter((c) => ehDono(c.cargo) || /s[oó]cio|respons|administrador|diretor|presidente/i.test(c.cargo || ""));
+    if (f?.responsavel && !ds.some((c) => mesmo(c.nome, f.responsavel))) ds.push({ nome: f.responsavel, cargo: "Responsável" });
+    const prin = (c) => !!f?.responsavel && mesmo(c.nome, f.responsavel);
+    ds.sort((a, b) => Number(prin(b)) - Number(prin(a)) || Number(ehDono(b.cargo)) - Number(ehDono(a.cargo)) || COLL.compare(a.nome, b.nome));
+    return ds.map((c) => `<span class="fc-dono ${prin(c) ? "fc-dono-prin" : ""}" ${prin(c) ? 'title="Responsável principal"' : ""}>${prin(c) ? '<span class="fc-estrela" aria-label="principal">★</span>' : ""}${esc(c.nome)}<i>${esc(ehDono(c.cargo) ? "dono" : String(c.cargo || "").toLowerCase())}</i></span>`).join("");
   }
   function atualizarDonos(fichaId) { const el = document.getElementById(`fc-donos-${fichaId}`); if (!el) return; const h = donosHtml(fichaId); el.hidden = !h; const b = el.querySelector("b"); if (b) b.innerHTML = h; }
   function atualizarPessoas(fichaId) {
@@ -2264,14 +2269,13 @@
     const I = { cidade: ic('<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'), pessoa: ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'), tel: ic('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>'), email: ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'), fone: ic('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>'), relogio: ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), wpp: ic('<path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.3-4.4A9 9 0 1 1 21 12z"/>'), nota: ic('<path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/>'), predio: ic('<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>') };
     const dados = [
       ["cidade", "Cidade", [f.cidade, f.uf].filter(Boolean).join(" - ")],
-      ["pessoa", "Responsável", f.responsavel],
       ["fone", "Atendente", f.atendente],
       ["relogio", "Melhor horário", f.melhor_horario],
       ["relogio", "Funcionamento", f.horario_funcionamento],
       ["predio", "Unidades", f.qtd_unidades ? fmtN(f.qtd_unidades) : ""],
       ["nota", "Informações adicionais", f.observacoes, false, true],
     ].filter((d) => d[2]).map(([i, l, v, html, largo]) => `<div class="mc-dado ${largo ? "mc-largo-sempre" : ""}"><span>${I[i]}${l}</span><b>${html ? v : esc(v)}</b></div>`).join("");
-    const donosBloco = `<div class="mc-dado mc-largo-sempre fc-donos" id="fc-donos-${f.id}" ${donosHtml(f.id) ? "" : "hidden"}><span>${I.pessoa}Donos e sócios</span><b>${donosHtml(f.id)}</b></div>`;
+    const donosBloco = `<div class="mc-dado mc-largo-sempre fc-donos" id="fc-donos-${f.id}" ${donosHtml(f.id) ? "" : "hidden"}><span>${I.pessoa}Responsáveis e donos</span><b>${donosHtml(f.id)}</b></div>`;
     const proximo = demoFut ? `Demonstração ${f.demo_formato === "presencial" ? "presencial" : "virtual"} ${quandoTxt(demoFut).toLowerCase().replace(" · ", " às ")}.`
       : f.retorno_em ? `${diaDe(f.retorno_em) < hj ? "Retorno atrasado: era" : "Ligar de novo"} ${quandoTxt(f.retorno_em).toLowerCase().replace(" · ", " às ")}${f.retorno_nota ? `. ${f.retorno_nota}` : ""}.`
       : (ef.ordem != null ? ef.negocio?.status === "ganho" || passo === 3 : f.funil === "contrato") ? "Contrato fechado. Agora é com o time de implantação." : "Nenhum próximo passo marcado ainda.";

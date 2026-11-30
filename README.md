@@ -282,3 +282,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Ficha → Dados: **Donos e sócios** mostra todas as pessoas da ficha com papel de dono, sócio, administrador, diretor ou presidente (os donos primeiro). Atualiza quando os contatos da ficha chegam.
 - Papéis: "Dono (sócio-administrador)", "Sócio", "Responsável", "Gerente", "Síndico", "Financeiro", "Administrativo", "Outro…". Os antigos "Dono", "Proprietário" e "Sócio-administrador" aparecem como "Dono (sócio-administrador)".
 - Dados (30/11/2026, direto no banco): 839 fichas do Agendor completadas com a Receita pela ação `gravar` da função `buscar-administradoras` (+ `sistema` para site/WhatsApp/sistema); 1.562 sócios cadastrados como contatos em 846 fichas (observação "Da Receita Federal (sócio no CNPJ)"; sócios menores de idade ficaram de fora); `fichas.responsavel` preenchido em 513 fichas que não tinham responsável e têm um único sócio-administrador.
+
+## v100 — Responsáveis e donos num campo só
+- Ficha → Dados: o campo "Responsável" e o "Donos e sócios" viraram um só, **Responsáveis e donos**: o responsável principal primeiro (★, destacado), depois todos com papel de dono, sócio, responsável, administrador, diretor ou presidente, com o nome completo (o da Receita costuma trazer o nome da administradora).
