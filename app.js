@@ -393,11 +393,32 @@
     const c = $("#rg-conta"); if (c) c.innerHTML = avisoContagem(f);
     if (g.foco) document.getElementById(g.foco)?.focus();
   }
+  // Menu lateral: o topo é redesenhado junto com a tela (ao trocar de página e quando chegam dados),
+  // então guarda a rolagem do menu e o foco antes e devolve depois, para o menu não voltar para o começo.
+  function guardarMenu() {
+    const nav = app.querySelector(".topo.lateral nav"); if (!nav) return null;
+    const foco = document.activeElement?.closest?.(".topo.lateral [data-view]");
+    return { topo: nav.scrollTop, foco: foco ? foco.dataset.view : null, focoMarca: !!foco?.classList.contains("marca-topo") };
+  }
+  function devolverMenu(m, mostrarAtual) {
+    const nav = app.querySelector(".topo.lateral nav"); if (!nav) return;
+    if (m) nav.scrollTop = m.topo;
+    // ao trocar de página, a página aberta fica à vista no menu (ex.: abrir o sistema direto em Indicadores ou voltar pelo navegador)
+    const at = nav.querySelector('.nav-item[aria-current="page"]');
+    if (mostrarAtual && at && nav.clientHeight) {
+      const n = nav.getBoundingClientRect(), a = at.getBoundingClientRect(), folga = 8;
+      if (a.top < n.top + folga) nav.scrollTop -= n.top + folga - a.top;
+      else if (a.bottom > n.bottom - folga) nav.scrollTop += a.bottom - (n.bottom - folga);
+    }
+    // quem navega pelo teclado continua no mesmo item do menu
+    if (m?.foco) app.querySelector(m.focoMarca ? ".topo.lateral .marca-topo" : `.topo.lateral .nav-item[data-view="${m.foco}"]`)?.focus({ preventScroll: true });
+  }
   function render() {
     contaRedesenho++;
     S.mesmaTela = app.dataset.ultimaTela === S.view && !!app.querySelector("main") && !app.querySelector(".in-esqueleto");
     app.dataset.ultimaTela = S.user && S.perfil?.aprovado ? S.view : "";
-    const g = guardarForm(), rolagem = app.querySelector(".gaveta .painel")?.scrollTop || 0; renderTela(); devolverForm(g);
+    const menu = guardarMenu();
+    const g = guardarForm(), rolagem = app.querySelector(".gaveta .painel")?.scrollTop || 0; renderTela(); devolverForm(g); devolverMenu(menu, !S.mesmaTela);
     const gv = app.querySelector(".gaveta .painel"); if (gv && rolagem) gv.scrollTop = rolagem;
     if (window.Gaveta && app.querySelector(".upw-sec-files")) window.Gaveta.ligar(app);
     document.body.classList.toggle("com-gaveta", !!gv);
@@ -436,15 +457,16 @@
     const t = document.createElement("template"); t.innerHTML = htmlLogado();
     const novos = [...t.content.querySelectorAll("[data-pedaco]")];
     if (novos.map((e) => e.dataset.pedaco).join(",") + "|" + S.view !== app.dataset.pedacos) return render();
-    const g = guardarForm(), rolagem = app.querySelector(".gaveta .painel")?.scrollTop || 0;
-    let trocou = false;
+    const g = guardarForm(), rolagem = app.querySelector(".gaveta .painel")?.scrollTop || 0, menu = guardarMenu();
+    let trocou = false, trocouTopo = false;
     for (const n of novos) {
       const k = n.dataset.pedaco, html = n.outerHTML; if (PEDACOS.get(k) === html) continue;
       const v = app.querySelector(`[data-pedaco="${k}"]`); if (!v) return render();
-      n.classList.add("sem-entrada"); v.replaceWith(n); PEDACOS.set(k, html); trocou = true; contaPedaco++;
+      n.classList.add("sem-entrada"); v.replaceWith(n); PEDACOS.set(k, html); trocou = true; contaPedaco++; if (k === "topo") trocouTopo = true;
     }
     sincronizarRota();
     if (!trocou) return;
+    if (trocouTopo) devolverMenu(menu);
     devolverForm(g);
     const gv = app.querySelector(".gaveta .painel"); if (gv && rolagem) gv.scrollTop = rolagem;
     if (window.Gaveta && app.querySelector(".upw-sec-files")) window.Gaveta.ligar(app);

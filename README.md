@@ -204,3 +204,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - **Cartão Sua proposta:** produto, administradora, cidade e sistema, selo de reconhecida; mensalidade em destaque com a regra de unidades; adesão à vista e em 3x com 10%; adicionais com valores; slides que saem e como fica a implementação (SCC); versão; origem; botão Baixar PowerPoint. Antes de colar, mostra "Esperando as informações".
 - Avisos (administradora não reconhecida, sistema desconhecido, linhas não entendidas, item novo) ficam embaixo da caixa.
 - Textos sem nome de pessoa: "Cole aqui as informações da proposta", com um exemplo do formato.
+
+## v84 — Menu lateral não volta mais para o começo
+- O topo (menu lateral) é redesenhado junto com a tela ao trocar de página e quando chegam dados (contador da Agenda, Oportunidades). Antes disso, `guardarMenu()` guarda a rolagem do menu e qual item tinha o foco; depois, `devolverMenu()` devolve os dois. Vale no `render()` e no `renderDados()` (este só quando o pedaço "topo" foi trocado).
+- Ao trocar de página (clique, F5 ou Voltar do navegador), se a página aberta estiver fora da área visível do menu, o menu rola só o necessário para mostrá-la. Num redesenho da mesma tela o menu fica onde a pessoa deixou.
+- Quem navega pelo teclado continua com o foco no item do menu depois de trocar de página.
