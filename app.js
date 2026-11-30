@@ -397,7 +397,7 @@
   // então guarda a rolagem do menu e o foco antes e devolve depois, para o menu não voltar para o começo.
   function guardarMenu() {
     const nav = app.querySelector(".topo.lateral nav"); if (!nav) return null;
-    const foco = document.activeElement?.closest?.(".topo.lateral [data-view]");
+    const ae = document.activeElement, foco = ae?.matches?.(":focus-visible") ? ae.closest(".topo.lateral [data-view]") : null;
     return { topo: nav.scrollTop, foco: foco ? foco.dataset.view : null, focoMarca: !!foco?.classList.contains("marca-topo") };
   }
   function devolverMenu(m, mostrarAtual) {
@@ -501,7 +501,7 @@
     if (ehVendedor()) nav = nav.filter(([k]) => !["mapeamento", "regiao", "listas"].includes(k));
     if (ehPos()) { nav.push(["clientes", "Clientes"]); nav = nav.filter(([k]) => ["inicio", "agenda", "clientes", "vendas", "adms"].includes(k)); }
     if (ehGestor()) nav = [["inicio", "Início"], ["agenda", "Agenda do time", nAg], ["oportunidades", "Oportunidades"], ["propostas", "Propostas"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
-    const item = ([k, l, n]) => `<button type="button" class="nav-item" data-acao="ir" data-view="${k}" data-nome="${esc(l)}" ${k === "agenda" ? 'id="nav-agenda"' : ""} ${S.view === k ? 'aria-current="page"' : ""}>${navIco(k)}<span class="nav-rot">${l}</span>${n ? `<span class="contador">${fmtN(n)}</span>` : ""}</button>`;
+    const item = ([k, l, n]) => `<button type="button" class="nav-item" data-acao="ir" data-view="${k}" data-nome="${esc(l)}" ${k === "agenda" ? 'id="nav-agenda"' : ""} ${S.view === k ? 'aria-current="page"' : ""}>${navIco(k)}<span class="nav-rot">${l}</span>${n ? `<span class="contador"${n > 99 ? ' data-mini="99+"' : ""}>${fmtN(n)}</span>` : ""}</button>`;
     const grupos = NAV_GRUPOS.map(([g, ks]) => { const its = ks.map((k) => nav.find((x) => x[0] === k)).filter(Boolean); return its.length ? `<div class="nav-grupo"><span class="nav-gtit">${g}</span>${its.map(item).join("")}</div>` : ""; }).join("");
     const equipe = S.perfil?.papel === "admin" ? item(["equipe", "Equipe", S.pendentes]) : "";
     return `<header class="topo lateral">
@@ -530,11 +530,15 @@
     }
     if (ev.target.closest?.(".topo.lateral .nav-item, .topo.lateral .marca-topo")) document.body.classList.remove("lat-aberto");
   });
-  document.addEventListener("mouseover", (ev) => {
+  function mostrarDica(ev) {
     const b = ev.target.closest?.(".topo.lateral [data-nome]");
-    if (!b || !document.body.classList.contains("menu-mini") || innerWidth <= 900) { latDica.style.display = "none"; return; }
-    const r = b.getBoundingClientRect(); latDica.textContent = b.dataset.nome; latDica.style.top = (r.top + r.height / 2) + "px"; latDica.style.display = "block";
-  });
+    if (!b || !document.body.classList.contains("menu-mini") || innerWidth <= 900 || (ev.type === "focusin" && !b.matches(":focus-visible"))) { latDica.style.display = "none"; return; }
+    const r = b.getBoundingClientRect(), c = b.querySelector(".contador")?.textContent.trim();
+    latDica.textContent = b.dataset.nome + (c ? ` · ${c}` : ""); latDica.style.top = (r.top + r.height / 2) + "px"; latDica.style.display = "block";
+  }
+  document.addEventListener("mouseover", mostrarDica);
+  document.addEventListener("focusin", mostrarDica);
+  document.addEventListener("focusout", (ev) => { if (ev.target.closest?.(".topo.lateral")) latDica.style.display = "none"; });
 
 
   function telaMapeamento() {
@@ -2689,8 +2693,8 @@
     const ativas = C.eventos.filter(brechaAtiva).sort((a, b) => ((b.tipo === "queda" && !b.fim) - (a.tipo === "queda" && !a.fim)) || (a.inicio < b.inicio ? 1 : -1));
     if (ativas.length) {
       const e = ativas[0], usa = quemUsa(e.sistema).length, outras = ativas.length - 1;
-      return `<section class="in-cartao in-cc in-cc-alerta" data-pedaco="concorrencia"><div class="in-cc-dentro">
-        <div class="pilha" style="gap:6px;min-width:0"><span class="linha-flex" style="gap:6px"><span class="selo s-errado">${e.tipo === "queda" && !e.fim ? "Brecha agora" : "Brecha aberta"}</span><span class="selo s-sis">${esc(nomeSis(e.sistema))}</span></span>
+      return `<section class="in-cartao in-cc in-cc-alerta ${e.tipo === "queda" && !e.fim ? "in-cc-urgente" : ""}" data-pedaco="concorrencia"><div class="in-cc-dentro">
+        <div class="pilha" style="gap:6px;min-width:0"><span class="linha-flex" style="gap:6px"><span class="selo ${e.tipo === "queda" && !e.fim ? "s-errado" : "s-amarelo"}">${e.tipo === "queda" && !e.fim ? "Brecha agora" : "Brecha aberta"}</span><span class="selo s-sis">${esc(nomeSis(e.sistema))}</span></span>
           <h2 style="margin:0">${esc(e.titulo)}</h2><span class="t13 fraco">${e.tipo === "queda" && !e.fim ? `Desde ${esc(dataHoraBR(e.inicio))}` : `${esc(ddmm(localSP(e.inicio).slice(0, 10)))} · ${esc(e.fonte || "")}`} · vale até ${esc(ddmm(localSP(e.valido_ate || new Date(Date.now() + 14 * 86400000).toISOString()).slice(0, 10)))}${outras ? ` · e mais ${outras} ${outras === 1 ? "brecha" : "brechas"}` : ""}</span></div>
         <div class="in-cc-acao"><b class="num">${fmtN(usa)}</b><span>${usa === 1 ? "administradora usa" : "administradoras usam"}</span><button type="button" class="btn btn-primario" data-acao="cc-abrir" data-id="${e.id}">Montar lista de ligação</button></div></div></section>`;
     }
@@ -2747,7 +2751,7 @@
   function atualizarContador() {
     const el = $("#nav-agenda"); if (!el) return;
     const n = pendentesAgenda(), l = ehGestor() ? "Agenda do time" : "Agenda";
-    el.innerHTML = `${navIco("agenda")}<span class="nav-rot">${l}</span>${n ? `<span class="contador">${fmtN(n)}</span>` : ""}`;
+    el.innerHTML = `${navIco("agenda")}<span class="nav-rot">${l}</span>${n ? `<span class="contador"${n > 99 ? ' data-mini="99+"' : ""}>${fmtN(n)}</span>` : ""}`;
   }
   function itemLista(i) {
     const atr = i.tipo === "retorno" && i.dia < hojeISO();

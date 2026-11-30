@@ -209,3 +209,11 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - O topo (menu lateral) é redesenhado junto com a tela ao trocar de página e quando chegam dados (contador da Agenda, Oportunidades). Antes disso, `guardarMenu()` guarda a rolagem do menu e qual item tinha o foco; depois, `devolverMenu()` devolve os dois. Vale no `render()` e no `renderDados()` (este só quando o pedaço "topo" foi trocado).
 - Ao trocar de página (clique, F5 ou Voltar do navegador), se a página aberta estiver fora da área visível do menu, o menu rola só o necessário para mostrá-la. Num redesenho da mesma tela o menu fica onde a pessoa deixou.
 - Quem navega pelo teclado continua com o foco no item do menu depois de trocar de página.
+
+## v85 — Logo maior e Início mais equilibrado
+- Logo do menu maior e com mais respiro (66 px aberto, 58 px recolhido).
+- Menu recolhido: contador acima de 99 aparece como "99+"; a dica (passando o mouse ou navegando pelo teclado) mostra o nome e o número todo ("Agenda · 349").
+- Corrige o contorno azul de foco que aparecia no item do menu depois de clicar com o mouse (v84): o foco só é devolvido quando a pessoa estava usando o teclado.
+- Início: cabeçalho mais baixo e botão "Começar a prospectar / Continuar em…" menor, sem disputar com a saudação; os cartões cabem na primeira tela em 1366×768.
+- Brecha da concorrência: sem a borda vermelha em volta; faixa à esquerda amarela para "Brecha aberta" (notícia) e vermelha, com fundo levemente rosado, só para "Brecha agora" (portal fora do ar).
+- Cartões com o mesmo respiro e números na mesma família de tamanhos. Os cartões se reorganizam pelo espaço (container query em `main.main-inicio`): 3 por linha, 2 (o último ocupa a linha toda) ou 1 no celular, sem espremer nem vazar para o lado.
