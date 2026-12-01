@@ -287,6 +287,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Ficha → Dados: o campo "Responsável" e o "Donos e sócios" viraram um só, **Responsáveis e donos**: o responsável principal primeiro (★, destacado), depois todos com papel de dono, sócio, responsável, administrador, diretor ou presidente, com o nome completo (o da Receita costuma trazer o nome da administradora).
 
 
+## v106 (01/12/2026)
+- Ficha, quadro Dados: mostra também o número de **Condomínios** (antes de Unidades). Os dois só aparecem se tiverem sido preenchidos.
+
 ## v105 (01/12/2026)
 - Registrar contato (e Agendar demo / Enviar apresentação) mostra só o contato: o Próximo contato, o resumo do Cadastro e os Últimos contatos saem dessa aba (ficam em Retorno e Cadastro).
 - Novo botão **Salvar e marcar retorno**: salva o contato e abre direto a aba Retorno da mesma administradora.

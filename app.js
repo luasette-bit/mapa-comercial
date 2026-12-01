@@ -2322,6 +2322,7 @@
       ["fone", "Atendente", f.atendente],
       ["relogio", "Melhor horário", f.melhor_horario],
       ["relogio", "Funcionamento", f.horario_funcionamento],
+      ["predio", "Condomínios", f.qtd_condominios ? fmtN(f.qtd_condominios) : ""],
       ["predio", "Unidades", f.qtd_unidades ? fmtN(f.qtd_unidades) : ""],
       ["nota", "Informações adicionais", f.observacoes, false, true],
     ].filter((d) => d[2]).map(([i, l, v, html, largo]) => `<div class="mc-dado ${largo ? "mc-largo-sempre" : ""}"><span>${I[i]}${l}</span><b>${html ? v : esc(v)}</b></div>`).join("");
