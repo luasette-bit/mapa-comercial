@@ -2630,3 +2630,27 @@ main.main-inicio { container-type: inline-size; }
 /* v102: Fechar da ficha simétrico ao Voltar (mesma altura, mesma distância da borda, mesmo formato) */
 .painel.ficha-clara > .fechar-painel { top: 18px; right: clamp(16px, 2.6vw, 32px); height: 36px; min-height: 36px; padding: 0 14px; border-radius: 10px; font: 600 13.5px/1 var(--f); }
 .painel.ficha-clara > .fechar-painel:hover { border-color: var(--link); color: var(--link); }
+
+/* v103: ficha com cada coisa na sua aba (Registrar contato, Retorno, Agendar demo, Enviar apresentação, Cadastro) */
+.fc-prox-acoes .btn-primario { flex: 1 1 100%; }
+.fc-prox-acoes .btn-sec { flex: 1 1 auto; height: 36px; padding: 0 12px; font-size: 13px; }
+.rg-abas { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--linha); overflow-x: auto; scrollbar-width: none; }
+.rg-abas::-webkit-scrollbar { display: none; }
+.rg-aba { flex: 1 0 auto; height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: none; color: var(--fraco); font: 600 13px/1 var(--f); white-space: nowrap; cursor: pointer; }
+.rg-aba:hover:not([aria-selected="true"]) { color: var(--tinta); background: #ffffff99; }
+.rg-aba[aria-selected="true"] { background: var(--branco); color: var(--azul-escuro, var(--azul)); box-shadow: 0 1px 2px rgba(10, 24, 71, .12); }
+.rg-aba:focus-visible { outline: 3px solid #8FB0F0; outline-offset: 1px; }
+.px-junto { display: none; color: var(--fraco); }
+/* no contato, o retorno vai junto: some o botão próprio e aparece o aviso */
+.lg-lig[data-aba]:not([data-aba="retorno"]) .px-acoes { display: none; }
+.lg-lig[data-aba]:not([data-aba="retorno"]) .px-junto { display: block; }
+/* aba Retorno: só o retorno (e os últimos contatos para consulta) */
+.lg-lig[data-aba="retorno"] .rg-col-contato, .lg-lig[data-aba="retorno"] .rg-resumo { display: none; }
+.lg-lig[data-aba="retorno"] .rg-grade { grid-template-columns: minmax(0, 1fr) !important; }
+.lg-lig[data-aba="retorno"] .rg-lado { position: static; }
+/* aba Enviar apresentação: o envio sobe para o topo e fica em destaque */
+.rg-envio { display: flex; flex-direction: column; gap: 8px; }
+.lg-lig[data-aba="envio"] .rg-col-contato .rg-caixa { display: flex; flex-direction: column; }
+.lg-lig[data-aba="envio"] .rg-envio { order: -1; padding: 12px; border-radius: 12px; background: var(--azul-claro); border: 1px solid #CFDCF5; }
+.lg-lig[data-aba="envio"] .rg-envio + * { margin-top: 0; }
+.lg-lig[data-aba="envio"] .rg-caixa > .rg-cab-contato { order: -2; }

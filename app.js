@@ -1480,6 +1480,7 @@
   function atualizarBlocoDemo(form, abrir) {
     const res = form.querySelector('[name="res"]:checked')?.value, demo = res === "demo_agendada" || res === "demo_realizada";
     const bloco = $("#rg-demo"); if (bloco) bloco.hidden = !demo;
+    const dmx = form.elements.rg_demo_em; if (dmx) { if (res === "demo_realizada") dmx.max = localSP(new Date().toISOString()).slice(0, 10) + "T23:59"; else dmx.removeAttribute("max"); }
     const apres = $("#rg-apres-c"); if (apres) apres.hidden = res !== "demo_realizada";
     const lbl = form.querySelector('label[for="rg-demo-em"]'); if (lbl) lbl.textContent = res === "demo_realizada" ? "Dia e hora em que a demonstração foi feita" : "Dia e hora da demonstração";
     const p = $("#rg-painel"); if (!p) return;
@@ -2147,17 +2148,21 @@
         <div class="campo px-largo"><label for="rt-nota">Lembrete</label><input id="rt-nota" name="retorno_nota" class="input" maxlength="300" value="${esc(f?.retorno_nota || "")}" placeholder="Ex.: falar com a Isabeli"></div>
       </div>
       <span class="t12 fraco">${vence ? "Ao salvar um contato hoje, este retorno sai da agenda. Para manter um, marque outro dia." : "Sem hora, o aviso chega às 9h."}</span>
+      <span class="t12 px-junto">Se marcar aqui, o retorno é salvo junto com o contato.</span>
       <div class="px-acoes"><button type="submit" name="modo" value="retorno" class="btn px-agendar">${ret ? "Remarcar retorno" : "Agendar retorno"}</button>${ret ? '<button type="submit" name="modo" value="tirar" class="px-tirar">Tirar retorno</button>' : ""}</div>
     </section>`;
   }
+  const ABAS_REG = [["contato", "Registrar contato"], ["retorno", "Retorno"], ["demo", "Agendar demo"], ["envio", "Enviar apresentação"], ["dados", "Cadastro"]];
   function formLigacao(f, op = {}) {
     const L = S.lg, hj = hojeISO(), existe = !!f?.id;
     const ret = f?.retorno_em ? localSP(f.retorno_em) : "", retDia = ret.slice(0, 10), vence = ret && retDia <= hj;
-    const passo = passoDoForm(f, op), editar = passo === "editar", noCadastro = passo !== "contato";
+    const abas = existe && !op.cnpj; // na ficha: cada coisa na sua aba, com o próprio Salvar
+    const passo0 = passoDoForm(f, op), aba = abas ? (passo0 === "editar" ? "dados" : ABAS_REG.some(([k]) => k === passo0) ? passo0 : "contato") : "";
+    const passo = abas ? (aba === "dados" ? "dados" : "contato") : passo0, editar = !abas && passo === "editar", noCadastro = passo !== "contato";
     const semestral = diaSemestral();
-    return `<form class="pilha lg-lig" style="gap:16px" data-acao="lg-salvar" autocomplete="off" novalidate ${existe ? `data-ficha="${f.id}"` : ""} ${op.cnpj ? `data-origem="mapa" data-cnpj="${esc(op.cnpj)}"` : ""} data-chave="${esc(f?.id || op.cnpj || "novo")}">
+    return `<form class="pilha lg-lig" style="gap:16px" data-acao="lg-salvar" autocomplete="off" novalidate ${abas ? `data-aba="${aba}"` : ""} ${existe ? `data-ficha="${f.id}"` : ""} ${op.cnpj ? `data-origem="mapa" data-cnpj="${esc(op.cnpj)}"` : ""} data-chave="${esc(f?.id || op.cnpj || "novo")}">
       <input type="hidden" name="retorno_orig" value="${esc(ret)}">
-      ${editar ? "" : `<div class="rg-etapas" role="tablist" aria-label="Etapas">
+      ${abas ? `<div class="rg-abas" role="tablist" aria-label="O que fazer">${ABAS_REG.map(([k, l]) => `<button type="button" class="rg-aba" data-acao="lg-passo" data-v="${k}" role="tab" aria-selected="${k === aba}">${l}</button>`).join("")}</div>` : editar ? "" : `<div class="rg-etapas" role="tablist" aria-label="Etapas">
         <button type="button" class="rg-etapa" data-acao="lg-passo" data-v="dados" role="tab" aria-selected="${noCadastro}"><i>1</i>Cadastro</button>
         <span class="rg-etapa-linha" aria-hidden="true"></span>
         <button type="button" class="rg-etapa" data-acao="lg-passo" data-v="contato" role="tab" aria-selected="${!noCadastro}"><i>2</i>Registrar contato</button>
@@ -2166,15 +2171,17 @@
       <section class="rg-passo rg-cadastro" data-passo="dados" ${noCadastro ? "" : "hidden"}>
         <div class="rg-passo-cab"><b>${editar ? "Editar cadastro" : "Cadastro da administradora"}</b><span class="t12 fraco">${editar ? "Mude o que precisar e salve." : "Preencha enquanto conversa. Depois ele fica só para consulta."}</span></div>
         ${camposDados(f, false, true, op)}
-        <div class="rg-rodape">${editar
+        <div class="rg-rodape">${abas
+          ? `<button type="submit" name="modo" value="dados" class="btn btn-primario">Salvar cadastro</button><span class="t12 fraco rg-rodape-nota">Salva só o cadastro. O que você escreveu nas outras abas continua lá.</span>`
+          : editar
           ? `<button type="button" class="btn btn-sec" data-acao="lg-voltar-ficha">Cancelar</button><button type="submit" name="modo" value="dados" class="btn btn-primario">Salvar cadastro</button>`
           : `<button type="submit" name="modo" value="dados" class="btn btn-sec">${existe ? "Salvar só o cadastro" : op.cnpj ? "Só guardar a ficha" : "Só criar a ficha"}</button><button type="button" class="btn btn-primario" data-acao="lg-passo" data-v="contato">Registrar contato →</button>`}
-          ${editar ? "" : '<span class="t12 fraco rg-rodape-nota">O cadastro é salvo junto com o contato.</span>'}</div>
+          ${editar || abas ? "" : '<span class="t12 fraco rg-rodape-nota">O cadastro é salvo junto com o contato.</span>'}</div>
       </section>
 
       <section class="rg-passo rg-registro" data-passo="contato" ${noCadastro ? "hidden" : ""}>
         <div class="rg-grade">
-          <div class="pilha" style="gap:14px;min-width:0">
+          <div class="pilha rg-col-contato" style="gap:14px;min-width:0">
             <div class="caixa-cinza rg-caixa"><div class="px-cab rg-cab-contato"><span class="px-cab-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><span class="pilha" style="gap:0"><b>Registrar contato</b><span class="t12 fraco">O que já aconteceu. Conta no relatório.</span></span></div>
               <div class="rg-linha2">
                 <div class="campo"><label for="rg-data">Dia</label><input id="rg-data" name="data" type="date" class="input" value="${hj}" max="${hj}"></div>
@@ -2189,10 +2196,10 @@
                 <div id="rg-neg-follow" class="linha-flex" style="align-items:flex-end;gap:12px" hidden><div class="campo" style="min-width:160px"><label for="rg-neg-data">Próximo contato</label><input id="rg-neg-data" name="neg_retorno" type="date" class="input" value="${semestral}" min="${hj}"></div><span class="t12 fraco" style="padding-bottom:10px">Daqui a 6 meses. Se quiser, mude a data.</span></div>
                 <span id="rg-neg-sem" class="t12 fraco" hidden>Sai das listas de ligação e vai para a aba <b>Sem interesse</b>. Depois de 1 ano ela fica marcada como pronta para retomar, mas só volta quando você clicar em <b>Retomar contato</b>.</span>
               </div>
-              <span class="rotulo">Enviei a apresentação por</span>
+              <div class="rg-envio" id="rg-envio"><span class="rotulo">Enviei a apresentação por</span>
               <div class="linha-flex" style="gap:8px">${Object.entries(ENVIO).map(([k, l]) => `<label class="chip-radio chip-check"><input type="checkbox" name="envio" value="${k}"><span>${k === "email" ? "E-mail" : l}</span></label>`).join("")}
-                <span class="linha-flex" style="gap:6px;margin-left:auto"><button type="button" class="mini mini-ok" data-acao="lg-abrir-wpp">Abrir WhatsApp</button><button type="button" class="mini" data-acao="lg-abrir-email">Abrir e-mail</button></span></div>
-              <div id="rg-demo" class="linha-flex" hidden><div class="campo"><label for="rg-demo-em">Dia e hora da demonstração</label><input id="rg-demo-em" name="rg_demo_em" type="datetime-local" class="input" value="${esc(f?.demo_em ? localSP(f.demo_em) : "")}" max="${esc(localSP(new Date().toISOString()).slice(0, 10))}T23:59"></div><div class="campo"><label for="rg-formato">Formato</label><select id="rg-formato" name="rg_formato" class="input"><option value="virtual">Virtual</option><option value="presencial" ${f?.demo_formato === "presencial" ? "selected" : ""}>Presencial</option></select></div><div class="campo" id="rg-apres-c" hidden><label for="rg-apres">Quem apresentou</label><select id="rg-apres" name="rg_apresentador" class="input"><option value="Leonardo">Leonardo</option><option value="Matheus">Matheus (cobrindo férias)</option></select></div></div>
+                <span class="linha-flex" style="gap:6px;margin-left:auto"><button type="button" class="mini mini-ok" data-acao="lg-abrir-wpp">Abrir WhatsApp</button><button type="button" class="mini" data-acao="lg-abrir-email">Abrir e-mail</button></span></div></div>
+              <div id="rg-demo" class="linha-flex" hidden><div class="campo"><label for="rg-demo-em">Dia e hora da demonstração</label><input id="rg-demo-em" name="rg_demo_em" type="datetime-local" class="input" value="${esc(f?.demo_em ? localSP(f.demo_em) : "")}"></div><div class="campo"><label for="rg-formato">Formato</label><select id="rg-formato" name="rg_formato" class="input"><option value="virtual">Virtual</option><option value="presencial" ${f?.demo_formato === "presencial" ? "selected" : ""}>Presencial</option></select></div><div class="campo" id="rg-apres-c" hidden><label for="rg-apres">Quem apresentou</label><select id="rg-apres" name="rg_apresentador" class="input"><option value="Leonardo">Leonardo</option><option value="Matheus">Matheus (cobrindo férias)</option></select></div></div>
               <div id="rg-painel" class="rg-painel" hidden></div>
               <div class="campo"><label for="rg-texto">Anotação</label><textarea id="rg-texto" name="texto" class="input lg-texto" rows="3" placeholder="Com quem falou, o que disse, próximo passo…"></textarea></div>
               ${op.cnpj ? `<label class="lg-check"><input type="checkbox" name="proxima" ${L.proxima !== false ? "checked" : ""}> <span>Depois de salvar, abrir a próxima da lista</span></label>` : ""}
@@ -2207,6 +2214,27 @@
   // troca de etapa sem redesenhar: o que foi digitado fica no formulário
   function irPasso(form, v, silencioso) {
     if (!form) return;
+    if (form.hasAttribute("data-aba")) {
+      if (v === "editar") v = "dados";
+      S.lg.passo = { k: form.dataset.chave, v }; form.dataset.aba = v;
+      form.querySelectorAll(".rg-passo").forEach((s) => (s.hidden = (s.dataset.passo === "dados") !== (v === "dados")));
+      form.querySelectorAll(".rg-aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.v === v)));
+      { const barra = form.querySelector(".rg-abas"), sel = barra?.querySelector('[aria-selected="true"]'); if (barra && sel && barra.scrollWidth > barra.clientWidth) { const rb = barra.getBoundingClientRect(), rs = sel.getBoundingClientRect(); barra.scrollLeft += rs.left - rb.left - (rb.width - rs.width) / 2; } }
+      if (v === "demo") {
+        const atual = form.querySelector('[name="res"]:checked')?.value;
+        if (atual !== "demo_agendada" && atual !== "demo_realizada") { const r = form.querySelector('[name="res"][value="demo_agendada"]'); if (r) { r.checked = true; form.dataset.sujo = "1"; form.dataset.demoAuto = "1"; } }
+        atualizarBlocoDemo(form, false); atualizarNegativa(form); const c = form.querySelector("#rg-conta"); if (c) c.innerHTML = avisoContagem(form);
+      } else if (form.dataset.demoAuto && v !== "dados" && v !== "retorno") {
+        // saiu de "Agendar demo" sem usar: o "Demo agendada" que o sistema marcou sozinho sai junto
+        const r = form.querySelector('[name="res"][value="demo_agendada"]:checked'); if (r) r.checked = false; delete form.dataset.demoAuto;
+        atualizarBlocoDemo(form, false); atualizarNegativa(form); const c = form.querySelector("#rg-conta"); if (c) c.innerHTML = avisoContagem(form);
+      }
+      if (v !== "dados" && v !== "retorno") { const r = form.querySelector("#rg-resumo"); if (r) r.innerHTML = resumoCadastro({ ...Object.fromEntries(CAMPOS.map(([k]) => [k, String(form.elements[k]?.value ?? "").trim()])), sistema: sistemaDoForm(form) || "" }); }
+      if (!silencioso) { (form.closest(".painel") || form).scrollIntoView?.({ block: "start" }); document.querySelector(".gaveta .painel")?.scrollTo(0, 0); }
+      const foco = { contato: '[name="res"]', retorno: "#rt-data", demo: "#rg-demo-em", envio: '#rg-envio [name="envio"]', dados: "#fx-nome" }[v];
+      if (!silencioso) form.querySelector(foco)?.focus({ preventScroll: true });
+      return;
+    }
     if (v === "contato" && !String(form.elements.nome?.value || "").trim()) { toast("Informe o nome da administradora."); form.elements.nome?.focus(); return; }
     S.lg.passo = { k: form.dataset.chave, v };
     form.querySelectorAll(".rg-passo").forEach((s) => (s.hidden = s.dataset.passo !== v));
@@ -2329,7 +2357,7 @@
         <div class="fc-prox ${atrasado ? "fc-prox-atrasado" : ""}">
           <span class="fc-prox-k">Próximo passo</span>
           <p class="fc-prox-t">${esc(proximo)}</p>
-          ${ro ? "" : `<div class="fc-prox-acoes"><button type="button" class="btn btn-primario" data-acao="lg-registrar">Registrar contato</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="dados">Editar dados</button></div>`}
+          ${ro ? "" : `<div class="fc-prox-acoes"><button type="button" class="btn btn-primario" data-acao="lg-registrar" data-v="contato">Registrar contato</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="retorno">Marcar retorno</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="demo">Agendar demo</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="envio">Enviar apresentação</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="dados">Editar cadastro</button></div>`}
         </div>
       </header>
       <div class="fc-faixa">
@@ -2476,6 +2504,20 @@
       }
       const { data: nf } = await sb.from("fichas").select(COLS_FICHA).eq("id", id).single();
       if (nf) L.fichas[L.fichas.findIndex((x) => x.id === nf.id)] = nf;
+      const abas = form.hasAttribute("data-aba");
+      const contatoSujo = abas && !!(form.querySelector('[name="res"]:checked') || String(form.elements.texto?.value || "").trim() || form.querySelector('[name="envio"]:checked'));
+      if (abas && f && nf && (modo === "dados" || modo === "retorno" || modo === "tirar")) {
+        derivar(); carregarAgenda();
+        const msg = modo === "dados" ? "Cadastro salvo." : nf.retorno_em ? `Retorno agendado: ${quandoTxt(nf.retorno_em).toLowerCase()}.` : "Retorno tirado da agenda.";
+        if (!contatoSujo) { L.registrar = null; L.passo = null; toast(msg); render(); return; }
+        // tem um contato começado: salva só esta parte e deixa o resto como está
+        const box = form.querySelector("#rg-ligar"); if (box && modo !== "dados") box.outerHTML = blocoProximo(nf);
+        if (form.elements.retorno_orig) form.elements.retorno_orig.value = nf.retorno_em ? localSP(nf.retorno_em) : "";
+        form.querySelectorAll("button[type=submit]").forEach((b) => (b.disabled = false));
+        irPasso(form, "contato", true); form.querySelector("#rg-ligar")?.classList.add("px-salvo");
+        toast(`${msg} O contato que você começou continua aqui.`);
+        return;
+      }
       if ((modo === "retorno" || modo === "tirar") && f && nf) {
         derivar(); carregarAgenda();
         const box = form.querySelector("#rg-ligar"); if (box) { box.outerHTML = blocoProximo(nf); form.querySelector("#rg-ligar")?.classList.add("px-salvo"); }
@@ -3512,7 +3554,13 @@
       case "vd-perdido": S.vd.perder = b.dataset.id; render(); break;
       case "vd-perda-cancelar": S.vd.perder = null; render(); break;
       case "vd-reabrir": await reabrirNegocio(b.dataset.id); break;
-      case "lg-registrar": L.registrar = L.sel; L.passo = b.dataset.v === "dados" ? { k: L.sel, v: "editar" } : null; render(); document.querySelector(".gaveta .painel")?.scrollTo(0, 0); if (b.dataset.v === "dados") $("#fx-nome")?.focus(); else document.querySelector('.gaveta [name="res"]')?.focus(); break;
+      case "lg-registrar": {
+        const v = b.dataset.v || "contato"; L.registrar = L.sel; L.passo = { k: L.sel, v }; render(); document.querySelector(".gaveta .painel")?.scrollTo(0, 0);
+        const fm = app.querySelector('form[data-acao="lg-salvar"][data-aba]'); if (fm) irPasso(fm, v, true);
+        const foco = { contato: '[name="res"]', retorno: "#rt-data", demo: "#rg-demo-em", envio: '#rg-envio [name="envio"]', dados: "#fx-nome" }[v];
+        fm?.querySelector(foco)?.focus({ preventScroll: true });
+        break;
+      }
       case "lg-voltar-ficha": L.registrar = null; L.passo = null; render(); break;
       case "lg-passo": irPasso(b.closest("form"), b.dataset.v); if (b.dataset.v === "contato") document.querySelector('.gaveta [name="res"]')?.focus(); break;
       case "lg-gv-todos": L.gvMostrar = L.gvTodos === b.dataset.id ? (L.gvMostrar || 20) + 20 : 40; L.gvTodos = b.dataset.id; render(); break;
@@ -3655,6 +3703,7 @@
     { const fm = t.closest?.('form[data-acao="lg-salvar"]'); if (fm) fm.dataset.sujo = "1"; }
     if (t.closest?.('[data-acao="lg-salvar"]') && !$("#rg-painel")?.hidden && t.name !== "res") atualizarBlocoDemo(t.form, false);
     if ((t.name === "res" || t.name === "neg_destino") && t.closest('[data-acao="lg-salvar"]')) atualizarNegativa(t.form);
+    if (t.name === "res" && t.form) delete t.form.dataset.demoAuto; // ela escolheu o resultado: vale o que ela marcou
     if (t.dataset?.funcaoDe) { chamar("gerenciar-usuarios", { acao: "funcao", id: t.dataset.funcaoDe, funcao: t.value }).then((r) => { if (r.erro) toast(r.erro); else { toast("Função atualizada."); const u = S.equipe?.usuarios?.find((x) => x.id === t.dataset.funcaoDe); if (u) u.funcao = t.value; } }); }
     if (t.name === "sistema" && t.tagName === "SELECT" && t.form) { const o = t.form.elements.sistema_outro; if (o) { o.hidden = t.value !== "__outro"; if (!o.hidden) o.focus(); } }
     if ((t.name === "res" || t.name === "envio") && t.closest('[data-acao="lg-salvar"]')) {

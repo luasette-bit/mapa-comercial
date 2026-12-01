@@ -287,6 +287,13 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Ficha → Dados: o campo "Responsável" e o "Donos e sócios" viraram um só, **Responsáveis e donos**: o responsável principal primeiro (★, destacado), depois todos com papel de dono, sócio, responsável, administrador, diretor ou presidente, com o nome completo (o da Receita costuma trazer o nome da administradora).
 
 
+## v103 (01/12/2026)
+- Ficha: o Próximo passo agora tem botões diretos: **Registrar contato**, **Marcar retorno**, **Agendar demo**, **Enviar apresentação** e **Editar cadastro**.
+- A tela de registro virou abas (Registrar contato · Retorno · Agendar demo · Enviar apresentação · Cadastro), cada uma com o próprio Salvar. Trocar de aba não apaga nada (é só mostrar/esconder, sem redesenhar).
+- Salvar o cadastro ou o retorno com um contato começado salva só aquela parte e mantém o contato na tela. Sem contato começado, volta para a ficha.
+- No Registrar contato o retorno continua junto (opcional) e é salvo com o contato; o botão próprio de retorno fica só na aba Retorno.
+- Agendar demo já marca "Demo agendada"; a data da demo não fica mais limitada a hoje (o limite vale só para "Demo realizada").
+
 ## v102 (01/12/2026)
 - Ficha: botão **Fechar** alinhado ao **Voltar** (mesma altura, mesma distância da borda, mesmo formato e mesmo hover).
 
