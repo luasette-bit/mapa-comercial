@@ -2185,10 +2185,10 @@
             <div class="caixa-cinza rg-caixa"><div class="px-cab rg-cab-contato"><span class="px-cab-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><span class="pilha" style="gap:0"><b>Registrar contato</b><span class="t12 fraco">O que já aconteceu. Conta no relatório.</span></span></div>
               <div class="rg-linha2">
                 <div class="campo"><label for="rg-data">Dia</label><input id="rg-data" name="data" type="date" class="input" value="${hj}" max="${hj}"></div>
-                <div class="campo" style="min-width:0"><span class="rotulo">Contato feito por</span><div class="chips">${Object.entries(CANAL).map(([k, l], i) => `<label class="chip-radio"><input type="radio" name="canal" value="${k}" ${i === 0 ? "checked" : ""}><span>${l}</span></label>`).join("")}</div></div>
+                <div class="campo" style="min-width:0"><span class="rotulo">Contato feito por</span><div class="chips rg-canal">${Object.entries(CANAL).map(([k, l], i) => `<label class="chip-radio"><input type="radio" name="canal" value="${k}" ${i === 0 ? "checked" : ""}><span>${l}</span></label>`).join("")}</div></div>
               </div>
               <fieldset class="rg-res"><legend class="rotulo">O que aconteceu</legend>
-                <div class="rg-opcoes">${OPCOES.map(([k, l]) => `<label class="chip-radio"><input type="radio" name="res" value="${k}"><span>${l}</span></label>`).join("")}</div>
+                <div class="rg-opcoes">${OPCOES.map(([k, l]) => `<label class="chip-radio rg-op" data-res="${k}"><input type="radio" name="res" value="${k}"><span><i class="rg-op-dot" aria-hidden="true"></i>${l}</span></label>`).join("")}</div>
                 <label class="rg-so-anot"><input type="radio" name="res" value="anotacao"><span>Só anotação (não conta no relatório)</span></label></fieldset>
               <div id="rg-neg" class="rg-neg" hidden>
                 <span class="rotulo">Para onde vai essa negativa?</span>
@@ -2196,12 +2196,12 @@
                 <div id="rg-neg-follow" class="linha-flex" style="align-items:flex-end;gap:12px" hidden><div class="campo" style="min-width:160px"><label for="rg-neg-data">Próximo contato</label><input id="rg-neg-data" name="neg_retorno" type="date" class="input" value="${semestral}" min="${hj}"></div><span class="t12 fraco" style="padding-bottom:10px">Daqui a 6 meses. Se quiser, mude a data.</span></div>
                 <span id="rg-neg-sem" class="t12 fraco" hidden>Sai das listas de ligação e vai para a aba <b>Sem interesse</b>. Depois de 1 ano ela fica marcada como pronta para retomar, mas só volta quando você clicar em <b>Retomar contato</b>.</span>
               </div>
-              <div class="rg-envio" id="rg-envio"><span class="rotulo">Enviei a apresentação por</span>
-              <div class="linha-flex" style="gap:8px">${Object.entries(ENVIO).map(([k, l]) => `<label class="chip-radio chip-check"><input type="checkbox" name="envio" value="${k}"><span>${k === "email" ? "E-mail" : l}</span></label>`).join("")}
-                <span class="linha-flex" style="gap:6px;margin-left:auto"><button type="button" class="mini mini-ok" data-acao="lg-abrir-wpp">Abrir WhatsApp</button><button type="button" class="mini" data-acao="lg-abrir-email">Abrir e-mail</button></span></div></div>
               <div id="rg-demo" class="linha-flex" hidden><div class="campo"><label for="rg-demo-em">Dia e hora da demonstração</label><input id="rg-demo-em" name="rg_demo_em" type="datetime-local" class="input" value="${esc(f?.demo_em ? localSP(f.demo_em) : "")}"></div><div class="campo"><label for="rg-formato">Formato</label><select id="rg-formato" name="rg_formato" class="input"><option value="virtual">Virtual</option><option value="presencial" ${f?.demo_formato === "presencial" ? "selected" : ""}>Presencial</option></select></div><div class="campo" id="rg-apres-c" hidden><label for="rg-apres">Quem apresentou</label><select id="rg-apres" name="rg_apresentador" class="input"><option value="Leonardo">Leonardo</option><option value="Matheus">Matheus (cobrindo férias)</option></select></div></div>
               <div id="rg-painel" class="rg-painel" hidden></div>
               <div class="campo"><label for="rg-texto">Anotação</label><textarea id="rg-texto" name="texto" class="input lg-texto" rows="3" placeholder="Com quem falou, o que disse, próximo passo…"></textarea></div>
+              <div class="rg-envio" id="rg-envio"><span class="rotulo">Enviei a apresentação por</span>
+              <div class="linha-flex" style="gap:8px">${Object.entries(ENVIO).map(([k, l]) => `<label class="chip-radio chip-check"><input type="checkbox" name="envio" value="${k}"><span>${k === "email" ? "E-mail" : l}</span></label>`).join("")}
+                <span class="linha-flex" style="gap:6px;margin-left:auto"><button type="button" class="mini mini-ok" data-acao="lg-abrir-wpp">Abrir WhatsApp</button><button type="button" class="mini" data-acao="lg-abrir-email">Abrir e-mail</button></span></div></div>
               ${op.cnpj ? `<label class="lg-check"><input type="checkbox" name="proxima" ${L.proxima !== false ? "checked" : ""}> <span>Depois de salvar, abrir a próxima da lista</span></label>` : ""}
               <div class="linha-flex rg-salvar"><button type="submit" name="modo" value="ligacao" class="btn btn-primario">${existe ? "Salvar contato" : op.cnpj ? "Salvar contato" : "Criar e salvar contato"}</button><span class="rg-conta t12" id="rg-conta" aria-live="polite">Escolha o que aconteceu.</span></div>
             </div>

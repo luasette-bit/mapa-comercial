@@ -2654,3 +2654,59 @@ main.main-inicio { container-type: inline-size; }
 .lg-lig[data-aba="envio"] .rg-envio { order: -1; padding: 12px; border-radius: 12px; background: var(--azul-claro); border: 1px solid #CFDCF5; }
 .lg-lig[data-aba="envio"] .rg-envio + * { margin-top: 0; }
 .lg-lig[data-aba="envio"] .rg-caixa > .rg-cab-contato { order: -2; }
+
+/* v104: Registrar contato mais limpo e bonito (só visual) */
+.rg-registro .rg-caixa { padding: 20px 22px 18px; gap: 18px; border-radius: 16px; border-color: var(--linha); box-shadow: 0 1px 2px rgba(10, 24, 71, .04), 0 8px 24px -16px rgba(10, 24, 71, .22); }
+.rg-registro .rg-cab-contato { padding-bottom: 14px; border-bottom: 1px solid var(--linha-clara); }
+.rg-registro .rotulo, .rg-registro .campo > label, .rg-res legend { font-size: 12px; font-weight: 600; color: var(--fraco); letter-spacing: .01em; }
+.rg-registro .rg-linha2 { grid-template-columns: 170px minmax(0, 1fr); gap: 16px; }
+/* canal: botões juntos, como as abas */
+.rg-canal { display: inline-flex; flex-wrap: nowrap; gap: 4px; padding: 4px; border-radius: 12px; background: var(--linha-clara); border: 1px solid var(--linha); width: max-content; max-width: 100%; }
+.rg-canal .chip-radio span { height: 34px; padding: 0 16px; border: 0; border-radius: 9px; background: none; color: var(--fraco); font-size: 13px; }
+.rg-canal .chip-radio:hover span { color: var(--tinta); }
+.rg-canal .chip-radio input:checked + span { background: var(--branco); color: var(--azul-escuro); box-shadow: 0 1px 2px rgba(10, 24, 71, .14); border: 0; }
+/* o que aconteceu: cada resultado com a sua cor */
+.rg-registro .rg-res { gap: 10px; }
+.rg-registro .rg-opcoes { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.rg-op { --tom: #8A94A6; --tom-fundo: #F3F5F9; --tom-borda: #C9D0DC; }
+.rg-op[data-res="conversou"] { --tom: var(--verde); --tom-fundo: var(--verde-fundo); --tom-borda: var(--verde-borda); }
+.rg-op[data-res="demo_agendada"] { --tom: var(--link); --tom-fundo: var(--azul-claro); --tom-borda: #A9C1EF; }
+.rg-op[data-res="demo_realizada"] { --tom: var(--roxo); --tom-fundo: var(--roxo-fundo); --tom-borda: var(--roxo-borda); }
+.rg-op[data-res="negativa"] { --tom: var(--vermelho); --tom-fundo: var(--vermelho-fundo); --tom-borda: var(--vermelho-borda); }
+.rg-op span { height: 44px; gap: 9px; justify-content: flex-start !important; padding: 0 14px; border-radius: 12px; font-size: 13.5px; color: var(--tinta); border-color: var(--linha); transition: border-color .15s, background .15s, box-shadow .15s; }
+.rg-op:hover span { border-color: var(--tom-borda); background: var(--cinza); }
+.rg-op-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tom); box-shadow: 0 0 0 3px var(--tom-fundo); }
+.rg-op input:checked + span { background: var(--tom-fundo); border-color: var(--tom); color: var(--tom); box-shadow: 0 0 0 1px var(--tom) inset; }
+.rg-op input:checked + span .rg-op-dot { box-shadow: 0 0 0 3px #fff; }
+.rg-registro .rg-so-anot span { font-size: 12.5px; }
+/* anotação mais confortável */
+.rg-registro #rg-texto { min-height: 104px; border-radius: 12px; font-size: 14px; line-height: 1.55; background: var(--cinza); }
+.rg-registro #rg-texto:focus { background: var(--branco); }
+/* apresentação: uma faixa discreta embaixo da anotação */
+.rg-registro .rg-envio { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 12px; background: var(--cinza); border: 1px solid var(--linha-clara); }
+.rg-registro .rg-envio > .linha-flex { flex: 1 1 auto; }
+.rg-registro .rg-envio .chip-radio span { height: 32px; border-radius: 9px; }
+.rg-registro .rg-envio .chip-radio input:checked + span { background: var(--azul-claro); color: var(--azul); border-color: var(--azul); }
+.lg-lig[data-aba="envio"] .rg-envio { flex-direction: column; align-items: stretch; }
+/* salvar */
+.rg-registro .rg-salvar { flex-direction: row-reverse; justify-content: space-between; margin-top: 2px; padding-top: 16px; }
+.rg-registro .rg-salvar .btn { height: 46px; padding: 0 28px; border-radius: 12px; font-size: 14.5px; box-shadow: 0 6px 16px -8px rgba(22, 48, 111, .6); }
+/* lado direito: retorno e cadastro mais leves */
+.rg-registro .rg-lado { gap: 16px; }
+.rg-registro .px-caixa { border-radius: 16px; padding: 18px; }
+.lg-lig[data-aba]:not([data-aba="retorno"]) .px-vazio { display: none; }
+.rg-registro .rg-resumo, .rg-registro .rg-ult { border-radius: 16px; padding: 16px 18px; }
+/* topo da tela de registro: Ficha (voltar) e Fechar na mesma linha, simétricos */
+.gaveta-grande .rg-painel-lg { padding-top: 72px; }
+.gaveta-grande .painel.rg-painel-lg > .fechar-painel { position: absolute; top: 18px; right: 30px; margin: 0; height: 36px; padding: 0 14px; border-radius: 10px; font: 600 13.5px/1 var(--f); }
+.gaveta-grande .painel.rg-painel-lg > .fechar-painel:hover { border-color: var(--link); color: var(--link); }
+.gaveta-grande .rg-painel-lg .rg-voltar { position: absolute; top: 18px; left: 30px; display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--borda); background: var(--branco); color: var(--tinta); font: 600 13.5px/1 var(--f); text-decoration: none; }
+.gaveta-grande .rg-painel-lg .rg-voltar:hover { border-color: var(--link); color: var(--link); background: var(--cinza); }
+@media (max-width: 640px) { .rg-registro .rg-linha2 { grid-template-columns: 1fr; } .rg-registro .rg-opcoes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rg-registro .rg-salvar .btn { width: 100%; } .gaveta-grande .rg-painel-lg { padding-left: 16px; padding-right: 16px; } .gaveta-grande .rg-painel-lg .rg-voltar { left: 16px; } .gaveta-grande .painel.rg-painel-lg > .fechar-painel { right: 16px; } }
+.gaveta-grande .painel.rg-painel-lg { position: relative; }
+@media (min-width: 641px) {
+  .rg-registro .rg-opcoes { display: flex; flex-wrap: wrap; }
+  .rg-registro .rg-opcoes .rg-op { flex: 1 1 auto; }
+  .rg-registro .rg-op span { white-space: nowrap; }
+}
+.lg-lig .rg-opcoes .rg-op input:checked + span { background: var(--tom-fundo); border-color: var(--tom); color: var(--tom); box-shadow: 0 0 0 1px var(--tom) inset; }
