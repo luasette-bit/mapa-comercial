@@ -427,7 +427,42 @@
     const gv = app.querySelector(".gaveta .painel"); if (gv && rolagem) gv.scrollTop = rolagem;
     if (window.Gaveta && app.querySelector(".upw-sec-files")) window.Gaveta.ligar(app);
     document.body.classList.toggle("com-gaveta", !!gv);
+    try { animarEntrada(gv); } catch (e) { console.warn(e); }
     sincronizarRota();
+  }
+  // Entradas suaves: a gaveta desliza ao abrir, a ficha monta as partes em sequência (só quando abre uma administradora)
+  // e cada página tem uma entrada leve só na primeira vez do dia. Tudo clicável desde o início; respeita "reduzir movimento".
+  let gavetaAberta = false, fichaAnimada = null;
+  const EASE_ENTRA = "cubic-bezier(.2,.8,.2,1)";
+  function escalonar(els, passo, dur) {
+    els.slice(0, 12).forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: dur, delay: i * passo, easing: EASE_ENTRA, fill: "backwards" }));
+  }
+  function animarEntrada(gv) {
+    const fc = app.querySelector("section.fc");
+    if (!S.lg.sel) fichaAnimada = null;
+    const pode = !!Element.prototype.animate && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (!pode) { gavetaAberta = !!gv; if (fc) fichaAnimada = S.lg.sel; return; }
+    if (gv && !gavetaAberta) {
+      app.querySelector(".gaveta")?.animate([{ transform: "translateX(32px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 240, easing: EASE_ENTRA });
+      app.querySelector(".gaveta-fundo")?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
+    }
+    gavetaAberta = !!gv;
+    if (fc && S.lg.sel && fichaAnimada !== S.lg.sel) { fichaAnimada = S.lg.sel; escalonar([...fc.children], 30, 220); }
+    // página: primeira vez do dia (o Início tem a entrada própria)
+    if (gv || !S.user || S.view === "inicio") return;
+    const hj = hojeISO(), chave = `mc-entrada-${S.view}`;
+    let vista; try { vista = localStorage.getItem(chave) === hj; } catch { vista = true; }
+    if (vista) return;
+    const raiz = app.querySelector('main [data-pedaco="tela"]'); if (!raiz) return;
+    let blocos = [];
+    for (const el of raiz.children) {
+      if (el.childElementCount >= 2 && el.childElementCount <= 8 && el.getBoundingClientRect().height > 420) blocos.push(...el.children);
+      else blocos.push(el);
+    }
+    blocos = blocos.filter((el) => el.getBoundingClientRect().height > 0);
+    if (blocos.length < 3) return; // ainda carregando: espera os dados para fazer a entrada
+    try { localStorage.setItem(chave, hj); } catch { /* sem armazenamento */ }
+    escalonar(blocos, 35, 260);
   }
   // clicou no menu com uma gaveta aberta: fecha todas antes de trocar de página (o menu fica clicável ao lado da gaveta)
   function fecharGavetas() {

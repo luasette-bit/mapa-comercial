@@ -287,6 +287,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Ficha → Dados: o campo "Responsável" e o "Donos e sócios" viraram um só, **Responsáveis e donos**: o responsável principal primeiro (★, destacado), depois todos com papel de dono, sócio, responsável, administrador, diretor ou presidente, com o nome completo (o da Receita costuma trazer o nome da administradora).
 
 
+## v109 (01/12/2026)
+- Entradas suaves (`animarEntrada` no fim do `render()`, Web Animations, sem mexer no HTML): a gaveta desliza ao abrir; a ficha monta as partes em sequência (~0,3 s) só quando abre uma administradora (cliques dentro dela e voltar do Registrar contato não repetem); cada página (menos o Início, que tem a sua) tem uma entrada leve na primeira vez do dia (`localStorage mc-entrada-<página>`). Tudo clicável desde o início; com "reduzir movimento" ligado no computador, não anima.
+
 ## v108 (01/12/2026)
 - Retornos vencidos há mais de 7 dias (`DIAS_ANTIGO`) viram "antigos": saem da contagem de atrasados (bolinha da Agenda, faixa amarela, Início, Agenda e resumo do dia) e ficam na seção **Antigos para revisar** do lado direito da Agenda, em cinza. Nada é apagado. No Início, link "+ N retornos antigos para revisar" abre a Agenda nessa seção.
 
