@@ -285,3 +285,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v100 — Responsáveis e donos num campo só
 - Ficha → Dados: o campo "Responsável" e o "Donos e sócios" viraram um só, **Responsáveis e donos**: o responsável principal primeiro (★, destacado), depois todos com papel de dono, sócio, responsável, administrador, diretor ou presidente, com o nome completo (o da Receita costuma trazer o nome da administradora).
+
+
+## v101 (01/12/2026)
+- Histórico da ficha: cada registro agora tem **Editar** ao lado de **Apagar**. Abre o próprio cartão em modo de edição para corrigir a anotação e a data (não aceita data futura). Salvar grava em `registros` (`texto`, `data`) e redesenha a ficha; Cancelar volta sem mudar nada. Quem só tem leitura não vê nenhum dos dois botões.

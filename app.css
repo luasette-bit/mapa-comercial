@@ -1405,9 +1405,20 @@ main.main-inicio { max-width: none; padding: 0 0 48px; gap: 0; }
 .ficha-clara .mc-chip { padding: 5px 10px; border-radius: 99px; background: var(--azul-claro); color: var(--azul); font: 600 11.5px/1 var(--f); letter-spacing: 0; text-transform: none; animation: none; }
 .ficha-clara .mc-meta { color: var(--fraco); font: 500 12.5px/1.3 var(--f); animation: none; }
 .ficha-clara .mc-texto { margin: 0; color: var(--tinta); font: 400 14.5px/1.6 var(--f); }
-.ficha-clara .mc-rodape { display: flex; justify-content: flex-end; margin: 0; padding-top: 8px; border-top: 1px solid var(--linha-clara); }
+.ficha-clara .mc-rodape { display: flex; justify-content: flex-end; gap: 4px; margin: 0; padding-top: 8px; border-top: 1px solid var(--linha-clara); }
 .fc-apagar { border: 0; background: none; color: var(--vermelho); font: 600 12px/1 var(--f); padding: 6px 8px; border-radius: 8px; cursor: pointer; }
 .fc-apagar:hover { background: var(--vermelho-fundo); }
+.fc-editar { border: 0; background: none; color: var(--link, #1D4ED8); font: 600 12px/1 var(--f); padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.fc-editar:hover { background: var(--azul-claro); }
+.fc-editar-form { display: grid; gap: 8px; }
+.fc-editar-linha { display: flex; align-items: center; gap: 10px; }
+.fc-editar-linha label, .fc-editar-rot { color: var(--fraco); font: 600 12.5px/1.3 var(--f); }
+.fc-editar-linha .input { width: auto; max-width: 180px; }
+.fc-editar-form textarea { width: 100%; resize: vertical; font: 400 14.5px/1.6 var(--f); }
+.fc-editar-acoes { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; border-top: 1px solid var(--linha-clara); }
+.fc-editar-cancelar { border: 1px solid var(--borda); background: var(--branco); color: var(--tinta); height: 34px; padding: 0 14px; border-radius: 10px; font: 600 13px/1 var(--f); cursor: pointer; }
+.fc-editar-salvar { border: 0; background: var(--azul); color: #fff; height: 34px; padding: 0 16px; border-radius: 10px; font: 600 13px/1 var(--f); cursor: pointer; }
+.fc-editar-salvar:disabled, .fc-editar-cancelar:disabled { opacity: .6; cursor: default; }
 .fc-mais { margin-top: 10px; border: 1px solid var(--borda); background: var(--branco); color: var(--link); height: 36px; padding: 0 14px; border-radius: 10px; font: 600 13px/1 var(--f); cursor: pointer; }
 .fc-vazio { margin: 0; color: var(--fraco); font-size: 14px; }
 .ficha-clara .mc-esqueleto span, .ficha-clara .mc-esq-tit { background: #1B23331a; }

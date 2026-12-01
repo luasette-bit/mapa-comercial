@@ -2248,6 +2248,28 @@
     const frase = t.split(/(?<=[.!?])\s/)[0];
     return frase.length > 78 ? frase.slice(0, 76).replace(/\s+\S*$/, "") + "…" : frase.replace(/[.]$/, "");
   }
+  // editar um registro do histórico direto na ficha: corrige a anotação e a data
+  const formEditarReg = (r) => `<form class="fc-editar-form" data-acao="lg-editar-salvar" data-id="${r.id}">
+      <div class="fc-editar-linha"><label for="fc-ed-data-${r.id}">Data</label><input id="fc-ed-data-${r.id}" name="data" type="date" class="input" value="${esc(r.data || "")}" max="${hojeISO()}" required></div>
+      <label class="fc-editar-rot" for="fc-ed-texto-${r.id}">Anotação</label>
+      <textarea id="fc-ed-texto-${r.id}" name="texto" class="input lg-texto" rows="5" maxlength="4000">${esc(r.texto || "")}</textarea>
+      <div class="fc-editar-acoes"><button type="button" class="fc-editar-cancelar" data-acao="lg-editar-cancelar">Cancelar</button><button type="submit" class="fc-editar-salvar">Salvar</button></div>
+    </form>`;
+  async function salvarEdicaoHist(form) {
+    const L = S.lg, r = L.regs.find((x) => x.id === form.dataset.id); if (!r) return;
+    const fd = new FormData(form), texto = String(fd.get("texto") || "").trim(), data = String(fd.get("data") || "");
+    if (!data) { toast("Escolha a data do registro."); return; }
+    if (data > hojeISO()) { toast("A data não pode ser no futuro."); return; }
+    const mud = {};
+    if (texto !== (r.texto || "")) mud.texto = texto || null;
+    if (data !== r.data) mud.data = data;
+    if (!Object.keys(mud).length) { L.editar = null; render(); return; }
+    form.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    const { data: novo, error } = await sb.from("registros").update(mud).eq("id", r.id).select().single();
+    if (error) { console.error(error); toast("Não foi possível salvar. Tente de novo."); form.querySelectorAll("button").forEach((b) => (b.disabled = false)); return; }
+    Object.assign(r, novo); L.editar = null; L.gvAberto = r.id;
+    derivar(); toast("Registro atualizado."); render();
+  }
   const diasEntre = (a, b) => Math.round((isoData(b) - isoData(a)) / 864e5);
   function fichaGaveta(f, ro) {
     const L = S.lg, hj = hojeISO(); garantirTextos(f.id);
@@ -2290,8 +2312,8 @@
         <summary><span class="fc-reg-quando">${esc(q)}</span><span class="fc-reg-tit">${r.texto === undefined ? `<span class="mc-esq-tit" data-texto="${r.id}"></span>` : esc(tituloReg(r))}</span><span class="fc-reg-selo">${esc(v.selo)}</span></summary>
         <div class="fc-reg-corpo"><div class="mc-chips">${chips.filter(Boolean).map((c) => `<span class="mc-chip">${esc(c)}</span>`).join("")}</div>
           <span class="mc-meta">${esc(meta)}</span>
-          ${r.texto === undefined ? TEXTO_CARREGANDO(r.id) : textoReg(r)}
-          ${ro ? "" : `<div class="mc-rodape"><button type="button" class="fc-apagar" data-acao="lg-apagar-reg" data-id="${r.id}">${L.apagar === r.id ? "Confirmar: apagar este registro" : "Apagar"}</button></div>`}</div>
+          ${!ro && L.editar === r.id && r.texto !== undefined ? formEditarReg(r) : r.texto === undefined ? TEXTO_CARREGANDO(r.id) : textoReg(r)}
+          ${ro || L.editar === r.id ? "" : `<div class="mc-rodape"><button type="button" class="fc-editar" data-acao="lg-editar-reg" data-id="${r.id}">Editar</button><button type="button" class="fc-apagar" data-acao="lg-apagar-reg" data-id="${r.id}">${L.apagar === r.id ? "Confirmar: apagar este registro" : "Apagar"}</button></div>`}</div>
       </details></li>`;
     }).join("");
     const filtros = [["todas", "Todos"], ["conversa", "Conversas"], ["sem", "Sem contato"], ["demo", "Demos"]].map(([k, l]) => `<button type="button" class="fc-filtro" data-acao="fc-filtro" data-v="${k}" data-ficha="${f.id}" aria-pressed="${k === filtro}">${l}</button>`).join("");
@@ -3554,6 +3576,14 @@
         else { d.value = diasUteis(n); if (h && !h.value) h.value = "09:00"; }
         break;
       }
+      case "lg-editar-reg": {
+        const r = L.regs.find((x) => x.id === b.dataset.id); if (!r) break;
+        if (r.texto === undefined) { const { data } = await sb.from("registros").select("texto").eq("id", r.id).single(); r.texto = data?.texto ?? null; }
+        L.editar = r.id; L.gvAberto = r.id; render();
+        const t = document.getElementById(`fc-ed-texto-${r.id}`); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+        break;
+      }
+      case "lg-editar-cancelar": L.editar = null; render(); break;
       case "lg-apagar-reg": case "lg-apagar-ficha": {
         if (L.apagar !== b.dataset.id) { L.apagar = b.dataset.id; b.textContent = a === "lg-apagar-reg" ? "Confirmar" : "Clique de novo para apagar"; break; }
         const t = a === "lg-apagar-reg" ? "registros" : "fichas";
@@ -3608,6 +3638,7 @@
     if (a === "vd-perda") { const m = new FormData(f).get("motivo"); if (!m) { toast("Escolha o motivo."); return; } const id = S.vd.perder; S.vd.perder = null; await perderNegocio(id, String(m)); }
     if (a === "rl-obs") { const fd = new FormData(f); const obs = [0, 1, 2].map((i) => ({ titulo: String(fd.get("t" + i) || "").trim(), texto: String(fd.get("x" + i) || "").trim() })).filter((o) => o.titulo || o.texto); if (await salvarRel({ observacoes: obs })) { S.rl.editObs = false; toast("Observações salvas."); render(); } }
     if (a === "rl-reg") salvarEdicaoReg(f);
+    if (a === "lg-editar-salvar") salvarEdicaoHist(f);
     if (a === "rl-aj") { const fd = new FormData(f), aj = {}; for (const [k, v] of fd) if (String(v).trim() !== "") aj[k] = Math.max(0, parseInt(v, 10) || 0); if (await salvarRel({ ajustes: aj })) { S.rl.editAj = false; toast(Object.keys(aj).length ? "Números corrigidos." : "Números voltaram a ser contados pelo sistema."); render(); } }
   });
   app.addEventListener("input", (ev) => {
