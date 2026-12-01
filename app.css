@@ -2710,3 +2710,13 @@ main.main-inicio { container-type: inline-size; }
   .rg-registro .rg-op span { white-space: nowrap; }
 }
 .lg-lig .rg-opcoes .rg-op input:checked + span { background: var(--tom-fundo); border-color: var(--tom); color: var(--tom); box-shadow: 0 0 0 1px var(--tom) inset; }
+
+/* v105: Registrar contato só com o contato (retorno e cadastro ficam nas abas deles) */
+.lg-lig[data-aba="contato"] .rg-lado, .lg-lig[data-aba="demo"] .rg-lado, .lg-lig[data-aba="envio"] .rg-lado { display: none; }
+.lg-lig[data-aba="contato"] .rg-grade, .lg-lig[data-aba="demo"] .rg-grade, .lg-lig[data-aba="envio"] .rg-grade { grid-template-columns: minmax(0, 1fr) !important; }
+.rg-registro .rg-salvar { flex-direction: row; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.rg-registro .rg-salvar .rg-conta { order: -1; margin-right: auto; }
+.rg-registro .rg-salvar .rg-salvar-ret { height: 46px; padding: 0 20px; border-radius: 12px; font-size: 14px; box-shadow: none; background: var(--branco); color: var(--azul); border: 1px solid var(--borda); }
+.rg-registro .rg-salvar .rg-salvar-ret:hover { border-color: var(--link); color: var(--link); background: var(--azul-claro); }
+@media (max-width: 640px) { .rg-registro .rg-salvar .rg-conta { flex-basis: 100%; } .rg-registro .rg-salvar .rg-salvar-ret { width: 100%; } }
+.rg-painel-lg:has(.lg-lig[data-aba]:not([data-aba="dados"])) > .acoes-painel { display: none; }

@@ -2203,7 +2203,7 @@
               <div class="linha-flex" style="gap:8px">${Object.entries(ENVIO).map(([k, l]) => `<label class="chip-radio chip-check"><input type="checkbox" name="envio" value="${k}"><span>${k === "email" ? "E-mail" : l}</span></label>`).join("")}
                 <span class="linha-flex" style="gap:6px;margin-left:auto"><button type="button" class="mini mini-ok" data-acao="lg-abrir-wpp">Abrir WhatsApp</button><button type="button" class="mini" data-acao="lg-abrir-email">Abrir e-mail</button></span></div></div>
               ${op.cnpj ? `<label class="lg-check"><input type="checkbox" name="proxima" ${L.proxima !== false ? "checked" : ""}> <span>Depois de salvar, abrir a próxima da lista</span></label>` : ""}
-              <div class="linha-flex rg-salvar"><button type="submit" name="modo" value="ligacao" class="btn btn-primario">${existe ? "Salvar contato" : op.cnpj ? "Salvar contato" : "Criar e salvar contato"}</button><span class="rg-conta t12" id="rg-conta" aria-live="polite">Escolha o que aconteceu.</span></div>
+              <div class="linha-flex rg-salvar">${abas ? `<button type="submit" name="modo" value="ligacao" data-depois="retorno" class="btn btn-sec rg-salvar-ret">Salvar e marcar retorno</button>` : ""}<button type="submit" name="modo" value="ligacao" class="btn btn-primario">${existe ? "Salvar contato" : op.cnpj ? "Salvar contato" : "Criar e salvar contato"}</button><span class="rg-conta t12" id="rg-conta" aria-live="polite">Escolha o que aconteceu.</span></div>
             </div>
           </div>
           <aside class="rg-lado">${blocoProximo(f)}<div class="rg-resumo" id="rg-resumo">${resumoCadastro(f || {})}</div>${ultimosContatos(f)}</aside>
@@ -2456,7 +2456,7 @@
     if (modo === "ligacao") {
       if (!res) { toast("Escolha o que aconteceu no contato."); form.querySelector('[name="res"]')?.focus(); return; }
       if (escolhidos.length === 1 && res[0] === "anotacao" && !texto) { toast("Escreva a anotação."); $("#rg-texto")?.focus(); return; }
-      if (marcados.includes("pediu_retorno") && !rd) { toast("Marque o dia de ligar de novo."); $("#rt-data")?.focus(); return; }
+      if (marcados.includes("pediu_retorno") && !rd) { toast("Marque o dia de ligar de novo."); if (form.hasAttribute("data-aba")) irPasso(form, "retorno", true); $("#rt-data")?.focus(); return; }
       // o contato de hoje cumpre o retorno que vencia hoje (ou antes), a não ser que ela tenha marcado outro
       const orig = String(fd.get("retorno_orig") || "");
       if (orig && rd && localSP(d.retorno_em) === orig && orig.slice(0, 10) <= hojeISO()) { d.retorno_em = null; d.retorno_nota = null; }
@@ -2528,6 +2528,8 @@
       }
       if (!mapa) { L.novo = false; L.sel = id; L.registrar = null; if (novo) L.gvAberto = novo.id; }
       L.passo = null;
+      // "Salvar e marcar retorno": salvou o contato, abre a aba Retorno da mesma administradora
+      if (!mapa && form.dataset.depois === "retorno" && form.hasAttribute("data-aba")) { L.registrar = id; L.passo = { k: id, v: "retorno" }; }
       derivar(); form.dataset.sujo = "";
       const salvo = novo && L.regs.find((x) => x.id === novo.id);
       toast(!salvo && modo === "retorno" ? `Ficha criada · retorno ${quandoTxt(nf?.retorno_em || d.retorno_em).toLowerCase()}.` : salvo ? (contaComoContato(salvo) ? `Salvo como ${salvo.nova ? "contato novo" : "follow-up"}${nf?.retorno_em ? ` · ligar de novo ${quandoTxt(nf.retorno_em).toLowerCase()}` : ""}.` : salvo.tipo === "sem_contato" ? "Salvo como sem contato." : "Registro salvo.") : f ? "Dados salvos." : "Ficha criada.");
@@ -3682,6 +3684,7 @@
     const f = ev.target, a = f.dataset.acao;
     if (!a || !(a.startsWith("lg-") || a.startsWith("rl-") || a.startsWith("vd-"))) return;
     ev.preventDefault();
+    if (a === "lg-salvar") f.dataset.depois = ev.submitter?.dataset.depois || "";
     if (a === "lg-salvar") salvarTudo(f, ["dados", "retorno", "tirar"].includes(ev.submitter?.value) ? ev.submitter.value : "ligacao");
     if (a === "vd-perda") { const m = new FormData(f).get("motivo"); if (!m) { toast("Escolha o motivo."); return; } const id = S.vd.perder; S.vd.perder = null; await perderNegocio(id, String(m)); }
     if (a === "rl-obs") { const fd = new FormData(f); const obs = [0, 1, 2].map((i) => ({ titulo: String(fd.get("t" + i) || "").trim(), texto: String(fd.get("x" + i) || "").trim() })).filter((o) => o.titulo || o.texto); if (await salvarRel({ observacoes: obs })) { S.rl.editObs = false; toast("Observações salvas."); render(); } }

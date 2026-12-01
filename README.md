@@ -287,6 +287,11 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Ficha → Dados: o campo "Responsável" e o "Donos e sócios" viraram um só, **Responsáveis e donos**: o responsável principal primeiro (★, destacado), depois todos com papel de dono, sócio, responsável, administrador, diretor ou presidente, com o nome completo (o da Receita costuma trazer o nome da administradora).
 
 
+## v105 (01/12/2026)
+- Registrar contato (e Agendar demo / Enviar apresentação) mostra só o contato: o Próximo contato, o resumo do Cadastro e os Últimos contatos saem dessa aba (ficam em Retorno e Cadastro).
+- Novo botão **Salvar e marcar retorno**: salva o contato e abre direto a aba Retorno da mesma administradora.
+- "Apagar ficha" aparece só na aba Cadastro.
+
 ## v104 (01/12/2026)
 - Registrar contato com visual novo (sem mudar o funcionamento): resultados com a cor de cada um (Sem contato cinza, Contato realizado verde, Demo agendada azul, Demo realizada roxo, Negativa vermelho), canal em botões juntos, anotação maior, envio da apresentação numa faixa embaixo da anotação e botão Salvar maior.
 - Topo da tela de registro: "Ficha da administradora" e "Fechar" na mesma linha, simétricos (o Fechar não fica mais por cima da etapa).
