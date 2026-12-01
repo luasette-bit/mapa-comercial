@@ -1930,7 +1930,8 @@
     if (!L.carregado && !L.carregando) carregarLig();
     const m = pronto ? metricas(hj, hj) : null;
     const its = A.carregado ? itensAgenda() : [];
-    const atr = its.filter((i) => i.tipo === "retorno" && i.dia < hj), hojeRet = its.filter((i) => i.tipo === "retorno" && i.dia === hj), hojeDemo = its.filter((i) => i.tipo === "demo" && i.dia === hj);
+    const atr = its.filter((i) => i.tipo === "retorno" && i.dia < hj && !ehAntigo(i)), hojeRet = its.filter((i) => i.tipo === "retorno" && i.dia === hj), hojeDemo = its.filter((i) => i.tipo === "demo" && i.dia === hj);
+    const nAntigos = its.filter(ehAntigo).length;
     const frase = fraseDoDia(periodo, { cidade: S.cidade || "", retornos: hojeRet.length, contatos: m?.ligacoes || 0 });
     const dataTxt = `${DIAS[isoData(hj).getUTCDay()]}, ${+hj.slice(8)} de ${MESES[+hj.slice(5, 7) - 1]}`;
     const aLigar = S.cidade && S.rows.length && pronto ? filtrados(S.rows).filter((r) => !fichaDoCnpj(r.cnpj)).length : null;
@@ -1964,6 +1965,7 @@
       <section class="in-cartao" data-pedaco="agenda"><div class="in-cab"><h2>Sua agenda de hoje</h2><button type="button" class="in-link" data-acao="ir" data-view="agenda">Ver agenda →</button></div>
         <div class="in-nums">${ind(hojeRet.length, hojeRet.length === 1 ? "retorno" : "retornos", "in-azul")}${ind(atr.length, atr.length === 1 ? "atrasado" : "atrasados", "in-verm")}${ind(hojeDemo.length, hojeDemo.length === 1 ? "demo" : "demos", "in-roxo")}</div>
         ${proximos.length ? `${lista.length ? "" : '<span class="t12 fraco">Nada para hoje. Os próximos:</span>'}<div class="pilha" style="gap:8px">${proximos.map(itemAg).join("")}</div>` : '<span class="t13 fraco">Nenhum retorno marcado. Quando marcar "Ligar de novo" numa ficha, ele aparece aqui.</span>'}
+        ${nAntigos ? `<button type="button" class="in-antigos" data-acao="agn-antigos">+ ${fmtN(nAntigos)} ${nAntigos === 1 ? "retorno antigo" : "retornos antigos"} para revisar</button>` : ""}
       </section>
       <section class="in-cartao" data-pedaco="dia"><div class="in-cab"><h2>Seu dia até agora</h2><button type="button" class="in-link" data-acao="lg-rel-dia">Relatório do dia →</button></div>
         ${m ? `<div class="in-grande"><b class="num">${fmtN(m.ligacoes)}</b><span>${m.ligacoes === 1 ? "contato" : "contatos"}${m.pessoas ? ` com ${fmtN(m.pessoas)} ${m.pessoas === 1 ? "administradora" : "administradoras"}` : " hoje"}</span></div>
@@ -2956,7 +2958,10 @@
     if (S.pv?.clientes) for (const v of S.pv.visitas) if (v.usuario_id === S.user?.id && v.status === "agendada") { const c = pvCliente(v.ficha_id); out.push({ tipo: "visita", vid: v.id, f: { id: v.ficha_id, nome: c?.nome || "Cliente", cidade: c?.cidade, retorno_nota: v.objetivo || (v.tipo === "visita" ? "Visita" : "Ligação de acompanhamento") }, ts: v.quando, dia: v.dia, hora: v.hora }); }
     return out.sort((a, b) => (a.dia + a.hora < b.dia + b.hora ? -1 : 1));
   }
-  const pendentesAgenda = () => itensAgenda().filter((i) => i.tipo === "retorno" && i.dia <= hojeISO()).length;
+  // retorno vencido há mais de 7 dias = antigo (quase todos vieram do Agendor): fica fora das contagens e vai para "Antigos para revisar" na Agenda
+  const DIAS_ANTIGO = 7;
+  const ehAntigo = (i) => i.tipo === "retorno" && i.dia < somaDias(hojeISO(), -DIAS_ANTIGO);
+  const pendentesAgenda = () => itensAgenda().filter((i) => i.tipo === "retorno" && i.dia <= hojeISO() && !ehAntigo(i)).length;
   function atualizarContador() {
     const el = $("#nav-agenda"); if (!el) return;
     const n = pendentesAgenda(), l = ehGestor() ? "Agenda do time" : "Agenda";
@@ -2983,7 +2988,8 @@
     if (ehPos() && !S.pv.clientes && !S.pv.carregando && !S.pv.erro) carregarPos(true);
     const itens = itensAgenda(), porDia = new Map();
     for (const i of itens) { if (!porDia.has(i.dia)) porDia.set(i.dia, []); porDia.get(i.dia).push(i); }
-    const atrasados = itens.filter((i) => i.tipo === "retorno" && i.dia < hj);
+    const atrasados = itens.filter((i) => i.tipo === "retorno" && i.dia < hj && !ehAntigo(i));
+    const antigos = itens.filter(ehAntigo).reverse(); // os mais recentes primeiro
     const deHoje = porDia.get(hj) || [];
     const pendentes = itens.filter((i) => i.tipo === "retorno" && i.dia >= hj);
     // foco do dia: ligar para quem tem retorno hoje ou atrasado; concluídas = administradoras com contato registrado hoje
@@ -3031,7 +3037,9 @@
         <div class="agn-bloco"><span class="agn-bloco-t">${ehPos() ? "Visitas e ligações" : "Retornos"}${retL.length ? ` · ${retL.length}` : ""}</span>${retL.length ? retL.map(chip).join("") : `<p class="agn-vazio">Nenhum retorno ${A.dia === hj ? "para hoje" : "neste dia"}.</p>`}</div>
         ${!doDiaL.length && A.dia !== hj ? "" : ""}</section>
       ${atrasados.length ? `<section id="agn-prioritarios"><button type="button" class="agn-atr-cab" data-acao="agn-veratr" aria-expanded="${!!verAtr}"><span><b>Atrasados</b> · ${fmtN(atrasados.length)}</span><span class="agn-link">${verAtr ? "Esconder" : "Ver"}</span></button>
-        ${verAtr ? `<div class="agn-bloco agn-atr-lista">${atrasados.slice(0, A.todosAtr ? atrasados.length : 30).map((i) => chip(i).replace('<b class="num">' + i.hora + "</b>", `<b class="num">${ddmm(i.dia)}</b>`)).join("")}${atrasados.length > 30 && !A.todosAtr ? `<button type="button" class="agn-mais" data-acao="agn-todos">Ver todos os ${fmtN(atrasados.length)}</button>` : ""}</div>` : ""}</section>` : ""}</aside>`;
+        ${verAtr ? `<div class="agn-bloco agn-atr-lista">${atrasados.slice(0, A.todosAtr ? atrasados.length : 30).map((i) => chip(i).replace('<b class="num">' + i.hora + "</b>", `<b class="num">${ddmm(i.dia)}</b>`)).join("")}${atrasados.length > 30 && !A.todosAtr ? `<button type="button" class="agn-mais" data-acao="agn-todos">Ver todos os ${fmtN(atrasados.length)}</button>` : ""}</div>` : ""}</section>` : ""}
+      ${antigos.length ? `<section id="agn-antigos" class="agn-antigos"><button type="button" class="agn-atr-cab" data-acao="agn-verant" aria-expanded="${!!A.verAnt}"><span><b>Antigos para revisar</b> · ${fmtN(antigos.length)}</span><span class="agn-link">${A.verAnt ? "Esconder" : "Ver"}</span></button>
+        ${A.verAnt ? `<p class="agn-ant-txt">Retornos vencidos há mais de ${DIAS_ANTIGO} dias, a maioria vindos do Agendor. Eles não entram mais na contagem de atrasados. Abra a ficha para remarcar ou tirar o retorno.</p><div class="agn-bloco agn-atr-lista">${antigos.slice(0, A.todosAnt ? antigos.length : 30).map((i) => chip(i).replace("agn-ev-atr", "agn-ev-ant").replace('<b class="num">' + i.hora + "</b>", `<b class="num">${ddmm(i.dia)}</b>`)).join("")}${antigos.length > 30 && !A.todosAnt ? `<button type="button" class="agn-mais" data-acao="agn-todosant">Ver todos os ${fmtN(antigos.length)}</button>` : ""}</div>` : ""}</section>` : ""}</aside>`;
     return cab + `<div class="agn-duas"><div class="agn-esq">${hero}${nums}${cal}</div>${lado}</div>` + (A.novo ? gaveta(painelNovoCompromisso(), "agn-fechar") : S.pv.vis || S.pv.sel ? pvGavetas() : "");
   }
   const ICONE_SOL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
@@ -3065,6 +3073,9 @@
       case "agn-fechar-pop": A.aberto = null; render(); break;
       case "agn-veratr": A.verAtr = !A.verAtr; render(); break;
       case "agn-lista": A.verAtr = true; render(); setTimeout(() => $("#agn-prioritarios")?.scrollIntoView({ behavior: "smooth", block: "start" }), 30); break;
+      case "agn-verant": A.verAnt = !A.verAnt; render(); break;
+      case "agn-todosant": A.todosAnt = !A.todosAnt; render(); break;
+      case "agn-antigos": A.verAnt = true; irPara("agenda"); setTimeout(() => $("#agn-antigos")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); break;
     }
   });
   document.addEventListener("click", (ev) => { if (!S.ag.aberto || S.view !== "agenda") return; if (ev.target.closest?.(".agn-pop, .agn-mais")) return; S.ag.aberto = null; render(); }, true);
@@ -3099,7 +3110,7 @@
     if (!its.length) return "";
     let fechada; try { fechada = localStorage.getItem("mapa-faixa-agenda") === hj; } catch { fechada = false; }
     if (fechada) return "";
-    const ret = its.filter((i) => i.tipo === "retorno"), atr = ret.filter((i) => i.dia < hj).length, demos = its.filter((i) => i.tipo === "demo" && i.dia === hj).length;
+    const ret = its.filter((i) => i.tipo === "retorno" && !ehAntigo(i)), atr = ret.filter((i) => i.dia < hj).length, demos = its.filter((i) => i.tipo === "demo" && i.dia === hj).length;
     const partes = [];
     if (ret.length - atr) partes.push(`${ret.length - atr} ${ret.length - atr === 1 ? "retorno" : "retornos"} para hoje`);
     if (atr) partes.push(`${atr} ${atr === 1 ? "atrasado" : "atrasados"}`);
@@ -3143,7 +3154,7 @@
     const hj = hojeISO(), chave = `mapa-resumo-${S.user.id}`;
     try { if (localStorage.getItem(chave) === hj) return; } catch { /* sem armazenamento */ }
     const its = itensAgenda();
-    const atr = its.filter((i) => i.tipo === "retorno" && i.dia < hj), ret = its.filter((i) => i.tipo === "retorno" && i.dia === hj), demos = its.filter((i) => i.tipo === "demo" && i.dia === hj), vis = its.filter((i) => i.tipo === "visita" && i.dia === hj);
+    const atr = its.filter((i) => i.tipo === "retorno" && i.dia < hj && !ehAntigo(i)), ret = its.filter((i) => i.tipo === "retorno" && i.dia === hj), demos = its.filter((i) => i.tipo === "demo" && i.dia === hj), vis = its.filter((i) => i.tipo === "visita" && i.dia === hj);
     try { localStorage.setItem(chave, hj); } catch { /* */ }
     if (!atr.length && !ret.length && !demos.length && !vis.length) return; // dia vazio: não incomoda
     const partes = [ret.length ? plural(ret.length, "retorno", "retornos") : "", demos.length ? plural(demos.length, "demo", "demos") : "", vis.length ? plural(vis.length, "visita", "visitas") : ""].filter(Boolean);

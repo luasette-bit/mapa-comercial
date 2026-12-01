@@ -2731,3 +2731,11 @@ main.main-inicio { container-type: inline-size; }
 /* Fechar rola junto com a ficha (não fica flutuando por cima do Histórico) */
 .gaveta .painel.ficha-clara { position: relative; }
 .fc-grade-topo > .ct { grid-column: auto; }
+
+/* v108: retornos antigos (vencidos há mais de 7 dias) separados para revisar */
+.agn-antigos .agn-atr-cab { color: var(--fraco); }
+.agn-ant-txt { margin: 10px 0 8px; font-size: 12.5px; line-height: 1.5; color: var(--fraco); }
+.agn-ev-ant { background: #F1F3F7; }
+.agn-ev-ant .agn-ev-l1 b { color: #5B6475; }
+.in-antigos { align-self: flex-start; margin-top: 10px; border: 0; background: none; padding: 0; color: var(--fraco); font-size: 12.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #C9D4EA; cursor: pointer; }
+.in-antigos:hover { color: var(--link); text-decoration-color: currentColor; }

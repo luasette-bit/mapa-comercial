@@ -287,6 +287,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Ficha → Dados: o campo "Responsável" e o "Donos e sócios" viraram um só, **Responsáveis e donos**: o responsável principal primeiro (★, destacado), depois todos com papel de dono, sócio, responsável, administrador, diretor ou presidente, com o nome completo (o da Receita costuma trazer o nome da administradora).
 
 
+## v108 (01/12/2026)
+- Retornos vencidos há mais de 7 dias (`DIAS_ANTIGO`) viram "antigos": saem da contagem de atrasados (bolinha da Agenda, faixa amarela, Início, Agenda e resumo do dia) e ficam na seção **Antigos para revisar** do lado direito da Agenda, em cinza. Nada é apagado. No Início, link "+ N retornos antigos para revisar" abre a Agenda nessa seção.
+
 ## v107 (01/12/2026)
 - Ficha da administradora em duas linhas: **Como falar | Dados** lado a lado em cima; **Histórico | Tarefas, Negócios e Contatos** embaixo. Acaba a pilha de três quadros na esquerda com a direita vazia. No celular continua uma coluna só.
 - O Fechar da ficha rola junto com a página (não fica mais flutuando por cima do Histórico).
