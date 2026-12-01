@@ -2370,12 +2370,12 @@
         </div>
         ${ro || !S.vd.carregado ? "" : `<label class="fc-etapa">Etapa no funil SCC ${seletorEtapa(f, "")}</label>`}
       </div>
-      <div class="fc-grade">
-        <div class="fc-col">
+      <div class="fc-grade fc-grade-topo">
           ${(() => { const reg = garantirFx(f.id); return blocoCanais(f, reg.emp, reg.contatos, reg.estado === "carregando"); })()}
-          <div class="fc-cartao"><h3 class="fc-tit">Dados</h3><div class="mc-dados">${dados}${donosBloco}</div></div>
-          ${painelFx(f, ro)}
-        </div>
+          <div class="fc-cartao fc-dados-cartao"><h3 class="fc-tit">Dados</h3><div class="mc-dados">${dados}${donosBloco}</div></div>
+      </div>
+      <div class="fc-grade fc-grade-baixo">
+        <div class="fc-col fc-col-fx">${painelFx(f, ro)}</div>
         <section class="fc-cartao fc-hist" aria-label="Histórico de contatos">
           <div class="fc-hist-cab"><h3 class="fc-tit">Histórico</h3>${regs.length ? `<div class="fc-filtros" role="group" aria-label="Filtrar contatos">${filtros}</div>` : ""}</div>
           ${regs.length ? `<ol class="fc-lista">${itens}</ol>${regs.length > visiveis.length ? `<button type="button" class="fc-mais" data-acao="lg-gv-todos" data-id="${f.id}">Ver mais ${fmtN(Math.min(20, regs.length - visiveis.length))} contatos antigos (faltam ${fmtN(regs.length - visiveis.length)})</button>` : ""}`

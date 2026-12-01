@@ -2720,3 +2720,14 @@ main.main-inicio { container-type: inline-size; }
 .rg-registro .rg-salvar .rg-salvar-ret:hover { border-color: var(--link); color: var(--link); background: var(--azul-claro); }
 @media (max-width: 640px) { .rg-registro .rg-salvar .rg-conta { flex-basis: 100%; } .rg-registro .rg-salvar .rg-salvar-ret { width: 100%; } }
 .rg-painel-lg:has(.lg-lig[data-aba]:not([data-aba="dados"])) > .acoes-painel { display: none; }
+
+/* v107: ficha em duas linhas: Como falar | Dados em cima; Histórico | Tarefas, Negócios e Contatos embaixo */
+.fc-grade-topo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+.fc-grade-topo > * { min-width: 0; }
+.fc-grade-baixo { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.fc-grade-baixo .fc-hist { grid-column: 1; grid-row: 1; }
+.fc-grade-baixo .fc-col-fx { grid-column: 2; grid-row: 1; }
+@media (max-width: 980px) { .fc-grade-topo, .fc-grade-baixo { grid-template-columns: 1fr; } .fc-grade-baixo .fc-hist, .fc-grade-baixo .fc-col-fx { grid-column: 1; grid-row: auto; } }
+/* Fechar rola junto com a ficha (não fica flutuando por cima do Histórico) */
+.gaveta .painel.ficha-clara { position: relative; }
+.fc-grade-topo > .ct { grid-column: auto; }

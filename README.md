@@ -287,6 +287,10 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Ficha → Dados: o campo "Responsável" e o "Donos e sócios" viraram um só, **Responsáveis e donos**: o responsável principal primeiro (★, destacado), depois todos com papel de dono, sócio, responsável, administrador, diretor ou presidente, com o nome completo (o da Receita costuma trazer o nome da administradora).
 
 
+## v107 (01/12/2026)
+- Ficha da administradora em duas linhas: **Como falar | Dados** lado a lado em cima; **Histórico | Tarefas, Negócios e Contatos** embaixo. Acaba a pilha de três quadros na esquerda com a direita vazia. No celular continua uma coluna só.
+- O Fechar da ficha rola junto com a página (não fica mais flutuando por cima do Histórico).
+
 ## v106 (01/12/2026)
 - Ficha, quadro Dados: mostra também o número de **Condomínios** (antes de Unidades). Os dois só aparecem se tiverem sido preenchidos.
 
