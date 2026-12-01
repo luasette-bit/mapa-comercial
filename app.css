@@ -2626,3 +2626,7 @@ main.main-inicio { container-type: inline-size; }
 .fc-dono { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; border-radius: 99px; background: var(--azul-claro); color: var(--azul-escuro); font-size: 13.5px; font-weight: 600; }
 .fc-dono i { font-style: normal; font-weight: 500; font-size: 11.5px; color: var(--fraco); }
 .fc-dono-prin { background: #FFF6DB; color: #5C4300; } .fc-estrela { color: #E0A800; margin-right: -2px; }
+
+/* v102: Fechar da ficha simétrico ao Voltar (mesma altura, mesma distância da borda, mesmo formato) */
+.painel.ficha-clara > .fechar-painel { top: 18px; right: clamp(16px, 2.6vw, 32px); height: 36px; min-height: 36px; padding: 0 14px; border-radius: 10px; font: 600 13.5px/1 var(--f); }
+.painel.ficha-clara > .fechar-painel:hover { border-color: var(--link); color: var(--link); }
