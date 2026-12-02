@@ -3129,3 +3129,16 @@ main.main-inicio { container-type: inline-size; }
 .fc-demo-prox { background: #F4EEFB; border: 1px solid #DCC8F2; }
 .fc-demo-prox .fc-prox-k { color: #5B2A86; }
 .fc .fc-demo-prox p { margin: 0; color: var(--tinta); font: 600 15px/1.4 var(--f); }
+
+/* v120: retorno com ícones pequenos (editar e tirar) no canto */
+.fc-ret-card { position: relative; }
+.fc-ret-k { padding-right: 76px; }
+.fc-ret-icones { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
+.fc-ret-ic { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 30px; min-width: 30px; padding: 0 7px; border-radius: 9px; border: 1px solid #C9D6F2; background: #fff; color: var(--azul); cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.fc-ret-ic svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fc-ret-ic:hover { border-color: var(--link); background: var(--azul-claro); }
+.fc-ret-ic-tirar { color: var(--vermelho); }
+.fc-ret-ic-tirar:hover { border-color: var(--vermelho); background: var(--vermelho-fundo); }
+.fc-ret-ic-conf { background: var(--vermelho); border-color: var(--vermelho); color: #fff; font: 600 12px/1 var(--f); }
+.fc-ret-ic-conf:hover { background: var(--vermelho); color: #fff; }
+.fc-ret-ic:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }

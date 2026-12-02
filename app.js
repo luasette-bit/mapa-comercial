@@ -3871,7 +3871,7 @@
       case "vd-reabrir": await reabrirNegocio(b.dataset.id); break;
       case "lg-ret-tirar": {
         const id = b.dataset.id;
-        if (L.retTirar !== id) { L.retTirar = id; b.textContent = "Confirmar: tirar retorno"; setTimeout(() => { if (L.retTirar === id) { L.retTirar = null; atualizarCabecaFicha(id); } }, 5000); break; }
+        if (L.retTirar !== id) { L.retTirar = id; atualizarCabecaFicha(id); setTimeout(() => { if (L.retTirar === id) { L.retTirar = null; atualizarCabecaFicha(id); } }, 5000); break; }
         L.retTirar = null; await ajustarRetorno(id, { retorno_em: null, retorno_nota: null }); toast("Retorno tirado."); break;
       }
       case "lg-registrar": {
@@ -4208,10 +4208,10 @@
     const hj = hojeISO(), L = S.lg;
     if (!f.retorno_em) return `<span class="fc-prox-k">Retorno</span><p class="fc-ret-t fc-ret-vazio">Nenhum retorno marcado.</p>${ro ? "" : `<div class="fc-ret-bts"><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="retorno">Marcar retorno</button></div>`}`;
     const d = diaDe(f.retorno_em), atr = d < hj;
-    return `<span class="fc-prox-k">${atr ? "Retorno atrasado" : d === hj ? "Retorno de hoje" : "Retorno marcado"}</span>
+    return `<span class="fc-prox-k fc-ret-k">${atr ? "Retorno atrasado" : d === hj ? "Retorno de hoje" : "Retorno marcado"}</span>
       <p class="fc-ret-t">${esc(quandoTxt(f.retorno_em).replace(" · ", " às "))}</p>
       ${f.retorno_nota ? `<p class="fc-ret-nota">${esc(f.retorno_nota)}</p>` : ""}
-      ${ro ? "" : `<div class="fc-ret-bts"><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="retorno">Editar retorno</button><button type="button" class="btn btn-sec fc-ret-tirar" data-acao="lg-ret-tirar" data-id="${f.id}">${L.retTirar === f.id ? "Confirmar: tirar retorno" : "Tirar retorno"}</button></div>`}`;
+      ${ro ? "" : `<div class="fc-ret-icones"><button type="button" class="fc-ret-ic" data-acao="lg-registrar" data-v="retorno" title="Editar retorno" aria-label="Editar retorno"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg></button><button type="button" class="fc-ret-ic fc-ret-ic-tirar ${L.retTirar === f.id ? "fc-ret-ic-conf" : ""}" data-acao="lg-ret-tirar" data-id="${f.id}" title="${L.retTirar === f.id ? "Clique de novo para tirar o retorno" : "Tirar retorno"}" aria-label="${L.retTirar === f.id ? "Confirmar: tirar retorno" : "Tirar retorno"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>${L.retTirar === f.id ? "<span>Tirar?</span>" : ""}</button></div>`}`;
   }
   function atualizarCabecaFicha(fichaId) {
     const f = fichaLocal(fichaId), el = document.getElementById(`fc-ret-${fichaId}`);

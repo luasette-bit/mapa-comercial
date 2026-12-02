@@ -365,3 +365,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## Marcar retorno de volta nos botões (v119)
 - O cartão "Registrar ou fazer" voltou a ter Marcar retorno (junto de Registrar contato, Agendar demo, Enviar apresentação e Editar cadastro). O cartão do retorno continua com Editar retorno e Tirar retorno.
+
+## Retorno com ícones (v120)
+- No cartão do retorno, os botões Editar e Tirar viraram dois ícones pequenos no canto (lápis e lixeira, com o nome ao passar o mouse). A lixeira pede confirmação: no primeiro clique fica vermelha com "Tirar?", no segundo tira o retorno.
