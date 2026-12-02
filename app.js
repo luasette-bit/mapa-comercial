@@ -1835,8 +1835,8 @@
     const tels = String(f.telefones || "").split(/[|,/]| e /).map((x) => x.trim()).filter((x) => x.replace(/\D/g, "").length >= 10);
     const wpp = String(f.whatsapp || "").replace(/\D/g, "");
     const dl = (pares) => pares.filter((p) => p[1]).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
-    const contato = dl([["Responsável", esc(f.responsavel || "")], ["Atendente", esc(f.atendente || "")], ["WhatsApp", wpp.length >= 10 ? `<a target="_blank" rel="noopener" href="https://wa.me/55${wpp.slice(-11)}">${esc(f.whatsapp)}</a>` : ""], ["Telefone", tels.slice(0, 3).map((x) => `<a href="tel:+55${x.replace(/\D/g, "")}">${esc(x)}</a>`).join("<br>")], ["E-mail", f.email ? `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>` : ""], ["Melhor horário", esc(f.melhor_horario || "")]]);
-    const empresa = dl([["CNPJ", esc(f.cnpj || "")], ["Sistema", esc(f.sistema || "")], ["Condomínios", f.qtd_condominios ? fmtN(f.qtd_condominios) : ""], ["Unidades", f.qtd_unidades ? fmtN(f.qtd_unidades) : ""], ["Funcionamento", esc(f.horario_funcionamento || "")]]);
+    const contato = dl([["Responsável", esc(f.responsavel || "")], ["Nº do responsável", esc(f.numero_responsavel || "")], ["Atendente", esc(f.atendente || "")], ["WhatsApp", wpp.length >= 10 ? `<a target="_blank" rel="noopener" href="https://wa.me/55${wpp.slice(-11)}">${esc(f.whatsapp)}</a>` : ""], ["Telefone", tels.slice(0, 3).map((x) => `<a href="tel:+55${x.replace(/\D/g, "")}">${esc(x)}</a>`).join("<br>")], ["E-mail", f.email ? `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>` : ""], ["Melhor horário", esc(f.melhor_horario || "")]]);
+    const empresa = dl([["CNPJ", esc(f.cnpj || "")], ["Sistema", esc(f.sistema || "")], ["Condomínios", f.qtd_condominios ? fmtN(f.qtd_condominios) : ""], ["Unidades", f.qtd_unidades ? fmtN(f.qtd_unidades) : ""], ["Funcionamento", esc(f.horario_funcionamento || "")], ["Informações", esc(f.observacoes || "")]]);
     return `<div class="ax-p" style="${axVars(g)}">
       <div class="ax-p-cab">
         <div class="ax-p-l1"><span class="ax-av ax-av-g">${esc(axIni(f.nome))}<i class="ax-dt ax-dt-${t.nota == null ? "x" : t.tipo}"></i></span><div style="min-width:0"><h2 class="ax-p-nome">${esc(f.nome)}</h2><div class="ax-p-sub">${esc([f.cidade, f.uf].filter(Boolean).join(" - ") || "Cidade não informada")}${f.responsavel ? ` · ${esc(f.responsavel)}` : ""}${ro ? ` · de ${esc(nomePessoa(f.usuario_id))}` : ""}</div>
@@ -2577,11 +2577,21 @@
     const I = { cidade: ic('<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'), pessoa: ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'), tel: ic('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>'), email: ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'), fone: ic('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>'), relogio: ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), wpp: ic('<path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.3-4.4A9 9 0 1 1 21 12z"/>'), nota: ic('<path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/>'), predio: ic('<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>') };
     const dados = [
       ["cidade", "Cidade", [f.cidade, f.uf].filter(Boolean).join(" - ")],
-      ["fone", "Atendente", f.atendente],
-      ["relogio", "Melhor horário", f.melhor_horario],
-      ["relogio", "Funcionamento", f.horario_funcionamento],
+      ["predio", "Sistema usado", f.sistema],
+      ["nota", "CNPJ", fmtCnpj(String(f.cnpj || "").replace(/\D/g, "")) || f.cnpj],
       ["predio", "Condomínios", f.qtd_condominios ? fmtN(f.qtd_condominios) : ""],
       ["predio", "Unidades", f.qtd_unidades ? fmtN(f.qtd_unidades) : ""],
+      ["pessoa", "Responsável", f.responsavel],
+      ["tel", "Número do responsável", f.numero_responsavel],
+      ["relogio", "Melhor horário", f.melhor_horario],
+      ["fone", "Atendente", f.atendente],
+      ["tel", "Telefones", f.telefones],
+      ["wpp", "WhatsApp", f.whatsapp],
+      ["email", "E-mail", f.email],
+      ["relogio", "Funcionamento", f.horario_funcionamento],
+      ["relogio", "Demonstração", f.demo_em ? `${dataHoraBR(f.demo_em)} · ${f.demo_formato === "presencial" ? "presencial" : "virtual"}` : ""],
+      ["nota", "Contrato fechado em", f.contrato_em ? ddmmaaaa(String(f.contrato_em).slice(0, 10)) : ""],
+      ["nota", "Na carteira desde", f.criado_em ? ddmmaaaa(localSP(f.criado_em).slice(0, 10)) : ""],
       ["nota", "Informações adicionais", f.observacoes, false, true],
     ].filter((d) => d[2]).map(([i, l, v, html, largo]) => `<div class="mc-dado ${largo ? "mc-largo-sempre" : ""}"><span>${I[i]}${l}</span><b>${html ? v : esc(v)}</b></div>`).join("");
     const donosBloco = `<div class="mc-dado mc-largo-sempre fc-donos" id="fc-donos-${f.id}" ${donosHtml(f.id) ? "" : "hidden"}><span>${I.pessoa}Responsáveis e donos</span><b>${donosHtml(f.id)}</b></div>`;

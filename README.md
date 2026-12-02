@@ -353,3 +353,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Termômetro (quente 65+, morno 40 a 64, frio abaixo de 40): começa em 40 e soma/tira pontos por palavras-chave nas anotações (registros, observações e nota do retorno), resultados (demo agendada/realizada, negativa, pediu retorno, sem abertura), tentativas seguidas sem contato, etapa do funil e tempo sem contato. "Ver por quê" mostra cada motivo com o trecho da anotação. "Discorda?" grava `fichas.temperatura` (quente, morno, frio; vazio = automático). Regras em `AX_REGRAS` no app.js.
 - Apresentação recebida = algum registro com `envio` (Apresentação enviada por WhatsApp/e-mail). "Pediu e não recebeu" = anotação com pedido de apresentação/material e nenhum envio.
 - Banco: coluna nova `fichas.temperatura` (migração `fichas_temperatura_manual`).
+
+## Ficha com todos os dados (v117)
+- Quadro Dados da ficha mostra tudo o que o cadastro tem: cidade, sistema usado, CNPJ, condomínios, unidades, responsável, número do responsável, melhor horário, atendente, telefones, WhatsApp, e-mail, funcionamento, demonstração (data e formato), contrato fechado em, na carteira desde e informações adicionais (cada item só aparece quando está preenchido).
+- Resumo ao lado da lista (Contato e empresa) ganhou número do responsável e informações adicionais.
