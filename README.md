@@ -362,3 +362,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - No topo da ficha, o retorno fica num cartão só dele (dia, hora e lembrete), com **Editar retorno** (abre o Retorno já preenchido) e **Tirar retorno** (pede confirmação no segundo clique). Sem retorno: "Nenhum retorno marcado" + Marcar retorno. Fica vermelho quando está atrasado.
 - Os botões de ação ficam no cartão "Registrar ou fazer": Registrar contato, Agendar demo, Enviar apresentação e Editar cadastro.
 - Demo futura aparece num cartão roxo próprio acima do retorno.
+
+## Marcar retorno de volta nos botões (v119)
+- O cartão "Registrar ou fazer" voltou a ter Marcar retorno (junto de Registrar contato, Agendar demo, Enviar apresentação e Editar cadastro). O cartão do retorno continua com Editar retorno e Tirar retorno.

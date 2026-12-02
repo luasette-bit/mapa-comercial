@@ -2626,7 +2626,7 @@
         <div class="fc-lado">
           ${demoFut ? `<div class="fc-demo-prox"><span class="fc-prox-k">Próxima demonstração</span><p>${esc(quandoTxt(demoFut).replace(" · ", " às "))} · ${f.demo_formato === "presencial" ? "presencial" : "virtual"}</p></div>` : ""}
           <div class="fc-ret-card ${atrasado ? "fc-ret-atrasado" : ""}" id="fc-ret-${f.id}">${retCardHtml(f, ro)}</div>
-          ${ro ? "" : `<div class="fc-acoes-card"><span class="fc-prox-k">Registrar ou fazer</span><div class="fc-prox-acoes"><button type="button" class="btn btn-primario" data-acao="lg-registrar" data-v="contato">Registrar contato</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="demo">Agendar demo</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="envio">Enviar apresentação</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="dados">Editar cadastro</button></div></div>`}
+          ${ro ? "" : `<div class="fc-acoes-card"><span class="fc-prox-k">Registrar ou fazer</span><div class="fc-prox-acoes"><button type="button" class="btn btn-primario" data-acao="lg-registrar" data-v="contato">Registrar contato</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="retorno">Marcar retorno</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="demo">Agendar demo</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="envio">Enviar apresentação</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="dados">Editar cadastro</button></div></div>`}
         </div>
       </header>
       <div class="fc-faixa">
