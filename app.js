@@ -1407,7 +1407,7 @@
     return out;
   }
   const COLS_REG = "id,ficha_id,usuario_id,data,tipo,detalhe,detalhes,envio,canal,criado_em,brecha_id";
-  const COLS_FICHA = "id,usuario_id,cnpj,nome,telefones,whatsapp,horario_funcionamento,cidade,uf,sistema,qtd_condominios,qtd_unidades,atendente,email,numero_responsavel,melhor_horario,responsavel,etapa,funil,demo_em,demo_formato,contrato_em,criado_em,atualizado_em,contato_anterior,retorno_em,retorno_nota,observacoes";
+  const COLS_FICHA = "id,usuario_id,cnpj,nome,telefones,whatsapp,horario_funcionamento,cidade,uf,sistema,qtd_condominios,qtd_unidades,atendente,email,numero_responsavel,melhor_horario,responsavel,etapa,funil,demo_em,demo_formato,contrato_em,criado_em,atualizado_em,contato_anterior,retorno_em,retorno_nota,observacoes,temperatura";
   // busca as anotações de uma ficha (as importadas do Agendor não vêm na abertura do sistema)
   async function garantirTextos(fichaId) {
     const L = S.lg; if (!L.textosFicha || L.textosFicha.has(fichaId)) return;
@@ -1635,42 +1635,257 @@
       </div>`;
     }).join("") + (lista.length > S.lg.mostrar ? `<div style="padding:14px 18px"><button type="button" class="mini" data-acao="lg-mais">Mostrar mais (${fmtN(lista.length - S.lg.mostrar)})</button></div>` : "");
   }
+  /* ---- Administradoras v110: etapas coloridas, 4 vistas ("o que eu faço agora"), lista em cartões,
+     resumo da ficha ao lado, termômetro (quente/morno/frio pelas anotações) e apresentação recebida ou não.
+     A ficha completa e o registro de contato continuam os mesmos (gaveta). */
+  // grupos de etapa do funil SCC (ordem das etapas). Sem interesse (5) fica fora: tem lista própria.
+  const AX_GRUPOS = [
+    ["mapeamento", "Mapeamento", [1], ["#5B6475", "#8A94A8", "#B8C1D3"], "#4A5368", "#EEF1F6"],
+    ["indisponivel", "Indisponível", [2], ["#F59E0B", "#FBBF24", "#FDE68A"], "#7A5A00", "#FFF3CC"],
+    ["contato", "Contato", [3], ["#16306F", "#2C63DB", "#39B3F0"], "#16306F", "#E6ECF8"],
+    ["followsem", "Follow-up", [4], ["#0B8FA3", "#12B5C9", "#5EE0D8"], "#0B5F6E", "#DDF3F6"],
+    ["demo", "Demo", [6], ["#5B2A86", "#8B4FD1", "#D07BF0"], "#5B2A86", "#F4EEFB"],
+    ["proposta", "Proposta", [7, 8, 9, 10, 11], ["#E5484D", "#F97316", "#FBBF24"], "#B4410E", "#FDEBDD"],
+    ["fechado", "Fechado", [12], ["#13803F", "#22C55E", "#A3E635"], "#1E7A46", "#DDF2E5"],
+    ["semneg", "Sem negócio", null, ["#8A94A8", "#B8C1D3", "#DDE3EC"], "#4A5368", "#F2F4F8"],
+  ];
+  const AX_POR_K = new Map(AX_GRUPOS.map((g) => [g[0], g]));
+  const AX_TODAS = ["", "Todas", null, ["#2C63DB", "#39B3F0", "#6FE4FF"], "#0A1847", "#E6ECF8"];
+  function axGrupo(f) {
+    const e = etapaSCC(f);
+    if (!e) return AX_POR_K.get(S.vd.carregado ? "semneg" : ({ indisponivel: "indisponivel", contato: "contato", follow_semestral: "followsem", demonstracao: "demo", contrato: "fechado" }[f.funil] || "mapeamento"));
+    return AX_GRUPOS.find((g) => g[2]?.includes(e.ordem)) || AX_POR_K.get("contato");
+  }
+  const axVars = (g) => `--c1:${g[3][1]};--c2:${g[5]};--ct:${g[4]}`;
+  const axIni = (n) => String(n || "?").replace(/[^A-Za-zÀ-ú0-9 ]/g, " ").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
+
+  // ---- termômetro: regras e palavras-chave nas anotações e nos resultados dos contatos
+  const AX_REGRAS = [
+    [/pediu (a |uma )?proposta|recebeu a proposta|mandar (a )?proposta|valor ok|gostou do valor|vai apresentar (para|pro|ao) (o )?(socio|sindico|conselho|dono)/, 30, "Está avaliando proposta"],
+    [/quer (conhecer|ver|uma demo|demonstracao|agendar)|interessad|gostaram|gostou (muito|bastante|do sistema)|achou interessante|curtiu/, 25, "Mostrou interesse"],
+    [/insatisfeit|reclam|sistema (e |eh |esta |muito )?lento|caro demais|esta caro|suporte (ruim|pessimo|demora)|problema com o sistema|quer trocar|pensando em trocar|vai trocar/, 20, "Está insatisfeita com o sistema atual"],
+    [/contrato (com .{0,30})?(vence|termina|acaba)|vencimento do contrato|renovacao em|vence em|termina em/, 15, "Contrato do sistema atual vai vencer"],
+    [/pediu para (retornar|ligar)|pediu retorno|retornar (hoje|amanha|dia|semana|na)|ligar (de novo )?(semana|amanha|dia)/, 10, "Pediu retorno"],
+    [/mandar (a )?apresentacao|enviar (a )?apresentacao|pediu (o |um )?material|mandar (o )?material|pediu (para mandar|que mandasse)/, 8, "Pediu material"],
+    [/\bdona\b|\bdono\b|\bsocio|\bsocia\b|decisor|diretor|gerente/, 8, "Falou com quem decide"],
+    [/sem interesse|nao tem interesse|nao quer|nao quiseram|nao tem interesse/, -40, "Disse que não tem interesse"],
+    [/acabou de (renovar|trocar|contratar|fechar)|renovou|fidelidade|contrato novo com/, -30, "Acabou de renovar com outro sistema"],
+    [/satisfeit|gosta(m)? do sistema|muito bom o sistema|nao pensa(m)? em trocar/, -25, "Está satisfeita com o sistema atual"],
+    [/ano que vem|proximo ano|daqui a (um|1) ano|so em 20\d\d|so no ano/, -15, "Só quer falar daqui a muito tempo"],
+    [/achou caro|vai pensar|sem orcamento|sem verba/, -10, "Achou caro ou vai pensar"],
+    [/visualizou e nao respondeu|nao respond|nao retornou|ignorou/, -8, "Não respondeu"],
+  ];
+  const AX_SELO = { q: "🔥", m: "🌤", f: "❄" };
+  const AX_ROT = { q: "Quente · focar aqui", m: "Morno · vale tentar", f: "Frio · perda de tempo agora" };
+  const AX_SUB = { q: "Grande chance de avançar. Prioridade.", m: "Tem chance, mas precisa de mais um empurrão.", f: "Pouca chance agora. Deixe pro fim da fila." };
+  const AX_MANUAL = { quente: "q", morno: "m", frio: "f" };
+  function axTermo(f) {
+    const L = S.lg, regs = L.porFicha.get(f.id) || [];
+    const chave = `${S.dv}|${regs.filter((r) => r.texto !== undefined).length}|${f.temperatura || ""}|${f.observacoes || ""}|${f.retorno_nota || ""}`;
+    L.axTermo = L.axTermo || new Map();
+    const c = L.axTermo.get(f.id); if (c && c.k === chave) return c.t;
+    const t = axCalcTermo(f, regs); L.axTermo.set(f.id, { k: chave, t }); return t;
+  }
+  function axCalcTermo(f, regs) {
+    const e = etapaSCC(f);
+    if (e?.ordem === 12 || f.funil === "contrato") return { tipo: "x", nota: null, rot: "Cliente", sub: "Já fechou contrato.", motivos: [] };
+    if (ehSemInteresse(f)) return { tipo: "x", nota: null, rot: "Sem interesse", sub: "Disse que não tem interesse.", motivos: [] };
+    const rec = [...regs].reverse(); // mais recente primeiro
+    if (!rec.length && !f.observacoes) return { tipo: "x", nota: null, rot: "Sem dados", sub: "Ainda sem contato registrado.", motivos: [] };
+    let nota = 40; const motivos = [], vistos = new Set();
+    const soma = (v, rot, txt, m) => { if (vistos.has(rot)) return; vistos.add(rot); nota += v; motivos.push([v, rot, txt || "", m || ""]); };
+    const textos = [[f.retorno_nota, 1], [f.observacoes, .8], ...rec.slice(0, 12).map((r, i) => [r.texto, i === 0 ? 1 : i < 3 ? .8 : .5])];
+    for (const [txt, peso] of textos) {
+      if (!txt) continue; const t = norm(txt);
+      for (const [re, pts, rot] of AX_REGRAS) { const m = t.match(re); if (m) soma(Math.round(pts * peso), rot, txt, m[0]); }
+    }
+    for (const r of rec.slice(0, 12)) {
+      const ds = r.detalhes?.length ? r.detalhes : r.detalhe ? [r.detalhe] : [];
+      if (r.tipo === "demo_agendada") soma(30, "Demonstração agendada");
+      else if (r.tipo === "demo_realizada") soma(15, "Já fez demonstração");
+      else if (r.tipo === "negativa") soma(-40, "Registro de negativa");
+      if (ds.includes("pediu_retorno")) soma(10, "Pediu retorno");
+      if (ds.includes("sem_abertura")) soma(-15, "Sem abertura");
+    }
+    let seguidas = 0; for (const r of rec) { if (r.tipo === "anotacao") continue; if (r.tipo === "sem_contato") seguidas++; else break; }
+    if (seguidas >= 2) soma(-Math.min(30, seguidas * 10), `${seguidas} tentativas seguidas sem contato`);
+    if (e?.ordem === 2) soma(-10, "Marcada como indisponível");
+    if (e?.ordem === 4) soma(-10, "Está no follow-up semestral");
+    if ([8, 9, 11].includes(e?.ordem)) soma(10, "Está na fase de proposta");
+    if (e?.ordem === 10) soma(-20, "Recusou a proposta");
+    const ult = rec.find((r) => r.tipo !== "anotacao")?.data;
+    if (ult) { const dias = diasEntre(ult, hojeISO()); if (dias > 30) soma(dias > 90 ? -20 : -10, `Último contato há ${fmtN(dias)} dias`); }
+    nota = Math.max(0, Math.min(100, nota));
+    const calc = nota >= 65 ? "q" : nota >= 40 ? "m" : "f", tipo = AX_MANUAL[f.temperatura] || calc;
+    motivos.sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]));
+    return { tipo, calc, manual: !!AX_MANUAL[f.temperatura], nota, motivos, rot: AX_ROT[tipo], sub: AX_SUB[tipo] };
+  }
+  // ---- apresentação: recebeu (algum registro com "Apresentação enviada por") ou não; pediu e não recebeu
+  function axApr(f) {
+    const regs = S.lg.porFicha.get(f.id) || [];
+    for (let i = regs.length - 1; i >= 0; i--) if (regs[i].envio?.length) return { data: regs[i].data, canal: regs[i].envio.map((k) => ENVIO[k] || k).join(" e ") };
+    return null;
+  }
+  const AX_PEDIU = /mandar (a )?apresentacao|enviar (a )?apresentacao|pediu (o |um )?material|mandar (o )?material|pediu (a )?apresentacao|pediu para mandar|mandar (por|no) (e-?mail|whats)/;
+  function axPediu(f) {
+    if (axApr(f)) return false;
+    if (AX_PEDIU.test(norm(f.retorno_nota || ""))) return true;
+    return (S.lg.porFicha.get(f.id) || []).some((r) => r.texto && AX_PEDIU.test(norm(r.texto)));
+  }
+  const axFora = (f) => { const e = etapaSCC(f); return e?.ordem === 12 || f.funil === "contrato" || ehSemInteresse(f); };
+
+  // ---- listas
+  function axBase() {
+    const L = S.lg, palavras = norm(L.busca).split(/\s+/).filter(Boolean);
+    const k = L.etapa && L.etapa.startsWith("g:") ? L.etapa.slice(2) : "";
+    return L.fichas.filter((f) => {
+      if (ehSemInteresse(f) !== (L.vista === "si")) return false;
+      if (k && L.vista !== "si" && axGrupo(f)[0] !== k) return false;
+      if (!palavras.length) return true;
+      const t = L.idx.get(f.id) || ""; return palavras.every((p) => t.includes(p));
+    });
+  }
+  function axListas() {
+    const L = S.lg, chave = `${S.dv}|${L.etapa}|${L.busca}|${L.vista}|${hojeISO()}`;
+    if (L.axL && L.axLChave === chave) return L.axL;
+    const base = axBase(), hj = hojeISO(), lim = somaDias(hj, -DIAS_ANTIGO);
+    const porNota = (a) => a.slice().sort((x, y) => (axTermo(y).nota ?? -1) - (axTermo(x).nota ?? -1));
+    const ligar = base.filter((f) => f.retorno_em && diaDe(f.retorno_em) <= hj && diaDe(f.retorno_em) >= lim).sort((a, b) => (a.retorno_em < b.retorno_em ? -1 : 1));
+    const antigos = base.filter((f) => f.retorno_em && diaDe(f.retorno_em) < lim).length;
+    const focar = porNota(base.filter((f) => axTermo(f).tipo === "q"));
+    const apres = base.filter((f) => !axFora(f));
+    const semApr = apres.filter((f) => !axApr(f));
+    const recentes = base.map((f) => [ultimaDe(f)?.data || (f.criado_em || "").slice(0, 10), f.atualizado_em || "", f]).sort((x, y) => (x[0] < y[0] ? 1 : x[0] > y[0] ? -1 : x[1] < y[1] ? 1 : -1)).map((x) => x[2]);
+    L.axL = { base, ligar, antigos, focar, apres, semApr, recentes, porNota }; L.axLChave = chave; return L.axL;
+  }
+  const AX_VISTAS = [
+    ["ligar", "☎", "Ligar hoje", "atrasados + hoje", "#E5484D", "#F97316"],
+    ["focar", "🔥", "Focar", "as mais quentes", "#F97316", "#FBBF24"],
+    ["apres", "📨", "Apresentação", "não receberam", "#0B8FA3", "#5EE0D8"],
+    ["todas", "📋", "Todas", "a carteira", "#16306F", "#2C63DB"],
+  ];
+  function axVistasHtml() {
+    const L = S.lg, X = axListas(), vs = L.vista === "si" ? "" : L.vista;
+    const num = { ligar: X.ligar.length, focar: X.focar.length, apres: X.semApr.length, todas: X.base.length };
+    return AX_VISTAS.map(([k, ic, t, sub, c1, c2]) => `<button type="button" class="ax-vs" data-acao="lg-vista" data-v="${k}" aria-pressed="${vs === k}" style="--v1:${c1};--v2:${c2}"><span class="ax-vs-ic" aria-hidden="true">${ic}</span><span class="ax-vs-tx"><b>${t}</b><span>${sub}</span></span><span class="ax-vs-n">${fmtN(num[k])}</span></button>`).join("");
+  }
+  function axSeloTemp(f) { const t = axTermo(f); return t.nota == null ? `<span class="ax-temp ax-t-x">${esc(t.rot)}</span>` : `<span class="ax-temp ax-t-${t.tipo}">${AX_SELO[t.tipo]} ${t.nota}</span>`; }
+  function axSeloApr(f) { const a = axApr(f); return a ? `<span class="ax-apr ax-apr-s">📨 ${ddmm(a.data)}</span>` : axPediu(f) ? '<span class="ax-apr ax-apr-p">✋ pediu</span>' : '<span class="ax-apr ax-apr-n">✉ não recebeu</span>'; }
+  function axRetCel(f) { const hj = hojeISO(), d = diaDe(f.retorno_em), atr = d < hj; return `<span class="ax-ret ${atr ? "ax-r-atr" : d === hj ? "ax-r-hoje" : "ax-r-fut"}">${atr ? "" : d === hj ? "" : ""}${esc(quandoTxt(f.retorno_em))}</span>`; }
+  function axCartao(f, v) {
+    const L = S.lg, g = axGrupo(f), t = axTermo(f);
+    const cid = [f.cidade, f.uf].filter(Boolean).join(" - ") || "Cidade não informada";
+    const sub = v === "focar" && t.motivos[0] ? t.motivos[0][1] : v === "si" ? `Sem interesse desde ${ddmmaaaa(semInteresseDesde(f))}` : `${cid} · ${g[1]}`;
+    const u = ultimaDe(f);
+    const dir = v === "ligar" ? axRetCel(f) : v === "focar" ? axSeloTemp(f) : v === "apres" ? axSeloApr(f)
+      : v === "si" ? (retomarEm(f) <= hojeISO() ? '<span class="ax-ret ax-r-ok">Pronta para retomar</span>' : `<span class="ax-data">retomar ${ddmmaaaa(retomarEm(f))}</span>`)
+      : f.retorno_em && diaDe(f.retorno_em) >= somaDias(hojeISO(), -DIAS_ANTIGO) ? axRetCel(f) : u ? `<span class="ax-data">${ddmm(u.data)}</span>` : '<span class="ax-data">novo</span>';
+    return `<button type="button" class="ax-it" data-acao="lg-ver" data-id="${f.id}" aria-pressed="${L.ver === f.id}" style="${axVars(g)}">
+      <span class="ax-av">${esc(axIni(f.nome))}<i class="ax-dt ax-dt-${t.nota == null ? "x" : t.tipo}"></i></span>
+      <span class="ax-it-tx"><span class="ax-it-nome">${esc(f.nome)}</span><span class="ax-it-sub">${esc(sub)}${L.dono === "todos" ? ` · ${esc(nomePessoa(f.usuario_id))}` : ""}</span></span>
+      <span class="ax-it-dir">${dir}</span></button>`;
+  }
   function linhasFichas() {
-    if (S.lg.aba === "sem_interesse") return linhasSemInteresse();
-    const lista = fichasFiltradas();
-    if (!lista.length) return `<div class="vazio">${S.lg.fichas.length ? "Nenhuma administradora com essa busca." : "Nenhuma administradora ainda. Clique em <b>+ Nova administradora</b> ou, no Mapeamento, abra uma empresa e clique em <b>Registrar ligação</b>."}</div>`;
-    return lista.slice(0, S.lg.mostrar).map((f) => {
-      const u = ultimaDe(f), lig = (S.lg.porFicha.get(f.id) || []).filter(contaComoContato).length, { nome: el, cor: ec } = etapaDaFicha(f);
-      return `<button type="button" class="lg-linha" data-acao="lg-sel" data-id="${f.id}" aria-pressed="${S.lg.sel === f.id}">
-        <span class="pilha" style="gap:1px;min-width:0"><span class="t-nome">${esc(f.nome)}</span><span class="t12 fraco">${esc([f.cidade, f.uf].filter(Boolean).join(" - ") || "Cidade não informada")}${S.lg.dono === "todos" ? ` · ${esc(nomePessoa(f.usuario_id))}` : ""}</span></span>
-        <span class="t13">${f.sistema ? esc(f.sistema) : '<span class="fraco">Sistema ?</span>'}</span>
-        <span><span class="selo ${ec}">${esc(el)}</span></span>
-        <span class="t12">${u ? `<b class="num">${ddmm(u.data)}</b> · ${esc(rotuloReg(u))}<br><span class="fraco">${lig} ${lig === 1 ? "contato" : "contatos"}</span>` : '<span class="fraco">Sem ligação ainda</span>'}</span>
-        <span>${celulaRetorno(f)}</span>
-      </button>`;
-    }).join("") + (lista.length > S.lg.mostrar ? `<div style="padding:14px 18px"><button type="button" class="mini" data-acao="lg-mais">Mostrar mais (${fmtN(lista.length - S.lg.mostrar)})</button></div>` : "");
+    const L = S.lg, X = axListas(), v = L.vista || "ligar", max = L.mostrar || 100;
+    const lim = (arr) => { L.axCont = (L.axCont || 0); const out = arr.slice(0, Math.max(0, max - L.axCont)); L.axCont += out.length; return out; };
+    L.axCont = 0;
+    const grupo = (tit, arr, gc, gb) => { if (!arr.length) return ""; const vis = lim(arr); return `<div class="ax-sg" style="--gc:${gc};--gb:${gb}">${tit}<b>${fmtN(arr.length)}</b></div>${vis.map((f) => axCartao(f, v)).join("")}`; };
+    let h = "", total = 0;
+    if (v === "ligar") {
+      const hj = hojeISO(); total = X.ligar.length;
+      h = grupo("Atrasados", X.ligar.filter((f) => diaDe(f.retorno_em) < hj), "#C2410C", "#FFE4DC") + grupo("Hoje", X.ligar.filter((f) => diaDe(f.retorno_em) === hj), "#7A5A00", "#FFF3CC");
+      if (X.antigos) h += `<button type="button" class="ax-link" data-acao="agn-antigos">+ ${fmtN(X.antigos)} ${X.antigos === 1 ? "retorno antigo" : "retornos antigos"} para revisar na Agenda →</button>`;
+      if (!total) h = `<div class="ax-vazio">Nada pra ligar hoje com esse filtro. 🎉</div>` + h;
+    } else if (v === "focar") { total = X.focar.length; h = lim(X.focar).map((f) => axCartao(f, v)).join("") || '<div class="ax-vazio">Nenhuma quente com esse filtro. Quando suas anotações mostrarem interesse, ela aparece aqui.</div>'; }
+    else if (v === "apres") {
+      const a = X.porNota(X.apres); total = a.length;
+      h = grupo("✋ Pediram e não receberam", a.filter((f) => axPediu(f)), "#C21F4A", "#FFE0E6") + grupo("✉ Ainda não receberam", a.filter((f) => !axApr(f) && !axPediu(f)), "#B4410E", "#FDEBDD") + grupo("📨 Já receberam", a.filter((f) => axApr(f)), "#0B6E7E", "#DDF6F8");
+      if (!total) h = '<div class="ax-vazio">Nenhuma administradora com esse filtro.</div>';
+    } else if (v === "si") {
+      const a = X.base.map((f) => [retomarEm(f), f]).sort((x, y) => (x[0] < y[0] ? -1 : 1)).map((x) => x[1]); total = a.length;
+      h = `<div class="ax-si-cab"><button type="button" class="ax-link" data-acao="lg-vista" data-v="ligar">← Voltar</button><span>Disseram não. Depois de 1 ano ficam prontas para retomar, mas só voltam quando você clicar em <b>Retomar contato</b> na ficha.</span></div>` + (lim(a).map((f) => axCartao(f, v)).join("") || '<div class="ax-vazio">Nenhuma administradora sem interesse.</div>');
+    } else { total = X.recentes.length; h = lim(X.recentes).map((f) => axCartao(f, v)).join("") || `<div class="ax-vazio">${L.fichas.length ? "Nenhuma administradora com essa busca." : "Nenhuma administradora ainda. Clique em <b>+ Nova administradora</b>."}</div>`; }
+    const mais = total > max ? `<button type="button" class="ax-mais" data-acao="lg-mais">Mostrar mais (${fmtN(total - max)})</button>` : "";
+    let nSi = 0; for (const f of L.fichas) if (ehSemInteresse(f)) nSi++;
+    return h + mais + (v === "si" || !nSi ? "" : `<button type="button" class="ax-link ax-link-si" data-acao="lg-vista" data-v="si">Ver as ${fmtN(nSi)} sem interesse →</button>`);
+  }
+  // ---- resumo da ficha (ao lado da lista)
+  function axPainel() {
+    const L = S.lg, f = L.ver && L.fichaPorId.get(L.ver);
+    if (!f) return `<div class="ax-p-vazio"><div><b>Escolha uma administradora</b><span>O resumo abre aqui, do lado da lista.</span></div></div>`;
+    garantirTextos(f.id);
+    const g = axGrupo(f), t = axTermo(f), apr = axApr(f), ro = f.usuario_id !== S.user.id, hj = hojeISO(), ef = etapaDaFicha(f);
+    const regs = [...(L.porFicha.get(f.id) || [])].reverse();
+    const passos = [];
+    const demoFut = f.demo_em && diaDe(f.demo_em) >= hj ? f.demo_em : null;
+    if (demoFut) passos.push(`<div class="ax-passo ax-ps-demo"><span class="ax-ps-ic">🎯</span><div><b>Demonstração ${esc(quandoTxt(demoFut).toLowerCase().replace(" · ", " às "))}</b><span>${f.demo_formato === "presencial" ? "Presencial" : "Virtual"}</span></div></div>`);
+    if (f.retorno_em) { const atr = diaDe(f.retorno_em) < hj; passos.push(`<div class="ax-passo ${atr ? "ax-ps-atr" : ""}"><span class="ax-ps-ic">${atr ? "⏰" : "☎"}</span><div><b>${atr ? "Retorno atrasado: era" : "Ligar de novo:"} ${esc(quandoTxt(f.retorno_em).toLowerCase().replace(" · ", " às "))}</b><span>${f.retorno_nota ? esc(f.retorno_nota) : atr ? "Passou do dia marcado" : "Retorno marcado"}</span></div>${ro ? "" : `<button type="button" class="ax-bt ax-bt-ok" data-acao="lg-ax-reg" data-id="${f.id}" data-v="contato">✓ Registrar contato</button>`}</div>`); }
+    if (ehSemInteresse(f)) { const pronta = retomarEm(f) <= hj; passos.push(`<div class="ax-passo ax-ps-si"><span class="ax-ps-ic">🚫</span><div><b>Sem interesse desde ${ddmmaaaa(semInteresseDesde(f))}</b><span>${pronta ? "Já passou 1 ano: pronta para retomar" : `Pode retomar a partir de ${ddmmaaaa(retomarEm(f))}`}</span></div>${ro ? "" : `<button type="button" class="ax-bt ${pronta ? "ax-bt-ok" : ""}" data-acao="lg-retomar" data-id="${f.id}">Retomar contato</button>`}</div>`); }
+    else if (axPediu(f)) passos.push(`<div class="ax-passo ax-ps-pediu"><span class="ax-ps-ic">✋</span><div><b>Mandar a apresentação</b><span>Ela pediu e ainda não recebeu</span></div>${ro ? "" : `<button type="button" class="ax-bt ax-bt-env" data-acao="lg-ax-reg" data-id="${f.id}" data-v="envio">📨 Enviar agora</button>`}</div>`);
+    else if (!apr && !axFora(f)) passos.push(`<div class="ax-passo ax-ps-apr"><span class="ax-ps-ic">✉</span><div><b>Ainda não recebeu a apresentação</b><span>Mande quando tiver abertura</span></div>${ro ? "" : `<button type="button" class="ax-bt ax-bt-env" data-acao="lg-ax-reg" data-id="${f.id}" data-v="envio">📨 Enviar</button>`}</div>`);
+    const cita = (txt, m) => { if (!txt || !m) return ""; const k = norm(txt).indexOf(m); return k < 0 ? "" : `<q>…${esc(txt.slice(Math.max(0, k - 22), k))}<mark>${esc(txt.slice(k, k + m.length))}</mark>${esc(txt.slice(k + m.length, k + m.length + 26))}…</q>`; };
+    const verP = L.axPorque === f.id;
+    const termo = `<div class="ax-t2 ax-t2-${t.tipo}"><div class="ax-t2-l1"><span class="ax-t2-n">${t.nota == null ? "—" : t.nota}</span><div class="ax-t2-tx"><b>${t.nota == null ? esc(t.rot) : AX_SELO[t.tipo] + " " + t.rot}${t.manual ? " <small>(você marcou)</small>" : ""}</b><span>${esc(t.sub)}</span>${t.nota == null ? "" : `<div class="ax-t2-bar"><i style="width:${t.nota}%"></i></div>`}</div>${t.nota == null ? "" : `<button type="button" class="ax-t2-vp" data-acao="lg-ax-porque" data-id="${f.id}">${verP ? "Fechar" : "Ver por quê"}</button>`}</div>
+      ${verP && t.nota != null ? `<div class="ax-mot">${t.motivos.length ? `<ul>${t.motivos.slice(0, 8).map(([v, rot, txt, m]) => `<li><span class="ax-pts">${v > 0 ? "+" : ""}${v}</span><span>${esc(rot)}${cita(txt, m)}</span></li>`).join("")}</ul>` : '<p>Sem pistas nas anotações ainda: nota neutra.</p>'}
+        ${ro ? "" : `<div class="ax-disc">${t.manual ? `Pelas anotações seria ${AX_SELO[t.calc]} ${{ q: "quente", m: "morno", f: "frio" }[t.calc]}. <button type="button" data-acao="lg-ax-temp" data-id="${f.id}" data-v="">Voltar ao automático</button>` : `Discorda? ${["quente", "morno", "frio"].map((k) => `<button type="button" data-acao="lg-ax-temp" data-id="${f.id}" data-v="${k}">${AX_SELO[AX_MANUAL[k]]} ${k[0].toUpperCase() + k.slice(1)}</button>`).join("")}`}</div>`}</div>` : ""}</div>`;
+    const aba = L.axAba || "hist";
+    const NOME_T = { conversou: "Contato realizado", sem_contato: "Sem contato", negativa: "Negativa", demo_agendada: "Demo agendada", demo_realizada: "Demo realizada", contrato: "Contrato fechado", anotacao: "Anotação" };
+    const COR_T = { conversou: "#2C63DB", sem_contato: "#E0A100", negativa: "#E5484D", demo_agendada: "#7B45B0", demo_realizada: "#7B45B0", contrato: "#1E9A57", anotacao: "#8A94A8" };
+    const hist = regs.slice(0, 8).map((r) => `<li><span class="ax-pt" style="background:${COR_T[r.tipo] || "#8A94A8"}"></span><div><b>${esc(NOME_T[r.tipo] || rotuloRes(r))}</b><span class="ax-q">${ddmm(r.data)}${horaReg(r) ? ` · ${horaReg(r)}` : ""}${r.envio?.length ? " · 📨 apresentação" : ""}</span>${r.texto === undefined ? `<p class="mc-texto mc-esqueleto" data-texto="${r.id}"><span></span><span></span></p>` : r.texto ? `<p>${esc(r.texto)}</p>` : ""}</div></li>`).join("");
+    const tels = String(f.telefones || "").split(/[|,/]| e /).map((x) => x.trim()).filter((x) => x.replace(/\D/g, "").length >= 10);
+    const wpp = String(f.whatsapp || "").replace(/\D/g, "");
+    const dl = (pares) => pares.filter((p) => p[1]).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+    const contato = dl([["Responsável", esc(f.responsavel || "")], ["Atendente", esc(f.atendente || "")], ["WhatsApp", wpp.length >= 10 ? `<a target="_blank" rel="noopener" href="https://wa.me/55${wpp.slice(-11)}">${esc(f.whatsapp)}</a>` : ""], ["Telefone", tels.slice(0, 3).map((x) => `<a href="tel:+55${x.replace(/\D/g, "")}">${esc(x)}</a>`).join("<br>")], ["E-mail", f.email ? `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>` : ""], ["Melhor horário", esc(f.melhor_horario || "")]]);
+    const empresa = dl([["CNPJ", esc(f.cnpj || "")], ["Sistema", esc(f.sistema || "")], ["Condomínios", f.qtd_condominios ? fmtN(f.qtd_condominios) : ""], ["Unidades", f.qtd_unidades ? fmtN(f.qtd_unidades) : ""], ["Funcionamento", esc(f.horario_funcionamento || "")]]);
+    return `<div class="ax-p" style="${axVars(g)}">
+      <div class="ax-p-cab">
+        <div class="ax-p-l1"><span class="ax-av ax-av-g">${esc(axIni(f.nome))}<i class="ax-dt ax-dt-${t.nota == null ? "x" : t.tipo}"></i></span><div style="min-width:0"><h2 class="ax-p-nome">${esc(f.nome)}</h2><div class="ax-p-sub">${esc([f.cidade, f.uf].filter(Boolean).join(" - ") || "Cidade não informada")}${f.responsavel ? ` · ${esc(f.responsavel)}` : ""}${ro ? ` · de ${esc(nomePessoa(f.usuario_id))}` : ""}</div>
+          <div class="ax-pills"><span class="ax-pill"><i style="background:${g[3][1]}"></i>${esc(ef.nome)}</span><span class="ax-pill"><i style="background:${f.sistema ? "#E8742C" : "#C3CAD6"}"></i>${esc(f.sistema || "Sistema: não sei ainda")}</span>${apr ? `<span class="ax-pill ax-pill-apr">📨 Apresentação ${ddmm(apr.data)} por ${esc(apr.canal)}</span>` : ""}</div></div></div>
+        <div class="ax-acoes">${ro ? "" : `<button type="button" class="ax-bt ax-bt-p" data-acao="lg-ax-reg" data-id="${f.id}" data-v="contato">＋ Registrar contato</button><button type="button" class="ax-bt ax-bt-ret" data-acao="lg-ax-reg" data-id="${f.id}" data-v="retorno">📅 Marcar retorno</button><button type="button" class="ax-bt ax-bt-demo" data-acao="lg-ax-reg" data-id="${f.id}" data-v="demo">🎯 Agendar demo</button>`}<button type="button" class="ax-bt" data-acao="lg-sel" data-id="${f.id}">Abrir ficha completa →</button></div>
+      </div>
+      <div class="ax-p-corpo">
+        <div class="ax-sec-t">Próximos passos</div>
+        ${passos.join("") || '<div class="ax-passo-ok">Nada pendente com ela agora. ✨</div>'}
+        ${termo}
+        <div class="ax-subabas" role="tablist"><button type="button" role="tab" data-acao="lg-ax-aba" data-v="hist" aria-selected="${aba === "hist"}">Histórico · ${fmtN(regs.length)}</button><button type="button" role="tab" data-acao="lg-ax-aba" data-v="dados" aria-selected="${aba === "dados"}">Contato e empresa</button></div>
+        ${aba === "hist" ? `<div class="ax-bloco ax-b-menta">${hist ? `<ul class="ax-tl">${hist}</ul>${regs.length > 8 ? `<button type="button" class="ax-link" data-acao="lg-sel" data-id="${f.id}">Ver o histórico completo (${fmtN(regs.length)}) →</button>` : ""}` : "<p class=\"ax-fraco\">Nenhum contato registrado ainda.</p>"}</div>`
+          : `<div class="ax-duas"><div class="ax-bloco ax-b-azul"><h3>Contato</h3><dl class="ax-dl">${contato || "<dd>—</dd>"}</dl></div><div class="ax-bloco ax-b-lilas"><h3>Empresa</h3><dl class="ax-dl">${empresa || "<dd>—</dd>"}</dl></div></div>`}
+      </div></div>`;
+  }
+  function axEtapasHtml() {
+    const L = S.lg, cont = new Map(); let tot = 0;
+    for (const f of L.fichas) { if (ehSemInteresse(f)) continue; tot++; const k = axGrupo(f)[0]; cont.set(k, (cont.get(k) || 0) + 1); }
+    const SETA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    const atual = L.etapa && L.etapa.startsWith("g:") ? L.etapa.slice(2) : "";
+    const bt = (g, n) => { const txt = `<b>${fmtN(n)}</b>${esc(g[1])}`; return `<button type="button" class="ax-eb" data-acao="lg-etapa" data-v="${g[0] ? "g:" + g[0] : "todas"}" aria-pressed="${atual === g[0]}" style="--g1:${g[3][0]};--g2:${g[3][1]};--g3:${g[3][2]};--ct:${g[4]}"><span class="ax-eb-lab"><span>${txt}</span><span aria-hidden="true">${txt}</span></span><span class="ax-eb-dot">${SETA}</span></button>`; };
+    return bt(AX_TODAS, tot) + AX_GRUPOS.filter((g) => cont.get(g[0])).map((g) => bt(g, cont.get(g[0]))).join("");
   }
   function telaAdms() {
-    const L = S.lg;
-    const cab = `<div class="cabeca"><div class="pilha" style="gap:4px"><h1>Administradoras</h1><p class="fraco" style="margin:0">A ficha de cada administradora com todos os contatos feitos. Procure por nome, cidade, responsável, e-mail ou qualquer coisa que você anotou.</p></div>
-      <div class="linha-flex" style="align-items:flex-end">${seletorPessoa("lg-dono")}${souDono() ? `<button type="button" class="btn btn-primario" data-acao="lg-nova">+ Nova administradora</button>` : ""}</div></div>`;
+    const L = S.lg; if (!L.vista) L.vista = "ligar";
+    const cab = `<div class="ax-topo"><h1>Administradoras</h1><div class="ax-busca"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lg-busca" type="search" value="${esc(L.busca)}" placeholder="Procurar por nome, cidade, responsável, e-mail ou anotação…" autocomplete="off" aria-label="Procurar administradora"></div>
+      <div class="ax-topo-dir">${seletorPessoa("lg-dono")}${souDono() ? `<button type="button" class="btn btn-primario ax-nova" data-acao="lg-nova">+ Nova administradora</button>` : ""}</div></div>`;
     if (!L.carregado) { if (!L.carregando) carregarLig(); return cab + `<div class="cartao vazio">Carregando as administradoras…</div>`; }
     if (!S.vd.carregado && !S.vd.carregando) carregarVendas();
-    const hoje = hojeISO(), m = metricas(hoje, hoje);
-    const ind = (v, l, sub = "") => `<div class="ind ${v ? "" : "zero"}"><span class="v">${fmtN(v)}</span><span class="t12 fraco">${l}${sub}</span></div>`;
-    return cab + `
-      <section class="cartao" style="overflow:hidden"><div class="lista-cab"><b>Hoje, ${DIAS[isoData(hoje).getUTCDay()]} ${ddmm(hoje)}</b><button type="button" class="mini" data-acao="lg-rel-dia">Ver relatório do dia →</button></div>
-        <div class="resumo resumo6">${ind(m.ligacoes, "Contatos", m.ligacoes ? ` com ${fmtN(m.pessoas)} administradora${m.pessoas === 1 ? "" : "s"}` : "")}${ind(m.primeira_ligacao, "Contatos novos")}${ind(m.follow_up, "Follow-ups")}${ind(m.sem_contato, "Sem contato")}${ind(m.negativa, "Negativas")}${ind(m.demo_agendada, "Demos agendadas")}</div></section>
-      ${(() => { let at = 0, si = 0, pr = 0; const hj = hojeISO(); for (const f of L.fichas) { if (ehSemInteresse(f)) { si++; if (retomarEm(f) <= hj) pr++; } else at++; }
-        return `<div class="si-abas" role="tablist" aria-label="Listas"><button type="button" role="tab" data-acao="lg-aba" data-v="ativas" aria-selected="${L.aba !== "sem_interesse"}">Em prospecção <b>${fmtN(at)}</b></button><button type="button" role="tab" data-acao="lg-aba" data-v="sem_interesse" aria-selected="${L.aba === "sem_interesse"}">Sem interesse <b>${fmtN(si)}</b>${pr ? `<span class="si-prontas">${fmtN(pr)} ${pr === 1 ? "pronta" : "prontas"} para retomar</span>` : ""}</button></div>`; })()}
-      <section class="cartao filtros"><div class="linha-filtros">
-        <div class="campo" style="flex:1 1 300px"><label for="lg-busca">Procurar</label><input id="lg-busca" class="input" type="search" value="${esc(L.busca)}" placeholder="Nome, cidade, responsável, e-mail, anotação…" autocomplete="off"></div>
+    if (L.ver && !L.fichaPorId.get(L.ver)) L.ver = null;
+    return cab + `<div class="ax-etapas" id="ax-etapas">${axEtapasHtml()}</div>
+      <div class="ax-area">
+        <section class="ax-col ax-col-lista" aria-label="Lista de administradoras"><div class="ax-vistas" id="ax-vistas">${axVistasHtml()}</div><div class="ax-lista" id="lg-lista">${linhasFichas()}</div></section>
+        <section class="ax-col ax-col-painel" id="ax-painel" aria-label="Resumo da administradora">${axPainel()}</section>
       </div>
-      ${L.aba === "sem_interesse" ? '<span class="t13 fraco">Administradoras que disseram não. Ficam fora das listas de ligação; depois de 1 ano aparecem como prontas para retomar, mas só voltam quando você clicar em <b>Retomar contato</b>.</span>' : `<div class="campo"><span class="rotulo">Mostrar <span class="fraco" style="font-weight:500">· etapa do negócio no funil SCC</span></span><div class="chips">${(() => { const ch = filtrosAdms(), n = contagensChips(ch); return ch.map(([k, l]) => `<button type="button" class="chip" data-acao="lg-etapa" data-v="${k}" aria-pressed="${L.etapa === k}">${esc(l)}<b>${fmtN(n.get(k))}</b></button>`).join(""); })()}</div></div>`}
-      </section>
-        <section class="cartao lista"><div class="lista-cab"><b>${L.aba === "sem_interesse" ? "Sem interesse" : "Administradoras"}</b><span class="t12 fraco">${L.aba === "sem_interesse" ? "as prontas para retomar primeiro" : "o contato mais recente primeiro"}</span></div>
-          <div class="rolagem"><div class="lg-tabela">${L.aba === "sem_interesse" ? "" : '<div class="lg-cab"><span>Administradora</span><span>Sistema</span><span>Etapa</span><span>Último contato</span><span>Ligar de novo</span></div>'}<div id="lg-lista">${linhasFichas()}</div></div></div></section>
       ${L.sel || L.novo ? gaveta(painelFicha(), "lg-fechar") : ""}`;
+  }
+  // troca só a lista, os contadores e o painel (sem redesenhar a página)
+  function axAtualizar(painel) {
+    const l = $("#lg-lista"), v = $("#ax-vistas"); if (!l) return render();
+    l.innerHTML = linhasFichas(); if (v) v.innerHTML = axVistasHtml();
+    if (painel) { const p = $("#ax-painel"); if (p) p.innerHTML = axPainel(); }
+  }
+  async function axSalvarTemp(id, v) {
+    const f = S.lg.fichaPorId.get(id); if (!f) return;
+    const antes = f.temperatura; f.temperatura = v || null; axAtualizar(true);
+    const { error } = await sb.from("fichas").update({ temperatura: v || null }).eq("id", id);
+    if (error) { console.error(error); f.temperatura = antes; axAtualizar(true); toast("Não foi possível salvar o termômetro. Tente de novo."); return; }
+    toast(v ? "Termômetro ajustado." : "Termômetro de volta ao automático.");
   }
 
   /* ---- Vendas: quadro de negócios por funil, no jeito do Agendor */
@@ -3673,10 +3888,29 @@
       case "lg-sel": if (L.arrastou) { L.arrastou = false; break; } S.voltarAtivo = true; L.sel = b.dataset.id; L.novo = false; L.registrar = null; L.gvAberto = null; L.gvTodos = null; render(); if (window.innerWidth > 900) document.querySelector(".painel-lg")?.scrollIntoView({ block: "nearest" }); break;
       case "lg-fechar": if (S.voltarAtivo && history.state?.voltar) { history.back(); break; } L.sel = null; L.novo = false; L.registrar = null; L.passo = null; render(); break;
       case "lg-nova": L.novo = true; L.sel = null; L.passo = null; render(); $("#fx-nome")?.focus(); break;
-      case "lg-etapa": L.etapa = b.dataset.v; L.mostrar = 100; render(); break;
+      case "lg-etapa": { L.etapa = L.etapa === b.dataset.v ? "todas" : b.dataset.v; L.mostrar = 100; if (L.vista === "si") L.vista = "todas"; const e = $("#ax-etapas"); if (e) { e.innerHTML = axEtapasHtml(); axAtualizar(); sincronizarRota(); } else render(); break; }
+      case "lg-vista": L.vista = b.dataset.v; L.mostrar = 100; axAtualizar(); $("#lg-lista")?.scrollTo?.(0, 0); break;
+      case "lg-ver": {
+        if (window.innerWidth <= 1000) { S.voltarAtivo = true; L.sel = b.dataset.id; L.novo = false; L.registrar = null; L.gvAberto = null; L.gvTodos = null; render(); break; }
+        L.ver = b.dataset.id; L.axPorque = null;
+        for (const x of app.querySelectorAll(".ax-it")) x.setAttribute("aria-pressed", String(x.dataset.id === L.ver));
+        const p = $("#ax-painel"); if (p) { p.innerHTML = axPainel(); p.scrollTop = 0; } else render();
+        break;
+      }
+      case "lg-ax-reg": {
+        const v = b.dataset.v || "contato"; S.voltarAtivo = true; L.sel = b.dataset.id; L.novo = false; L.gvAberto = null; L.gvTodos = null;
+        L.registrar = L.sel; L.passo = { k: L.sel, v }; render(); document.querySelector(".gaveta .painel")?.scrollTo(0, 0);
+        const fm = app.querySelector('form[data-acao="lg-salvar"][data-aba]'); if (fm) irPasso(fm, v, true);
+        const foco = { contato: '[name="res"]', retorno: "#rt-data", demo: "#rg-demo-em", envio: '#rg-envio [name="envio"]', dados: "#fx-nome" }[v];
+        fm?.querySelector(foco)?.focus({ preventScroll: true });
+        break;
+      }
+      case "lg-ax-porque": L.axPorque = L.axPorque === b.dataset.id ? null : b.dataset.id; { const p = $("#ax-painel"); if (p) p.innerHTML = axPainel(); } break;
+      case "lg-ax-aba": L.axAba = b.dataset.v; { const p = $("#ax-painel"); if (p) p.innerHTML = axPainel(); } break;
+      case "lg-ax-temp": S.lg.axLChave = null; await axSalvarTemp(b.dataset.id, b.dataset.v); break;
       case "lg-aba": L.aba = b.dataset.v; L.mostrar = 100; render(); break;
       case "lg-retomar": { const e = S.vd.etapas.find((x) => x.funil === S.vd.scc && x.ordem === 3); if (e) moverEtapaFicha(b.dataset.id, e.id); break; }
-      case "lg-mais": L.mostrar += 100; { const l = $("#lg-lista"); if (l) l.innerHTML = linhasFichas(); } break;
+      case "lg-mais": L.mostrar += 100; axAtualizar(); break;
       case "lg-rel-dia": S.view = "relatorios"; R.periodo = "dia"; R.ref = hojeISO(); render(); break;
       case "lg-ps-add": case "lg-ps-sug": {
         const bl = b.closest(".ps-bloco"), lista = bl?.querySelector(".ps-lista"); if (!lista) break;
@@ -3785,7 +4019,7 @@
     const psb = ev.target.closest?.(".ps-bloco"); if (psb) psb.dataset.mexeu = "1";
     const fm = ev.target.closest?.('form[data-acao="lg-salvar"]'); if (fm) { fm.dataset.sujo = "1"; if (!$("#rg-painel")?.hidden) atualizarBlocoDemo(fm, false); }
     if (ev.target.id === "vd-busca") { const v = ev.target.value; clearTimeout(S.vd.espera); S.vd.espera = setTimeout(() => { const a = $("#vd-busca"); if (!a) return; S.vd.busca = a.value; atualizarVendas(); }, 200); void v; return; }
-    if (ev.target.id === "lg-busca") { clearTimeout(S.lg.espera); S.lg.espera = setTimeout(() => { const a = $("#lg-busca"); if (!a) return; S.lg.busca = a.value; S.lg.mostrar = 100; const l = $("#lg-lista"); if (l) l.innerHTML = linhasFichas(); sincronizarRota(); }, 200); }
+    if (ev.target.id === "lg-busca") { clearTimeout(S.lg.espera); S.lg.espera = setTimeout(() => { const a = $("#lg-busca"); if (!a) return; S.lg.busca = a.value; S.lg.mostrar = 100; if (a.value && S.lg.vista !== "si") S.lg.vista = "todas"; axAtualizar(); sincronizarRota(); }, 200); }
   });
   app.addEventListener("change", (ev) => {
     const t = ev.target;
