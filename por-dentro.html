@@ -29,7 +29,7 @@
 
   /* o passeio: área alta com a cena presa na tela */
   .passeio { position: relative; }
-  .cena { position: sticky; top: 0; height: 100vh; display: grid; grid-template-columns: minmax(340px, 460px) minmax(0, 1fr) 84px; gap: 20px; align-items: center; max-width: 1360px; margin: 0 auto; padding: 0 28px; }
+  .cena { position: sticky; top: 0; height: 100vh; display: grid; grid-template-columns: minmax(300px, 460px) minmax(0, 1fr) 76px; gap: clamp(10px, 2vw, 20px); align-items: center; max-width: 1360px; margin: 0 auto; padding: 0 clamp(12px, 2.4vw, 28px); }
 
   /* ficha */
   .ficha { position: relative; height: min(640px, 86vh); }
@@ -137,7 +137,7 @@
   .card b i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--c); color: #fff; font: 700 11px/1 "Poppins"; font-style: normal; }
   .card p { margin: 0; font-size: 13.5px; line-height: 1.5; color: #33405A; font-weight: 500; }
   .etiq { position: fixed; right: 16px; bottom: 16px; z-index: 9; background: #0A1847; color: #fff; font-size: 12px; padding: 8px 12px; border-radius: 10px; }
-  @media (max-width: 1000px) {
+  @media (max-width: 700px) {
     .cena { grid-template-columns: 1fr; grid-template-rows: 46vh 1fr; gap: 8px; padding: 10px 14px; }
     .palco { height: 46vh; grid-row: 1; } .ficha { grid-row: 2; height: calc(54vh - 26px); } .elev { display: none; }
     .cards { grid-template-columns: 1fr 1fr; } .fc-duo { grid-template-columns: 1fr; }
@@ -360,7 +360,7 @@
 
   const sm = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
   let p = 0, hover = 0, hv = 0, t0 = performance.now();
-  function fit() { const w = palco.clientWidth, h = palco.clientHeight; fitEl.style.setProperty("--fit", Math.max(.35, Math.min(1.05, w / 620, h / 640)).toFixed(3)); }
+  function fit() { const w = palco.clientWidth, h = palco.clientHeight; fitEl.style.setProperty("--fit", Math.max(.4, Math.min(1.02, w / 470, h / 620)).toFixed(3)); }
   palco.addEventListener("pointermove", (ev) => { const r = palco.getBoundingClientRect(); hover = ((ev.clientX - r.left) / r.width - .5) * 2; });
   palco.addEventListener("pointerleave", () => { hover = 0; });
 

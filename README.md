@@ -373,3 +373,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Página nova no menu (Prospecção, logo abaixo do Guia do SDR; também para pós-vendas e gestão): o prédio de uma administradora em 3D, aberto andar por andar pela rolagem, como um elevador. Cada andar é um departamento (Atendimento, Cobrança, Financeiro, Contabilidade, Departamento Pessoal, Jurídico, Gestão de condomínios, Diretoria e Comercial).
 - A ficha ao lado mostra o que o setor faz, o dia a dia, onde dói, quem atende a ligação, como o SCC Online ajuda (diferenciais reais do Guia do SDR, com etiqueta: no SCC Online, no app Omeupredio, solução PRG, do grupo PRG, vendido à parte), a pergunta para a ligação e as palavras do setor. No fim, as 8 perguntas que abrem a conversa.
 - Fica em `por-dentro.html` (página independente, aberta dentro do sistema). Para mudar textos: objetos `D` (setores) e `SCC` (diferenciais por setor) no script do arquivo. Adaptado do template "Celular Explodido em Camadas" (Upward).
+
+## Por dentro da Adm no espaço do sistema (v122)
+- Dentro do sistema a página tem menos largura (menu lateral e zoom do Windows) e entrava no modo celular. Agora o modo celular só vale abaixo de 700 px; acima disso fica sempre a ficha ao lado, o prédio e o elevador, com o prédio ajustando o tamanho ao espaço.
