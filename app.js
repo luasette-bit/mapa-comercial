@@ -2598,7 +2598,7 @@
     const proximo = demoFut ? `Demonstração ${f.demo_formato === "presencial" ? "presencial" : "virtual"} ${quandoTxt(demoFut).toLowerCase().replace(" · ", " às ")}.`
       : f.retorno_em ? `${diaDe(f.retorno_em) < hj ? "Retorno atrasado: era" : "Ligar de novo"} ${quandoTxt(f.retorno_em).toLowerCase().replace(" · ", " às ")}${f.retorno_nota ? `. ${f.retorno_nota}` : ""}.`
       : (ef.ordem != null ? ef.negocio?.status === "ganho" || passo === 3 : f.funil === "contrato") ? "Contrato fechado. Agora é com o time de implantação." : "Nenhum próximo passo marcado ainda.";
-    const atrasado = !demoFut && f.retorno_em && diaDe(f.retorno_em) < hj;
+    const atrasado = f.retorno_em && diaDe(f.retorno_em) < hj;
     const filtro = L.histFiltro?.f === f.id ? L.histFiltro.v : "todas";
     const itens = visiveis.map((r) => {
       const v = visualReg(r), h = horaReg(r), q = `${ddmm(r.data)}${h ? ` às ${h}` : ""}`;
@@ -2623,10 +2623,10 @@
           <h2 class="fc-nome">${esc(f.nome)}</h2>
           <div class="fc-selos"><span class="fc-selo fc-selo-etapa">${esc(ef.nome)}</span>${f.cidade ? `<span class="fc-selo">${esc([f.cidade, f.uf].filter(Boolean).join(" - "))}</span>` : ""}${ef.negocio?.valor ? `<span class="fc-selo">${moeda(ef.negocio.valor)}</span>` : ""}${f.sistema ? `<span class="fc-selo">${esc(f.sistema)}</span>` : ""}${f.qtd_condominios ? `<span class="fc-selo">${fmtN(f.qtd_condominios)} condomínios</span>` : ""}${fezDemo(f) && f.funil !== "demonstracao" ? '<span class="fc-selo">Fez demonstração</span>' : ""}</div>
         </div>
-        <div class="fc-prox ${atrasado ? "fc-prox-atrasado" : ""}">
-          <span class="fc-prox-k">Próximo passo</span>
-          <p class="fc-prox-t">${esc(proximo)}</p>
-          ${ro ? "" : `<div class="fc-prox-acoes"><button type="button" class="btn btn-primario" data-acao="lg-registrar" data-v="contato">Registrar contato</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="retorno">Marcar retorno</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="demo">Agendar demo</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="envio">Enviar apresentação</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="dados">Editar cadastro</button></div>`}
+        <div class="fc-lado">
+          ${demoFut ? `<div class="fc-demo-prox"><span class="fc-prox-k">Próxima demonstração</span><p>${esc(quandoTxt(demoFut).replace(" · ", " às "))} · ${f.demo_formato === "presencial" ? "presencial" : "virtual"}</p></div>` : ""}
+          <div class="fc-ret-card ${atrasado ? "fc-ret-atrasado" : ""}" id="fc-ret-${f.id}">${retCardHtml(f, ro)}</div>
+          ${ro ? "" : `<div class="fc-acoes-card"><span class="fc-prox-k">Registrar ou fazer</span><div class="fc-prox-acoes"><button type="button" class="btn btn-primario" data-acao="lg-registrar" data-v="contato">Registrar contato</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="demo">Agendar demo</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="envio">Enviar apresentação</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="dados">Editar cadastro</button></div></div>`}
         </div>
       </header>
       <div class="fc-faixa">
@@ -3869,6 +3869,11 @@
       case "vd-perdido": S.vd.perder = b.dataset.id; render(); break;
       case "vd-perda-cancelar": S.vd.perder = null; render(); break;
       case "vd-reabrir": await reabrirNegocio(b.dataset.id); break;
+      case "lg-ret-tirar": {
+        const id = b.dataset.id;
+        if (L.retTirar !== id) { L.retTirar = id; b.textContent = "Confirmar: tirar retorno"; setTimeout(() => { if (L.retTirar === id) { L.retTirar = null; atualizarCabecaFicha(id); } }, 5000); break; }
+        L.retTirar = null; await ajustarRetorno(id, { retorno_em: null, retorno_nota: null }); toast("Retorno tirado."); break;
+      }
       case "lg-registrar": {
         const v = b.dataset.v || "contato"; L.registrar = L.sel; L.passo = { k: L.sel, v }; render(); document.querySelector(".gaveta .painel")?.scrollTo(0, 0);
         const fm = app.querySelector('form[data-acao="lg-salvar"][data-aba]'); if (fm) irPasso(fm, v, true);
@@ -4198,8 +4203,21 @@
     const fa = S.ag.fichas?.find((x) => x.id === fichaId); if (fa) Object.assign(fa, mud);
     S.dv++; atualizarCabecaFicha(fichaId);
   }
-  // "Próximo passo" e o número de dias mudam com o retorno: refaz só esse pedaço
+  // cartão do retorno na ficha: sozinho, com Editar e Tirar retorno
+  function retCardHtml(f, ro) {
+    const hj = hojeISO(), L = S.lg;
+    if (!f.retorno_em) return `<span class="fc-prox-k">Retorno</span><p class="fc-ret-t fc-ret-vazio">Nenhum retorno marcado.</p>${ro ? "" : `<div class="fc-ret-bts"><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="retorno">Marcar retorno</button></div>`}`;
+    const d = diaDe(f.retorno_em), atr = d < hj;
+    return `<span class="fc-prox-k">${atr ? "Retorno atrasado" : d === hj ? "Retorno de hoje" : "Retorno marcado"}</span>
+      <p class="fc-ret-t">${esc(quandoTxt(f.retorno_em).replace(" · ", " às "))}</p>
+      ${f.retorno_nota ? `<p class="fc-ret-nota">${esc(f.retorno_nota)}</p>` : ""}
+      ${ro ? "" : `<div class="fc-ret-bts"><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="retorno">Editar retorno</button><button type="button" class="btn btn-sec fc-ret-tirar" data-acao="lg-ret-tirar" data-id="${f.id}">${L.retTirar === f.id ? "Confirmar: tirar retorno" : "Tirar retorno"}</button></div>`}`;
+  }
   function atualizarCabecaFicha(fichaId) {
+    const f = fichaLocal(fichaId), el = document.getElementById(`fc-ret-${fichaId}`);
+    if (f && el) { el.className = `fc-ret-card ${f.retorno_em && diaDe(f.retorno_em) < hojeISO() ? "fc-ret-atrasado" : ""}`; el.innerHTML = retCardHtml(f, f.usuario_id !== S.user.id); }
+  }
+  function atualizarCabecaFichaAntigo(fichaId) {
     const f = fichaLocal(fichaId), el = document.querySelector(".fc-prox-t"); if (!f || !el) return;
     const hj = hojeISO();
     el.textContent = f.retorno_em ? `${diaDe(f.retorno_em) < hj ? "Retorno atrasado: era" : "Ligar de novo"} ${quandoTxt(f.retorno_em).toLowerCase().replace(" · ", " às ")}${f.retorno_nota ? `. ${f.retorno_nota}` : ""}.` : "Nenhum próximo passo marcado ainda.";

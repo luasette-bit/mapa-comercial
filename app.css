@@ -3112,3 +3112,20 @@ main.main-inicio { container-type: inline-size; }
 @media (max-width: 1000px) { .ax-area { grid-template-columns: 1fr; } .ax-col-painel { display: none; } }
 @media (max-width: 560px) { .ax-vistas { grid-template-columns: 1fr 1fr; } .ax-vs-tx span { display: none; } .ax-eb { flex: 0 0 auto; } }
 @media (prefers-reduced-motion: reduce) { .ax-eb *, .ax-eb::before { transition: none !important; } }
+
+/* v118: na ficha, o retorno fica sozinho (com Editar e Tirar) e os botões de ação no cartão deles */
+.fc-lado { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.fc-ret-card, .fc-acoes-card, .fc-demo-prox { display: grid; gap: 6px; align-content: start; padding: 14px 18px; border-radius: 12px; }
+.fc-ret-card { background: var(--azul-claro); border: 1px solid #C9D6F2; }
+.fc-ret-atrasado { background: var(--vermelho-fundo); border-color: var(--vermelho-borda); }
+.fc-ret-atrasado .fc-prox-k { color: var(--vermelho); }
+.fc .fc-ret-t { margin: 0; color: var(--tinta); font: 700 17px/1.35 var(--f); }
+.fc .fc-ret-vazio { font-weight: 500; font-size: 14px; color: var(--fraco); }
+.fc .fc-ret-nota { margin: 0; color: var(--tinta); font: 500 14px/1.45 var(--f); white-space: pre-line; }
+.fc-ret-bts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.fc-ret-bts .btn { height: 34px; padding: 0 12px; font-size: 13px; }
+.fc-ret-tirar { color: var(--vermelho); }
+.fc-acoes-card { background: var(--branco); border: 1px solid var(--linha); }
+.fc-demo-prox { background: #F4EEFB; border: 1px solid #DCC8F2; }
+.fc-demo-prox .fc-prox-k { color: #5B2A86; }
+.fc .fc-demo-prox p { margin: 0; color: var(--tinta); font: 600 15px/1.4 var(--f); }

@@ -357,3 +357,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## Ficha com todos os dados (v117)
 - Quadro Dados da ficha mostra tudo o que o cadastro tem: cidade, sistema usado, CNPJ, condomínios, unidades, responsável, número do responsável, melhor horário, atendente, telefones, WhatsApp, e-mail, funcionamento, demonstração (data e formato), contrato fechado em, na carteira desde e informações adicionais (cada item só aparece quando está preenchido).
 - Resumo ao lado da lista (Contato e empresa) ganhou número do responsável e informações adicionais.
+
+## Retorno separado das ações na ficha (v118)
+- No topo da ficha, o retorno fica num cartão só dele (dia, hora e lembrete), com **Editar retorno** (abre o Retorno já preenchido) e **Tirar retorno** (pede confirmação no segundo clique). Sem retorno: "Nenhum retorno marcado" + Marcar retorno. Fica vermelho quando está atrasado.
+- Os botões de ação ficam no cartão "Registrar ou fazer": Registrar contato, Agendar demo, Enviar apresentação e Editar cadastro.
+- Demo futura aparece num cartão roxo próprio acima do retorno.
