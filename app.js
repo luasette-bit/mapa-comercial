@@ -6220,7 +6220,20 @@
       return `<p>${ls.map(esc).join("<br>")}</p>`;
     }).join("");
   }
-  const gdBate = (i, q) => { const h = norm(`${i.pergunta} ${i.curta || ""} ${i.resposta} ${i.tags || ""} ${gdNomeCat(i.categoria)}`); return norm(q).split(/\s+/).filter(Boolean).every((w) => h.includes(w)); };
+  // busca do Guia: ignora pontuação e palavras vazias ("o que é", "como"), aceita começo de palavra e ordena pela relevância
+  const GD_VAZIAS = new Set("o a os as um uma uns umas de do da dos das e é eh que oque qual quais quem como onde quando porque por pra para pro com sem em no na nos nas se ser sao são isso esse essa este esta me eu voce você ao aos à às mais muito tem ter faz fazer funciona significa sobre".split(" "));
+  const gdPalavras = (q) => norm(q).replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w && !GD_VAZIAS.has(w));
+  function gdNota(i, ws) {
+    const campos = [[norm(`${i.pergunta} ${i.curta || ""}`), 3], [norm(`${i.tags || ""} ${gdNomeCat(i.categoria)}`), 2], [norm(i.resposta), 1]].map(([t, p]) => [t.replace(/[^a-z0-9 ]+/g, " ").split(/\s+/), p]);
+    let n = 0, achou = 0;
+    for (const w of ws) {
+      let melhor = 0;
+      for (const [pal, p] of campos) if (pal.some((x) => x === w || (w.length >= 4 && (x.startsWith(w) || (w.startsWith(x) && x.length >= 4))))) melhor = Math.max(melhor, p);
+      if (melhor) { achou++; n += melhor; }
+    }
+    return achou ? n + achou * 4 + (achou === ws.length ? 10 : 0) : 0;
+  }
+  const gdBuscar = (itens, q) => { const ws = gdPalavras(q); if (!ws.length) return []; return itens.map((i) => [i, gdNota(i, ws)]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([i]) => i); };
   const GD_LACO = '<svg class="upw-bub__loop" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M58 22C130 4 262 6 290 46c22 34-40 64-136 68C58 118 4 96 10 62 15 32 76 14 150 12"/></svg>';
   function gdItemLi(i, comCat) {
     const ed = ehGestao() ? `<button type="button" class="upw-bub__edit gd-ed-lista" data-acao="gd-editar" data-id="${i.id}">Editar</button>` : "";
@@ -6230,7 +6243,7 @@
   function telaGuia() {
     const G = S.gd, gestao = ehGestao();
     if (!G.itens) { if (!G.carregando && !G.erro) setTimeout(() => carregarGuia(), 0); return `<div class="cartao pad">${G.erro ? `<p class="erro-txt">${esc(G.erro)}</p><button type="button" class="btn btn-sec" data-acao="gd-recarregar">Tentar de novo</button>` : '<span class="fraco">Carregando o Guia…</span>'}</div>`; }
-    const busca = G.busca.trim(), achados = busca ? G.itens.filter((i) => gdBate(i, busca)) : null;
+    const busca = G.busca.trim(), achados = busca ? gdBuscar(G.itens, busca) : null;
     const daCat = G.itens.filter((i) => i.categoria === G.cat);
     const cats = GD_CATS.map(([k, n]) => { const c = G.itens.filter((i) => i.categoria === k).length; return c || gestao ? `<button type="button" class="gd-cat" data-acao="gd-cat" data-cat="${k}" aria-pressed="${!busca && G.cat === k}">${esc(n)}<span>${c}</span></button>` : ""; }).join("");
     const cab = `<div class="upw-bub__head">

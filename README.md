@@ -339,3 +339,4 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Resposta em texto simples: linha em branco separa parágrafos, "- " vira lista, "1. " vira lista numerada.
 - A busca do topo procura em todos os assuntos e mostra a lista com o assunto de cada resposta.
 - v113: o topo do Guia muda de uma para duas colunas pela largura da área do conteúdo (container query), e não da tela inteira.
+- v114: busca do Guia ignora pontuação e palavras vazias ("o que é", "como") e ordena por relevância (pergunta vale mais que resposta).
