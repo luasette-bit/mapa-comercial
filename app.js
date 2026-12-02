@@ -2576,6 +2576,12 @@
       if (!mapa && form.dataset.depois === "retorno" && form.hasAttribute("data-aba")) { L.registrar = id; L.passo = { k: id, v: "retorno" }; }
       derivar(); form.dataset.sujo = "";
       const salvo = novo && L.regs.find((x) => x.id === novo.id);
+      // baixa de um retorno que vencia hoje (ou antes): recompensa na tela; se veio do "Já falei" da Agenda, volta para ela
+      const eraDeHoje = f?.retorno_em && diaDe(f.retorno_em) <= hojeISO() && !(nf?.retorno_em && diaDe(nf.retorno_em) <= hojeISO() && nf.retorno_em === f.retorno_em);
+      if (novo && eraDeHoje && salvo?.tipo !== "demo_realizada") {
+        const voltar = S.ag?.jaFalei === id; if (S.ag) S.ag.jaFalei = null;
+        setTimeout(() => { recompensa(); if (voltar && S.view === "adms") { L.sel = null; L.registrar = null; S.view = "agenda"; render(); } }, 60);
+      }
       toast(!salvo && modo === "retorno" ? `Ficha criada · retorno ${quandoTxt(nf?.retorno_em || d.retorno_em).toLowerCase()}.` : salvo ? (contaComoContato(salvo) ? `Salvo como ${salvo.nova ? "contato novo" : "follow-up"}${nf?.retorno_em ? ` · ligar de novo ${quandoTxt(nf.retorno_em).toLowerCase()}` : ""}.` : salvo.tipo === "sem_contato" ? "Salvo como sem contato." : "Registro salvo.") : f ? "Dados salvos." : "Ficha criada.");
       carregarAgenda();
       // demonstração realizada: vai direto para o Painel de Demonstrações Realizadas, com o cartão novo em destaque
@@ -3073,15 +3079,44 @@
     const doDiaL = porDia.get(A.dia) || [], demosL = doDiaL.filter((i) => i.tipo === "demo"), retL = doDiaL.filter((i) => i.tipo !== "demo");
     const demoCard = (i) => `<button type="button" class="agn-demo" data-acao="ag-abrir" data-id="${i.f.id}"><span class="agn-demo-r">Demonstração ${i.f.demo_formato === "presencial" ? "presencial" : "virtual"}</span><span class="agn-demo-l"><b class="num">${i.hora}</b><span>${esc(i.f.nome)}</span></span>${i.f.responsavel || i.f.cidade ? `<span class="agn-demo-s">${esc([i.f.responsavel, i.f.cidade].filter(Boolean).join(" · "))}</span>` : ""}</button>`;
     const verAtr = A.verAtr;
-    const lado = `<aside class="agn-lado"><section><h2>${nomeDiaLado}<span class="agn-lado-data">${ddmm(A.dia)}</span></h2>
+    // retornos do dia em placas metálicas: o laser corre sozinho nos que já passaram do horário
+    const agora = Date.now();
+    const placa = (i) => {
+      if (i.tipo !== "retorno") return chip(i);
+      const atr = i.dia < hj || (i.ts && new Date(i.ts).getTime() < agora);
+      const min = atr ? Math.floor((agora - new Date(i.ts).getTime()) / 60e3) : 0;
+      const atrTxt = !atr ? "" : i.dia < hj ? `Atrasado desde ${ddmm(i.dia)}` : min >= 60 ? `Atrasado há ${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}` : `Atrasado há ${Math.max(1, min)} min`;
+      return `<div class="ag-placa${atr ? " atrasada" : ""}"><button type="button" class="ag-placa-abrir" data-acao="ag-abrir" data-id="${i.f.id}" draggable="true" data-arrastar="1" title="${esc(`${i.hora} · ${i.f.nome}`)}">
+        <span class="ag-miolo"><span class="ag-linha-e l-top"></span><span class="ag-linha-e l-bot"></span><span class="ag-linha-e l-esq"></span><span class="ag-linha-e l-dir"></span><span class="ag-laser"></span>
+        <span class="ag-paraf p1"></span><span class="ag-paraf p2"></span><span class="ag-paraf p3"></span><span class="ag-paraf p4"></span>
+        <span class="ag-placa-t"><b class="num ag-placa-h">${i.dia < hj ? ddmm(i.dia) : i.hora}</b>${esc(i.f.nome)}</span>
+        <span class="ag-placa-n">${esc(i.f.retorno_nota || "Ligar de novo")}</span>${atrTxt ? `<span class="ag-placa-atr">${atrTxt}</span>` : ""}</span></button>
+        <button type="button" class="ag-jafalei" data-acao="ag-jafalei" data-id="${i.f.id}" aria-label="Já falei com ${esc(i.f.nome)}: registrar o contato"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Já falei</span></button></div>`;
+    };
+    const bolhasAg = A.dia === hj && retL.length ? `<div class="ag-bolhas" aria-hidden="true">${Array.from({ length: 18 }, (_, k) => { const r = (n) => ((k * 9301 + n * 49297) % 233280) / 233280; const t = (r(1) * 5 + 3).toFixed(1); return `<span style="left:${(r(2) * 100).toFixed(1)}%;width:${t}px;height:${t}px;animation-duration:${(r(3) * 5 + 7).toFixed(1)}s;animation-delay:-${(r(4) * 10).toFixed(1)}s"></span>`; }).join("")}</div>` : "";
+    const nAtrHoje = retL.filter((i) => i.tipo === "retorno" && (i.dia < hj || (i.ts && new Date(i.ts).getTime() < agora))).length;
+    const lado = `<aside class="agn-lado"><section class="ag-sec-hoje">${bolhasAg}<h2>${nomeDiaLado}<span class="agn-lado-data">${ddmm(A.dia)}</span></h2>
         ${demosL.length ? `<div class="agn-bloco">${demosL.map(demoCard).join("")}</div>` : ""}
-        <div class="agn-bloco"><span class="agn-bloco-t">${ehPos() ? "Visitas e ligações" : "Retornos"}${retL.length ? ` · ${retL.length}` : ""}</span>${retL.length ? retL.map(chip).join("") : `<p class="agn-vazio">Nenhum retorno ${A.dia === hj ? "para hoje" : "neste dia"}.</p>`}</div>
+        <div class="agn-bloco"><span class="agn-bloco-t ag-bloco-t">${ehPos() ? "Visitas e ligações" : "Retornos"}${retL.length ? ` · ${retL.length}` : ""}${A.dia === hj && nAtrHoje ? `<span class="ag-atr-selo">${nAtrHoje} ${nAtrHoje === 1 ? "atrasado" : "atrasados"}</span>` : ""}</span>${retL.length ? retL.map(placa).join("") : `<p class="agn-vazio">Nenhum retorno ${A.dia === hj ? "para hoje" : "neste dia"}.</p>`}</div>
         ${!doDiaL.length && A.dia !== hj ? "" : ""}</section>
       ${atrasados.length ? `<section id="agn-prioritarios"><button type="button" class="agn-atr-cab" data-acao="agn-veratr" aria-expanded="${!!verAtr}"><span><b>Atrasados</b> · ${fmtN(atrasados.length)}</span><span class="agn-link">${verAtr ? "Esconder" : "Ver"}</span></button>
         ${verAtr ? `<div class="agn-bloco agn-atr-lista">${atrasados.slice(0, A.todosAtr ? atrasados.length : 30).map((i) => chip(i).replace('<b class="num">' + i.hora + "</b>", `<b class="num">${ddmm(i.dia)}</b>`)).join("")}${atrasados.length > 30 && !A.todosAtr ? `<button type="button" class="agn-mais" data-acao="agn-todos">Ver todos os ${fmtN(atrasados.length)}</button>` : ""}</div>` : ""}</section>` : ""}
       ${antigos.length ? `<section id="agn-antigos" class="agn-antigos"><button type="button" class="agn-atr-cab" data-acao="agn-verant" aria-expanded="${!!A.verAnt}"><span><b>Antigos para revisar</b> · ${fmtN(antigos.length)}</span><span class="agn-link">${A.verAnt ? "Esconder" : "Ver"}</span></button>
         ${A.verAnt ? `<p class="agn-ant-txt">Retornos vencidos há mais de ${DIAS_ANTIGO} dias, a maioria vindos do Agendor. Eles não entram mais na contagem de atrasados. Abra a ficha para remarcar ou tirar o retorno.</p><div class="agn-bloco agn-atr-lista">${antigos.slice(0, A.todosAnt ? antigos.length : 30).map((i) => chip(i).replace("agn-ev-atr", "agn-ev-ant").replace('<b class="num">' + i.hora + "</b>", `<b class="num">${ddmm(i.dia)}</b>`)).join("")}${antigos.length > 30 && !A.todosAnt ? `<button type="button" class="agn-mais" data-acao="agn-todosant">Ver todos os ${fmtN(antigos.length)}</button>` : ""}</div>` : ""}</section>` : ""}</aside>`;
     return cab + `<div class="agn-duas"><div class="agn-esq">${hero}${nums}${cal}</div>${lado}</div>` + (A.novo ? gaveta(painelNovoCompromisso(), "agn-fechar") : S.pv.vis || S.pv.sel ? pvGavetas() : "");
+  }
+  function recompensa() {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { toast(pendentesAgenda() ? "Mais um feito!" : "Agenda de hoje zerada!"); return; }
+    const faltam = pendentesAgenda(), zerou = !faltam;
+    const el = document.createElement("div"); el.className = "recompensa" + (zerou ? " zerou" : ""); el.setAttribute("role", "status");
+    const n = zerou ? 70 : 38;
+    el.innerHTML = Array.from({ length: n }, () => { const t = (Math.random() * 10 + 6).toFixed(1), x = (Math.random() * 100).toFixed(1), dx = ((Math.random() - .5) * 160).toFixed(0);
+      return `<i style="left:${x}%;width:${t}px;height:${t}px;--dx:${dx}px;animation-duration:${(Math.random() * 1.2 + 1.6).toFixed(2)}s;animation-delay:${(Math.random() * .35).toFixed(2)}s"></i>`; }).join("")
+      + `<div class="recompensa-card"><span class="recompensa-ok"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+        <b>${zerou ? "Agenda de hoje zerada!" : "Mais um feito!"}</b><span>${zerou ? "Todos os retornos de hoje resolvidos." : `${faltam === 1 ? "Falta 1 retorno" : `Faltam ${fmtN(faltam)} retornos`} para zerar a agenda.`}</span></div>`;
+    document.body.appendChild(el);
+    setTimeout(() => el.classList.add("sai"), zerou ? 2600 : 1900);
+    setTimeout(() => el.remove(), zerou ? 3200 : 2500);
   }
   const ICONE_SOL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
   const ICONE_CAL = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg>';
@@ -3697,6 +3732,7 @@
         L.apagar = null; derivar(); toast("Apagado."); render(); break;
       }
       case "ag-abrir": if (A.arrastou) { A.arrastou = false; break; } await abrirFicha(b.dataset.id); break;
+      case "ag-jafalei": { b.disabled = true; A.jaFalei = b.dataset.id; await abrirFicha(b.dataset.id); S.lg.registrar = S.lg.sel; render(); break; }
       case "ag-dia": A.dia = b.dataset.dia; render(); break;
       case "ag-modo": A.modo = b.dataset.v; A.ref = A.dia; render(); break;
       case "ag-nav": {

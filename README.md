@@ -340,3 +340,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - A busca do topo procura em todos os assuntos e mostra a lista com o assunto de cada resposta.
 - v113: o topo do Guia muda de uma para duas colunas pela largura da área do conteúdo (container query), e não da tela inteira.
 - v114: busca do Guia ignora pontuação e palavras vazias ("o que é", "como") e ordena por relevância (pergunta vale mais que resposta).
+
+## Agenda: placas, "Já falei" e recompensa (v115)
+- No painel do dia (lado direito da Agenda), cada retorno é uma placa de alumínio escovado clara (adaptada do botão metálico "V9 Overdrive"): hover acende linhas ciano, laser e parafusos. Nos retornos que já passaram do horário (ou de dias anteriores) o laser corre sozinho e aparece "Atrasado há…". Bolinhas azuis sobem no fundo do cartão de hoje (adaptado do "Aura Electric").
+- Botão verde **Já falei** em cada placa: abre a ficha direto no registro de contato (`S.ag.jaFalei`). O contato é gravado pelo fluxo normal, então conta nos relatórios e move o retorno.
+- `recompensa()`: ao salvar um contato de uma ficha cujo retorno vencia hoje (ou antes) e o retorno mudou, bolinhas sobem pela tela e um cartão diz quantos faltam ("Mais um feito!" / "Agenda de hoje zerada!", com bolinhas verdes). Se veio do "Já falei", volta para a Agenda.
