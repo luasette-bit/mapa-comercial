@@ -338,3 +338,4 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Conteúdo só no banco, na tabela `guia_itens` (categoria, pergunta, curta, resposta, peso, tags, ordem). O material é interno: não vai para este repositório, que é público. RLS: o time liberado lê; gestão (admin ou Gestor) cria, edita e apaga ("Nova pergunta" e "Editar" no painel da bolha e na lista).
 - Resposta em texto simples: linha em branco separa parágrafos, "- " vira lista, "1. " vira lista numerada.
 - A busca do topo procura em todos os assuntos e mostra a lista com o assunto de cada resposta.
+- v113: o topo do Guia muda de uma para duas colunas pela largura da área do conteúdo (container query), e não da tela inteira.
