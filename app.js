@@ -426,6 +426,7 @@
     const g = guardarForm(), rolagem = app.querySelector(".gaveta .painel")?.scrollTop || 0; renderTela(); devolverForm(g); devolverMenu(menu, !S.mesmaTela);
     const gv = app.querySelector(".gaveta .painel"); if (gv && rolagem) gv.scrollTop = rolagem;
     if (window.Gaveta && app.querySelector(".upw-sec-files")) window.Gaveta.ligar(app);
+    if (window.RaioX && app.querySelector(".rx-palco")) window.RaioX.ligar(app);
     document.body.classList.toggle("com-gaveta", !!gv);
     try { animarEntrada(gv); } catch (e) { console.warn(e); }
     sincronizarRota();
@@ -487,7 +488,7 @@
   function htmlLogado() {
     if (S.view !== "concorrencia") S.cc.abertura = false; // ao voltar para a Concorrência, a abertura toca de novo
     if (S.view === "clientes" && !ehPos()) S.view = "inicio";
-    const tela = S.view === "inicio" ? telaInicio() : S.view === "mapeamento" ? telaMapeamento() : S.view === "regiao" ? telaRegiao() : S.view === "listas" ? telaListas() : S.view === "adms" ? telaAdms() : S.view === "vendas" ? telaVendas() : S.view === "oportunidades" ? telaOportunidades() : S.view === "propostas" ? telaPropostas() : S.view === "termos" ? telaTermos() : S.view === "clientes" ? telaClientes() : S.view === "agenda" ? telaAgenda() : S.view === "relatorios" ? telaRelatorios() : S.view === "indicadores" ? telaIndicadores() : S.view === "concorrencia" ? telaConcorrencia() : telaEquipe();
+    const tela = S.view === "inicio" ? telaInicio() : S.view === "mapeamento" ? telaMapeamento() : S.view === "raiox" ? telaRaioX() : S.view === "regiao" ? telaRegiao() : S.view === "listas" ? telaListas() : S.view === "adms" ? telaAdms() : S.view === "vendas" ? telaVendas() : S.view === "oportunidades" ? telaOportunidades() : S.view === "propostas" ? telaPropostas() : S.view === "termos" ? telaTermos() : S.view === "clientes" ? telaClientes() : S.view === "agenda" ? telaAgenda() : S.view === "relatorios" ? telaRelatorios() : S.view === "indicadores" ? telaIndicadores() : S.view === "concorrencia" ? telaConcorrencia() : telaEquipe();
     return `<div data-pedaco="topo" class="pedaco">${topo()}</div><main class="${S.view === "inicio" ? "main-inicio" : ""}">${S.view === "inicio" ? tela : `<div data-pedaco="faixa" class="pedaco">${faixaAgenda()}</div><div data-pedaco="tela" class="pedaco">${S.voltarAtivo && !(S.view === "adms" && S.lg.sel) ? '<div class="voltar-barra"><button type="button" class="fc-voltar" data-acao="voltar">← Voltar</button></div>' : ""}${tela}</div>`}</main>`;
   }
   const PEDACOS = new Map();
@@ -519,6 +520,7 @@
     devolverForm(g);
     const gv = app.querySelector(".gaveta .painel"); if (gv && rolagem) gv.scrollTop = rolagem;
     if (window.Gaveta && app.querySelector(".upw-sec-files")) window.Gaveta.ligar(app);
+    if (window.RaioX && app.querySelector(".rx-palco")) window.RaioX.ligar(app);
     document.body.classList.toggle("com-gaveta", !!gv);
   }
 
@@ -527,6 +529,7 @@
     inicio: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
     agenda: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     mapeamento: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+    raiox: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6M11 8v6"/>',
     regiao: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
     listas: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
     concorrencia: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
@@ -540,14 +543,14 @@
     indicadores: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     equipe: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
   };
-  const NAV_GRUPOS = [["Geral", ["inicio", "agenda"]], ["Prospecção", ["mapeamento", "regiao", "listas", "concorrencia"]], ["Carteira", ["adms", "clientes"]], ["Comercial", ["vendas", "oportunidades", "propostas", "termos"]], ["Análises", ["relatorios", "indicadores"]]];
+  const NAV_GRUPOS = [["Geral", ["inicio", "agenda"]], ["Prospecção", ["mapeamento", "raiox", "regiao", "listas", "concorrencia"]], ["Carteira", ["adms", "clientes"]], ["Comercial", ["vendas", "oportunidades", "propostas", "termos"]], ["Análises", ["relatorios", "indicadores"]]];
   const navIco = (k) => `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONE[k] || NAV_ICONE.inicio}</svg>`;
   function topo() {
     const nAg = S.ag?.carregado ? pendentesAgenda() : 0;
     if (!S.op.lista && !S.op.carregando && !S.op.erro && S.perfil?.aprovado) setTimeout(() => carregarOportunidades(true), 0);
     const nCc = S.cc.carregado ? S.cc.eventos.filter(brechaAtiva).length : 0;
     // [chave, nome, contador]
-    let nav = [["inicio", "Início"], ["agenda", "Agenda", nAg], ["mapeamento", "Mapeamento"], ["regiao", "Região"], ["listas", "Listas"], ["concorrencia", "Concorrência", nCc], ["adms", "Administradoras"], ["vendas", "Vendas"], ["oportunidades", rotuloNavOp()], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
+    let nav = [["inicio", "Início"], ["agenda", "Agenda", nAg], ["mapeamento", "Mapeamento"], ["raiox", "Raio-X"], ["regiao", "Região"], ["listas", "Listas"], ["concorrencia", "Concorrência", nCc], ["adms", "Administradoras"], ["vendas", "Vendas"], ["oportunidades", rotuloNavOp()], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
     if (ehVendedor()) nav = nav.filter(([k]) => !["mapeamento", "regiao", "listas"].includes(k));
     if (ehPos()) { nav.push(["clientes", "Clientes"]); nav = nav.filter(([k]) => ["inicio", "agenda", "clientes", "vendas", "adms"].includes(k)); }
     if (ehGestor()) nav = [["inicio", "Início"], ["agenda", "Agenda do time", nAg], ["oportunidades", "Oportunidades"], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
@@ -5786,7 +5789,408 @@
       if (error) { toast("Não deu para excluir."); return; } T.lista = T.lista.filter((y) => y.id !== x.id); render(); toast("Termo excluído.");
     }
   });
-  const VIEWS = ["inicio", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "termos", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
+
+  /* ---- Raio-X: digita o nome e a cidade (ou cola o print do Google) e o sistema acha a administradora:
+     dono (sócios na Receita), CNPJ, telefones e e-mail. Procura primeiro no banco (tabela empresas / view mapa);
+     se não achar, lista a cidade na fonte pública (acao "listar" de buscar-administradoras), grava as parecidas
+     (acao "gravar") e mostra. O print é lido no navegador (Tesseract.js, carregado só na hora). */
+  S.rx = { fase: "entrada", aba: "nome", nome: "", cidade: "", lista: "", buscando: false, etapa: "", res: null, print: null, fila: [], filaSel: -1 };
+  const RX_COLS = "cnpj,cnpj_basico,razao_social,nome_fantasia,situacao,data_inicio,tipo,uf,municipio,logradouro,numero,complemento,bairro,cep,telefone1,telefone2,whatsapp,email,porte,site,site_situacao,sistema,sistema_status,sistema_marcado,sistema_pista,sistema_em,removido";
+  const RX_TITULOS = [
+    ["Qual vai ser a ", "próxima administradora", " que vamos prospectar?"],
+    ["Toda administradora tem um dono. ", "Vamos descobrir quem é.", ""],
+    ["Achou no Google? ", "Em segundos você sabe com quem falar.", ""],
+  ];
+  // palavras que quase toda administradora tem no nome: não servem para diferenciar uma da outra
+  const RX_GENERICAS = new Set(("ltda me epp eireli sa s a ss slu cia de da do das dos e em o a the administracao administracoes administradora administradoras adm adms admin "
+    + "condominio condominios condominial condominiais condom predial prediais imoveis imovel imobiliaria imobiliarias bens servicos servico gestao gestora assessoria consultoria "
+    + "sindico sindicos sindica profissional empreendimentos negocios solucoes grupo empresa empresarial").split(" "));
+  const rxPalavras = (s) => norm(s).replace(/&/g, " e ").replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
+  // 0 a 1: quanto do nome digitado aparece no nome da empresa (as palavras que diferenciam valem mais)
+  function rxNota(q, r) {
+    const alvo = rxPalavras(`${r.razao_social || ""} ${r.nome_fantasia || r.nome || ""}`); if (!alvo.length) return 0;
+    const todas = rxPalavras(q).filter((w) => w.length >= 2), nucleo = todas.filter((w) => !RX_GENERICAS.has(w) && w.length >= 3);
+    const usa = nucleo.length ? nucleo : todas; if (!usa.length) return 0;
+    const tem = (w) => alvo.some((a) => a === w || (w.length >= 4 && (a.startsWith(w) || w.startsWith(a) && a.length >= 4)));
+    let n = usa.filter(tem).length / usa.length;
+    if (nucleo.length && todas.length > nucleo.length) n = n * .85 + .15 * (todas.filter(tem).length / todas.length);
+    return Math.round(n * 100) / 100;
+  }
+  const rxDigitos = (s) => String(s || "").replace(/\D/g, "");
+  function rxFone(s) {
+    let d = rxDigitos(s); if (d.startsWith("55") && d.length >= 12) d = d.slice(2); if (d.length < 10 || d.length > 11) return "";
+    const n = d.slice(2); return n.length === 9 ? `(${d.slice(0, 2)}) ${n.slice(0, 5)}-${n.slice(5)}` : `(${d.slice(0, 2)}) ${n.slice(0, 4)}-${n.slice(4)}`;
+  }
+  // "Mongaguá/SP", "Mongaguá - SP", "Mongaguá, São Paulo", "Mongaguá"
+  function rxCidade(t) {
+    let s = String(t || "").trim().replace(/\s+/g, " "); if (!s) return { cidade: "", uf: "" };
+    let m = s.match(/^(.*?)[\s,/-]+([A-Za-z]{2})$/);
+    if (m && UFS.some((u) => u[0] === m[2].toUpperCase())) return { cidade: m[1].trim(), uf: m[2].toUpperCase() };
+    m = s.match(/^(.*?)[,/-]\s*([^,/-]+)$/);
+    if (m) { const u = UFS.find((x) => norm(x[1]) === norm(m[2])); if (u) return { cidade: m[1].trim(), uf: u[0] }; }
+    return { cidade: s, uf: "" };
+  }
+  const rxDono = (s) => /administrador|presidente|diretor|titular|empres[aá]rio/i.test(s.qualificacao || "");
+
+  // procura no banco: pelo CNPJ, pelo telefone do print ou pelo nome (na cidade, ou no Brasil todo se não tiver cidade)
+  async function rxNoBanco({ nome, cidade, uf, tel, cnpj }) {
+    if (cnpj) { const { data } = await sb.from("mapa").select(RX_COLS).eq("cnpj", cnpj).limit(1); return { rows: data || [], porTel: false }; }
+    if (tel) {
+      const { data } = await sb.from("mapa").select(RX_COLS).or(`telefone1.eq.${tel},telefone2.eq.${tel}`).limit(20);
+      const ok = (data || []).filter((r) => !nome || rxNota(nome, r) >= .5);
+      if (ok.length) return { rows: ok, porTel: true };
+    }
+    if (!nome) return { rows: [], porTel: false };
+    let q = sb.from("mapa").select(RX_COLS).limit(3000);
+    if (cidade) q = q.ilike("municipio", norm(cidade).replace(/[%_]/g, ""));
+    if (uf) q = q.eq("uf", uf);
+    if (!cidade) {
+      const nucleo = rxPalavras(nome).filter((w) => !RX_GENERICAS.has(w) && w.length >= 3).sort((a, b) => b.length - a.length);
+      const w = nucleo[0] || rxPalavras(nome).sort((a, b) => b.length - a.length)[0]; if (!w) return { rows: [], porTel: false };
+      q = q.or(`razao_social.ilike.%${w}%,nome_fantasia.ilike.%${w}%`).limit(200);
+    }
+    const { data } = await q;
+    return { rows: (data || []).map((r) => ({ ...r, nota: rxNota(nome, r) })).filter((r) => r.nota >= .5).sort((a, b) => b.nota - a.nota).slice(0, 8), porTel: false };
+  }
+  // fora do banco: lista a cidade na fonte pública, separa as parecidas e grava (a função consulta a Receita)
+  async function rxNaFonte(nome, cidade, uf, avisar) {
+    const achadas = []; let pagina = 1, voltas = 0, total = 0;
+    while (pagina && voltas < 8) {
+      avisar(voltas ? `Procurando na lista de ${cidade}… (${fmtN(total)} empresas olhadas)` : `Não estava no sistema. Procurando na lista de ${cidade}…`);
+      const r = await chamar(FUNCAO, { acao: "listar", cidade, uf, pagina });
+      if (r.erro) return { erro: r.erro === "cidade_nao_encontrada" ? `Não achei a cidade "${cidade}/${uf}" na fonte. Confira o nome da cidade.` : "A fonte pública não respondeu agora. Tente de novo em instantes." };
+      total += (r.empresas || []).length;
+      for (const e of r.empresas || []) { const n = rxNota(nome, { razao_social: e.nome }); if (n >= .5) achadas.push({ ...e, nota: n }); }
+      if (achadas.some((a) => a.nota >= 1)) break;
+      pagina = r.proxima; voltas++;
+    }
+    if (!achadas.length) return { rows: [], olhadas: total };
+    achadas.sort((a, b) => b.nota - a.nota);
+    const cnpjs = achadas.slice(0, 5).map((a) => a.cnpj);
+    avisar("Achei. Buscando o dono e os telefones na Receita…");
+    const g = await chamar(FUNCAO, { acao: "gravar", cnpjs });
+    if (g.erro) return { erro: "Achei na lista, mas a Receita não respondeu agora. Tente de novo em instantes." };
+    const { data } = await sb.from("mapa").select(RX_COLS).in("cnpj", cnpjs);
+    const nota = new Map(achadas.map((a) => [a.cnpj, a.nota]));
+    return { rows: (data || []).map((r) => ({ ...r, nota: nota.get(r.cnpj) || rxNota(nome, r) })).sort((a, b) => b.nota - a.nota), olhadas: total, novas: true };
+  }
+  // uma busca completa: devolve { status: "achada" | "parecidas" | "nada" | "erro", cands, escolhido, porTel, msg }
+  async function rxProcurar(p, avisar = () => {}) {
+    const cnpj = rxDigitos(p.nome).length === 14 ? rxDigitos(p.nome) : "";
+    const tel = rxFone(p.tel), base = { ...p, cnpj, tel };
+    avisar(cnpj ? "Procurando o CNPJ…" : "Procurando nas empresas do sistema…");
+    let { rows, porTel } = await rxNoBanco(base);
+    if (cnpj && !rows.length) {
+      avisar("Buscando o CNPJ na Receita…");
+      const g = await chamar(FUNCAO, { acao: "gravar", cnpjs: [cnpj] });
+      if (g.erro) return { status: "erro", msg: "A Receita não respondeu agora. Tente de novo em instantes." };
+      if (g.holdings) return { status: "nada", msg: "Esse CNPJ é de uma holding (empresa de participações), não de uma administradora." };
+      rows = (await sb.from("mapa").select(RX_COLS).eq("cnpj", cnpj).limit(1)).data || [];
+    }
+    let fonte = false;
+    if (!cnpj && !porTel && !(rows[0]?.nota >= 1) && p.cidade) {
+      if (!p.uf) return { status: rows.length ? "parecidas" : "nada", cands: rows, msg: rows.length ? "" : "Coloque a UF junto da cidade (ex.: Mongaguá/SP) para eu procurar na Receita." };
+      const f = await rxNaFonte(p.nome, p.cidade, p.uf, avisar);
+      if (f.erro && !rows.length) return { status: "erro", msg: f.erro };
+      const vistos = new Set(rows.map((r) => r.cnpj));
+      rows = [...rows, ...(f.rows || []).filter((r) => !vistos.has(r.cnpj))].sort((a, b) => (b.nota || 0) - (a.nota || 0));
+      fonte = !!f.novas;
+      if (!rows.length) return { status: "nada", msg: `Olhei ${fmtN(f.olhadas || 0)} empresas de ${p.cidade}/${p.uf} e nenhuma tem esse nome. Tente só a palavra principal do nome, ou o CNPJ.` };
+    }
+    if (!rows.length) return { status: "nada", msg: p.cidade ? "Não achei. Confira o nome e a cidade." : "Não achei no sistema. Coloque a cidade com a UF (ex.: Mongaguá/SP) para eu procurar na Receita." };
+    rows = rows.filter((r) => !r.removido || rows.length === 1);
+    await carregarSocios(rows.map((r) => r.cnpj_basico));
+    // confere pelo telefone do print quando ele veio
+    if (tel && !porTel) { const t = rows.find((r) => r.telefone1 === tel || r.telefone2 === tel); if (t) { porTel = true; rows = [t, ...rows.filter((r) => r !== t)]; } }
+    const fortes = rows.filter((r) => (r.nota ?? 1) >= 1);
+    const certo = cnpj || porTel || rows.length === 1 || fortes.length === 1;
+    const escolhido = certo ? (porTel || cnpj ? rows[0] : fortes[0] || rows[0]).cnpj : null;
+    return { status: certo ? "achada" : "parecidas", cands: rows.slice(0, 8), escolhido, porTel, fonte };
+  }
+
+  // ---- leitura do print (no navegador)
+  let rxOcr = null;
+  function rxCarregarOcr() {
+    if (window.Tesseract) return Promise.resolve();
+    if (!rxOcr) rxOcr = new Promise((ok, falha) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; s.onload = ok; s.onerror = () => { rxOcr = null; falha(new Error("ocr")); }; document.head.appendChild(s); });
+    return rxOcr;
+  }
+  const RX_ESTADOS = new Map(UFS.map(([s, n]) => [norm(n), s]));
+  function rxLerTexto(txt) {
+    const linhas = String(txt || "").split(/\n+/).map((l) => l.replace(/[|•·]+/g, " ").replace(/\s+/g, " ").trim()).filter((l) => l.length > 2);
+    const tudo = linhas.join("\n");
+    const tm = tudo.match(/\(?\b(\d{2})\)?\s*(9?\d{4})\s*[-.\s]?\s*(\d{4})\b/);
+    const tel = tm ? rxFone(tm[1] + tm[2] + tm[3]) : "";
+    let cidade = "", uf = "", endereco = "";
+    const end = linhas.find((l) => /^endere[cç]o/i.test(l));
+    if (end) {
+      endereco = end.replace(/^endere[cç]o\s*:?\s*/i, "");
+      const i = linhas.indexOf(end), cont = linhas[i + 1] && /\d{5}-?\d{3}/.test(linhas[i + 1]) ? " " + linhas[i + 1] : "";
+      const m = (endereco + cont).match(/-\s*([A-Za-zÀ-ú' .]+?)\s*-\s*([A-Z]{2})\b/);
+      if (m) { cidade = m[1].trim(); uf = m[2]; }
+      endereco = endereco.replace(/,?\s*\d{5}-?\d{3}.*$/, "").replace(/,?\s*[A-Za-zÀ-ú' .]+\s*-\s*[A-Z]{2}\b.*$/, "").trim();
+    }
+    if (!cidade) {
+      const m = tudo.match(/\bem\s+([A-ZÀ-Ú][A-Za-zÀ-ú' ]+?),\s*([A-Za-zÀ-ú ]+?)\s*(?:\n|$)/);
+      if (m) { cidade = m[1].trim(); uf = RX_ESTADOS.get(norm(m[2])) || ""; }
+    }
+    const ruim = (l) => /:|avalia|ver fotos|ver por fora|rotas|^site\b|hor[aá]rio|aberto|fecha|reabre|escrit[oó]rio da empresa|google/i.test(l) || (l.replace(/[^0-9]/g, "").length > l.length / 3);
+    let nome = linhas.find((l) => !ruim(l) && l.length <= 70 && /administra|condom|\badm\b|im[oó]ve|imobili|s[ií]ndic|gest[aã]o|predial/i.test(l)) || "";
+    if (!nome) { const i = linhas.findIndex((l) => /^\d[,.]\d\b/.test(l)); if (i > 0 && !ruim(linhas[i - 1])) nome = linhas[i - 1]; }
+    if (!nome) nome = linhas.filter((l) => !ruim(l) && /[a-zà-ú]{3}/i.test(l)).slice(0, 6).sort((a, b) => b.length - a.length)[0] || "";
+    return { nome: nome.replace(/[^\wÀ-ú&.'\- ]+/g, "").trim(), tel, cidade, uf, endereco };
+  }
+  async function rxLerPrint(arquivo) {
+    const R = S.rx;
+    if (R.print?.url) URL.revokeObjectURL(R.print.url);
+    R.print = { url: URL.createObjectURL(arquivo), lendo: true, prog: 0, campos: null };
+    R.fase = "busca"; R.aba = "print"; R.res = null; R.filaSel = -1; rxPintar(true);
+    try {
+      await rxCarregarOcr();
+      const { data } = await window.Tesseract.recognize(arquivo, "por", { logger: (m) => { if (m.status === "recognizing text" && S.rx.print) { S.rx.print.prog = Math.round(m.progress * 100); const el = $("#rx-prog"); if (el) el.textContent = `${S.rx.print.prog}%`; } } });
+      const c = rxLerTexto(data.text);
+      R.print.lendo = false; R.print.campos = c;
+      if (!c.nome && !c.tel) { R.erro = ""; R.etapa = ""; R.print.falhou = true; rxPintar(); return; }
+      R.nome = c.nome; R.cidade = c.cidade ? `${c.cidade}${c.uf ? "/" + c.uf : ""}` : "";
+      rxPintar();
+      await rxBuscar({ nome: c.nome, cidade: c.cidade, uf: c.uf, tel: c.tel });
+    } catch (e) {
+      console.error(e); R.print.lendo = false; R.print.falhou = true; rxPintar();
+    }
+  }
+
+  async function rxBuscar(p) {
+    const R = S.rx; if (R.buscando) return;
+    R.buscando = true; R.res = null; R.filaSel = -1; R.etapa = "Procurando…"; rxPintar();
+    try { R.res = await rxProcurar(p, (t) => { R.etapa = t; const el = $("#rx-status"); if (el) el.textContent = t; }); R.res.q = p; }
+    catch (e) { console.error(e); R.res = { status: "erro", msg: "Algo deu errado na busca. Tente de novo." }; }
+    finally { R.buscando = false; R.etapa = ""; if (R.res?.escolhido) rxGuardarRecente(R.res); rxPintar(); }
+  }
+  async function rxRodarFila(texto) {
+    const R = S.rx;
+    const itens = String(texto || "").split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 30).map((l) => {
+      const m = l.match(/^(.*?)\s+[-–—|;]\s+(.+)$/) || l.match(/^(.*?),\s*(.+)$/);
+      const { cidade, uf } = rxCidade(m ? m[2] : "");
+      return { nome: (m ? m[1] : l).trim(), cidade, uf, status: "fila", res: null };
+    });
+    if (!itens.length) { toast("Escreva uma administradora por linha, com a cidade."); return; }
+    R.fila = itens; R.res = null; R.filaSel = -1; R.buscando = true; rxPintar();
+    for (let i = 0; i < itens.length; i++) {
+      const it = itens[i]; it.status = "buscando"; R.etapa = `Procurando ${i + 1} de ${itens.length}: ${it.nome}`; rxPintar();
+      try { it.res = await rxProcurar(it, (t) => { const el = $("#rx-status"); if (el) el.textContent = `${i + 1} de ${itens.length} · ${t}`; }); it.res.q = it; }
+      catch { it.res = { status: "erro", msg: "Algo deu errado." }; }
+      it.status = it.res.status;
+      if (it.res.escolhido) rxGuardarRecente(it.res);
+      if (R.filaSel < 0 && it.res.status === "achada") R.filaSel = i;
+    }
+    R.buscando = false; R.etapa = ""; rxPintar();
+  }
+
+  // últimas consultas (só neste navegador)
+  const rxRecentes = () => { try { return JSON.parse(localStorage.getItem("rx-recentes") || "[]"); } catch { return []; } };
+  function rxGuardarRecente(res) {
+    const r = res.cands?.find((x) => x.cnpj === res.escolhido); if (!r) return;
+    const l = [{ cnpj: r.cnpj, nome: nomeEmp(r), cidade: titulo(r.municipio || ""), uf: r.uf || "" }, ...rxRecentes().filter((x) => x.cnpj !== r.cnpj)].slice(0, 8);
+    try { localStorage.setItem("rx-recentes", JSON.stringify(l)); } catch { /* sem armazenamento */ }
+  }
+
+  // ---- tela
+  const rxResAtual = () => (S.rx.filaSel >= 0 ? S.rx.fila[S.rx.filaSel]?.res : S.rx.res);
+  function rxCaixa() {
+    const R = S.rx;
+    if (R.fase === "entrada") return `<div class="rx-palco-botao rx-alvo"><span class="rx-anel" aria-hidden="true" data-texto="Nome e cidade · Print do Google · Dono · CNPJ · Telefone · "></span>
+      <button type="button" class="rx-cta" data-acao="rx-abrir"><span>Procurar</span><span>agora</span><span class="rx-seta" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button></div>`;
+    const aba = (k, l) => `<button type="button" class="rx-aba" data-acao="rx-aba" data-aba="${k}" aria-pressed="${R.aba === k}">${l}</button>`;
+    const dis = R.buscando ? "disabled" : "";
+    let corpo = "";
+    if (R.aba === "nome") corpo = `<form class="rx-form" data-acao="rx-buscar" autocomplete="off">
+        <label class="rx-campo rx-c-nome">Nome da administradora ou CNPJ<input name="nome" value="${esc(R.nome)}" placeholder="Ex.: Lazer Administração" required ${dis}></label>
+        <label class="rx-campo rx-c-cid">Cidade/UF<input name="cidade" value="${esc(R.cidade)}" placeholder="Ex.: Mongaguá/SP" ${dis}></label>
+        <button type="submit" class="rx-ir" ${dis}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Fazer raio-X</button></form>`;
+    else if (R.aba === "print") corpo = `<label class="rx-solta${R.print?.lendo ? " lendo" : ""}"><input type="file" accept="image/*" class="rx-arquivo" hidden ${dis}>
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>
+        <b>${R.print?.lendo ? `Lendo o print… <span id="rx-prog">${R.print.prog || 0}%</span>` : "Cole o print aqui"}</b><span>Ctrl + V em qualquer lugar da página, arraste a imagem ou clique para escolher. Serve o cartão do Google, um site ou um anúncio. A imagem não sai do seu computador.</span></label>`;
+    else corpo = `<form class="rx-form rx-form-lista" data-acao="rx-fila"><label class="rx-campo">Uma administradora por linha, com a cidade
+        <textarea name="lista" rows="5" placeholder="Exata Administração - Santos/SP&#10;Metra Condomínios - Praia Grande/SP" ${dis}>${esc(R.lista)}</textarea></label>
+        <button type="submit" class="rx-ir" ${dis}>Fazer raio-X da lista</button></form>`;
+    return `<div class="rx-caixa rx-alvo"><div class="rx-abas" role="group" aria-label="Como procurar">${aba("nome", "Nome e cidade")}${aba("print", "Colar print")}${aba("lista", "Várias de uma vez")}</div>${corpo}
+      <p class="rx-status" id="rx-status" role="status">${esc(R.etapa)}</p></div>`;
+  }
+  function rxPessoas(r) {
+    const soc = [...(S.socios.get(r.cnpj_basico) || [])].sort((a, b) => Number(rxDono(b)) - Number(rxDono(a)));
+    if (!soc.length) return `<div class="rx-donos-vazio">A Receita não informa os sócios desta empresa. Na ligação, pergunte quem é o responsável.</div>`;
+    const donos = soc.filter(rxDono);
+    const nota = donos.length > 1 ? `Os ${donos.length} são sócios-administradores na Receita. Na ligação, peça por qualquer um deles.` : donos.length ? "Peça por este nome na ligação." : "Ninguém aparece como administrador na Receita: peça pelo sócio.";
+    return `<div class="rx-donos">${soc.slice(0, 6).map((s) => `<div class="rx-dono${rxDono(s) ? " principal" : ""}"><span class="rx-ini">${esc(ini(s.nome))}</span><span class="rx-dn"><b>${esc(nomeBonito(s.nome))}</b><span>${esc(s.qualificacao || "Sócio")}</span></span>
+      <button type="button" class="rx-copiar" data-acao="rx-copiar" data-txt="${esc(nomeBonito(s.nome))}" aria-label="Copiar o nome ${esc(nomeBonito(s.nome))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button></div>`).join("")}</div>
+      <p class="rx-nota">${nota}${soc.length > 6 ? ` Mais ${soc.length - 6} sócios na Receita.` : ""}</p>`;
+  }
+  function rxSistema(r) {
+    const s = sistemaDe(r), p = pistaDe(r);
+    if (s.nome) return `<div class="rx-sis ${s.nome === NOSSO ? "nosso" : "ok"}"><span class="rx-rot">Sistema que usa</span><b>${esc(s.nome === NOSSO ? "SCC Online · já é cliente" : nomeSistema(s.nome))}</b><span>${s.nivel === "confirmado" ? "Confirmado pelo time." : "Visto pelo link do portal no site dela."}</span></div>`;
+    if (p) return `<div class="rx-sis pista"><span class="rx-rot">Sistema que usa</span><b>Pista: ${esc(nomeSistema(p))}</b><span>Existe um portal com o nome dela. Confirme na ligação.</span></div>`;
+    const dom = String(r.email || "").split("@")[1] || "";
+    const porque = !r.email ? "Sem e-mail na Receita, então não há site para olhar." : /gmail|hotmail|outlook|yahoo|terra|uol|bol|live|icloud|globo|ig\./i.test(dom) ? `O e-mail é de provedor (${esc(dom)}), então não há site próprio para olhar.` : r.sistema_em ? `O site ${esc(r.site || dom)} não mostra o sistema.` : "";
+    return `<div class="rx-sis aviso"><span class="rx-rot">Sistema que usa</span><b>${r.sistema_em || porque ? "Não deu para saber" : "Ainda não verificado"}</b><span>${porque || "Dá para olhar o site dela agora."} ${porque ? "Vale perguntar na ligação." : ""}</span>
+      ${!r.sistema_em && !porque ? `<button type="button" class="rx-mini" data-acao="rx-sistema" data-cnpj="${r.cnpj}">Verificar o site</button>` : ""}</div>`;
+  }
+  function rxCartao(r, res) {
+    const tels = [...new Set([r.telefone1, r.telefone2].filter(Boolean))];
+    const zap = r.whatsapp || tels.map((t) => rxDigitos(t)).find((d) => d.length === 11 && d[2] === "9");
+    const ano = r.data_inicio ? r.data_inicio.slice(0, 4) : "";
+    const ativa = /ativa/i.test(r.situacao || "") && !/inativa/i.test(r.situacao || "");
+    const end = [titulo(r.logradouro || ""), r.numero].filter(Boolean).join(", ") + (r.bairro ? ` · ${titulo(r.bairro)}` : "");
+    const f = S.lg.carregado ? fichaDoCnpj(r.cnpj) : null;
+    const telPrint = res?.q?.tel && tels.includes(rxFone(res.q.tel));
+    return `<article class="rx-res" data-cnpj="${r.cnpj}">
+      <div class="rx-res-cab"><span class="rx-logo">${esc(ini(nomeEmp(r)))}</span>
+        <div class="rx-res-nome"><h2>${esc(nomeEmp(r))}</h2>${r.nome_fantasia ? `<span class="rx-razao">${esc(r.razao_social || "")}</span>` : r.razao_social && nomeEmp(r) !== titulo(r.razao_social) ? `<span class="rx-razao">${esc(r.razao_social)}</span>` : ""}
+          <div class="rx-selos"><span class="selo ${ativa ? "s-conf" : "s-errado"}">${ativa ? "Ativa na Receita" : esc(titulo(r.situacao || "Situação não informada"))}</span>${r.municipio ? `<span class="selo s-ident">${esc(titulo(r.municipio))}/${esc(r.uf || "")}</span>` : ""}${ano ? `<span class="selo s-ident">Desde ${ano}</span>` : ""}${r.porte ? `<span class="selo s-ident">${esc(r.porte)}</span>` : ""}${res?.fonte ? '<span class="selo s-roxo">Nova no sistema</span>' : ""}</div></div>
+        ${telPrint || res?.porTel ? `<div class="rx-confere"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>É ela: o telefone do print é o mesmo do CNPJ</div>` : ""}
+      </div>
+      <div class="rx-bloco-dono"><span class="rx-sec">Quem é o dono</span>${rxPessoas(r)}</div>
+      <div class="rx-dados">
+        <div class="rx-tel"><span class="rx-rot">Telefone${tels.length > 1 ? "s" : ""} do CNPJ</span>${tels.length ? tels.map((t) => `<div class="rx-num"><b class="num">${esc(t)}</b><a class="rx-ligar" href="tel:+55${rxDigitos(t)}">Ligar</a></div>`).join("") : '<b class="fraco">Sem telefone na Receita</b>'}
+          ${zap ? `<a class="rx-zap" href="https://wa.me/${rxDigitos(zap).length <= 11 ? "55" : ""}${rxDigitos(zap)}" target="_blank" rel="noopener">WhatsApp ${r.whatsapp ? "do site" : ""}</a>` : ""}</div>
+        <div class="rx-info"><div><span class="rx-rot">CNPJ</span><b class="num">${fmtCnpj(r.cnpj)}</b></div>
+          <div><span class="rx-rot">E-mail</span>${r.email ? `<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : '<span class="fraco">Não informado</span>'}</div>
+          <div><span class="rx-rot">Endereço</span><span>${esc(end || "Não informado")}${r.cep ? ` · ${esc(String(r.cep).replace(/^(\d{5})(\d{3})$/, "$1-$2"))}` : ""}</span></div></div>
+        ${rxSistema(r)}
+      </div>
+      <div class="rx-acoes"><button type="button" class="rx-principal" data-acao="rx-ficha" data-cnpj="${r.cnpj}">${f ? "Abrir ficha" : "Cadastrar e abrir ficha"}</button>
+        <button type="button" class="btn btn-sec" data-acao="rx-tudo" data-cnpj="${r.cnpj}">Copiar tudo</button>
+        <span class="rx-onde">${f ? "Você já tem ficha dela" : res?.fonte ? "Acabou de entrar no mapeamento" : "Já está no mapeamento"}</span></div>
+    </article>`;
+  }
+  function rxResultado() {
+    const R = S.rx, res = rxResAtual();
+    if (R.buscando && !R.fila.length) return `<div class="rx-res rx-esperando"><span class="rx-radar" aria-hidden="true"></span><b>${esc(R.etapa || "Procurando…")}</b><span class="fraco t13">Quando a administradora não está no sistema, a busca na Receita leva alguns segundos.</span></div>`;
+    if (!res) return "";
+    if (res.status === "erro" || res.status === "nada") return `<div class="rx-res rx-vazio"><b>${res.status === "erro" ? "Não deu certo" : "Não encontrei"}</b><span>${esc(res.msg || "")}</span></div>`;
+    const sel = res.cands.find((x) => x.cnpj === res.escolhido);
+    if (sel) return rxCartao(sel, res) + (res.cands.length > 1 ? `<details class="rx-outras"><summary>Não é esta? Ver mais ${res.cands.length - 1} parecida${res.cands.length > 2 ? "s" : ""}</summary>${rxLista(res.cands.filter((x) => x !== sel))}</details>` : "");
+    return `<div class="rx-res rx-escolha"><div class="rx-escolha-cab"><b>Encontrei ${res.cands.length} parecidas</b><span class="fraco t13">Qual delas é a que você procura?</span></div>${rxLista(res.cands)}</div>`;
+  }
+  const rxLista = (cands) => `<div class="rx-cands">${cands.map((r) => { const soc = (S.socios.get(r.cnpj_basico) || []).filter(rxDono); return `<button type="button" class="rx-cand" data-acao="rx-escolher" data-cnpj="${r.cnpj}">
+      <span class="rx-ini">${esc(ini(nomeEmp(r)))}</span><span class="rx-dn"><b>${esc(nomeEmp(r))}</b><span>${esc(titulo(r.municipio || ""))}/${esc(r.uf || "")} · ${fmtCnpj(r.cnpj)}${soc[0] ? ` · ${esc(nomeBonito(soc[0].nome))}` : ""}</span></span><span class="rx-e">É esta →</span></button>`; }).join("")}</div>`;
+  function rxLado() {
+    const R = S.rx, p = R.print, partes = [];
+    if (p) {
+      const c = p.campos;
+      partes.push(`<section class="cartao rx-lado-c"><div class="rx-lado-cab"><b>Print lido</b>${p.lendo ? '<span class="selo s-amarelo">Lendo…</span>' : c && !p.falhou ? `<span class="selo s-conf">${[c.nome, c.tel, c.endereco, c.cidade].filter(Boolean).length} de 4 campos</span>` : '<span class="selo s-errado">Não consegui ler</span>'}</div>
+        <div class="rx-print${p.lendo ? " lendo" : ""}"><img src="${p.url}" alt="Print colado"><span class="rx-varre" aria-hidden="true"></span></div>
+        ${c ? `<dl class="rx-lidos"><div><dt>Nome</dt><dd>${esc(c.nome || "—")}</dd></div><div><dt>Telefone</dt><dd>${esc(c.tel || "—")}</dd></div><div><dt>Endereço</dt><dd>${esc(c.endereco || "—")}</dd></div><div><dt>Cidade</dt><dd>${esc(c.cidade ? c.cidade + (c.uf ? "/" + c.uf : "") : "—")}</dd></div></dl>` : ""}
+        ${p.falhou ? '<p class="t13 fraco" style="margin:0">Não deu para ler o nome nem o telefone. Digite na aba "Nome e cidade".</p>' : ""}</section>`);
+    }
+    if (R.fila.length) {
+      const cor = { achada: ["s-conf", "Achada"], parecidas: ["s-amarelo", "Escolher"], nada: ["s-errado", "Não achada"], erro: ["s-errado", "Erro"], buscando: ["s-ident", "Procurando…"], fila: ["s-vazio", "Na fila"] };
+      partes.push(`<section class="cartao rx-lado-c"><div class="rx-lado-cab"><b>Lista</b><span class="t12 fraco">${R.fila.filter((x) => x.status === "achada").length} de ${R.fila.length} achadas</span></div>
+        <div class="rx-fila">${R.fila.map((it, i) => { const [cl, tx] = cor[it.status] || cor.fila; const r = it.res?.cands?.find((x) => x.cnpj === it.res.escolhido); return `<button type="button" class="rx-fila-i" data-acao="rx-fila-sel" data-i="${i}" aria-pressed="${R.filaSel === i}" ${it.res ? "" : "disabled"}>
+          <span class="rx-dn"><b>${esc(r ? nomeEmp(r) : it.nome)}</b><span>${esc(it.cidade || "sem cidade")}${it.uf ? "/" + it.uf : ""}</span></span><span class="selo ${cl}">${tx}</span></button>`; }).join("")}</div></section>`);
+    }
+    const rec = rxRecentes();
+    if (!p && !R.fila.length && rec.length) partes.push(`<section class="cartao rx-lado-c"><div class="rx-lado-cab"><b>Últimas consultas</b></div><div class="rx-fila">${rec.map((x) => `<button type="button" class="rx-fila-i" data-acao="rx-recente" data-cnpj="${x.cnpj}"><span class="rx-dn"><b>${esc(x.nome)}</b><span>${esc(x.cidade)}${x.uf ? "/" + x.uf : ""}</span></span><span class="rx-e">Ver →</span></button>`).join("")}</div></section>`);
+    return partes.join("");
+  }
+  function rxCorpo() {
+    const res = rxResultado(), lado = rxLado();
+    return res || lado ? `<div class="rx-corpo${lado ? "" : " so-res"}"><div class="rx-col">${res}</div>${lado ? `<aside class="rx-col-lado">${lado}</aside>` : ""}</div>` : "";
+  }
+  function telaRaioX() {
+    const R = S.rx, compacto = R.fase === "busca" && (R.res || R.fila.length || R.buscando || R.print);
+    return `<section class="rx-palco${compacto ? " compacto" : ""}" aria-labelledby="rx-titulo">
+      <canvas class="rx-cv" aria-hidden="true"></canvas>
+      <div class="rx-in">
+        <p class="rx-eti"><span class="rx-ponto" aria-hidden="true"></span>Raio-X da administradora</p>
+        <div class="rx-tits" id="rx-titulo">${RX_TITULOS.map(([a, b, c], i) => `<h1 class="rx-tit${i === 0 ? " rx-on" : ""}" ${i ? 'aria-hidden="true"' : ""}>${esc(a)}<em>${esc(b)}</em>${esc(c)}</h1>`).join("")}</div>
+        <div class="rx-meio">${rxCaixa()}</div>
+        <ul class="rx-garantias"><li>Procura primeiro nas empresas do sistema</li><li>Confere na Receita</li><li>Aceita print do Google</li></ul>
+      </div>
+    </section>
+    <div class="rx-baixo">${rxCorpo()}</div>`;
+  }
+  // redesenha só o que mudou na página (o campo magnético continua rodando)
+  function rxPintar(caixa) {
+    if (S.view !== "raiox") return;
+    const palco = app.querySelector(".rx-palco"); if (!palco) { renderDados(); return; }
+    const R = S.rx, compacto = R.fase === "busca" && !!(R.res || R.fila.length || R.buscando || R.print);
+    palco.classList.toggle("compacto", compacto);
+    const meio = palco.querySelector(".rx-meio");
+    const ativo = document.activeElement, foco = ativo && meio.contains(ativo) ? ativo.name : null;
+    if (caixa !== false) { meio.innerHTML = rxCaixa(); if (foco) meio.querySelector(`[name="${foco}"]`)?.focus(); }
+    app.querySelector(".rx-baixo").innerHTML = rxCorpo();
+    // o pedaço "tela" guardado passa a ser o atual: a próxima atualização de dados não redesenha a página à toa
+    const t = document.createElement("template"); t.innerHTML = htmlLogado();
+    const n = t.content.querySelector('[data-pedaco="tela"]'); if (n) PEDACOS.set("tela", n.outerHTML);
+    requestAnimationFrame(() => window.RaioX?.medir());
+  }
+  function rxTextoTudo(r) {
+    const soc = (S.socios.get(r.cnpj_basico) || []).map((s) => `${nomeBonito(s.nome)} (${s.qualificacao || "Sócio"})`);
+    return [nomeEmp(r), r.razao_social, `CNPJ: ${fmtCnpj(r.cnpj)}`, soc.length ? `Sócios: ${soc.join("; ")}` : "", `Telefone: ${[r.telefone1, r.telefone2].filter(Boolean).join(" / ") || "não informado"}`,
+      r.email ? `E-mail: ${r.email}` : "", `Endereço: ${[titulo(r.logradouro || ""), r.numero].filter(Boolean).join(", ")}${r.bairro ? " - " + titulo(r.bairro) : ""} - ${titulo(r.municipio || "")}/${r.uf || ""}`].filter(Boolean).join("\n");
+  }
+  async function rxCopiar(txt) { try { await navigator.clipboard.writeText(txt); toast("Copiado."); } catch { toast("Não deu para copiar."); } }
+  const rxAchar = (cnpj) => { const res = rxResAtual(); return res?.cands?.find((x) => x.cnpj === cnpj); };
+
+  app.addEventListener("click", async (ev) => {
+    if (S.view !== "raiox") return;
+    const b = ev.target.closest("[data-acao]"); if (!b || !app.contains(b)) return;
+    const R = S.rx;
+    switch (b.dataset.acao) {
+      case "rx-abrir": R.fase = "busca"; R.aba = "nome"; rxPintar(); window.RaioX?.onda(); setTimeout(() => app.querySelector('.rx-caixa [name="nome"]')?.focus(), 60); break;
+      case "rx-aba": R.aba = b.dataset.aba; rxPintar(); break;
+      case "rx-escolher": { const res = rxResAtual(); if (res) { res.escolhido = b.dataset.cnpj; res.porTel = false; res.status = "achada"; rxGuardarRecente(res); rxPintar(false); app.querySelector(".rx-baixo")?.scrollIntoView({ behavior: "smooth", block: "start" }); } break; }
+      case "rx-fila-sel": R.filaSel = +b.dataset.i; rxPintar(false); break;
+      case "rx-recente": R.fase = "busca"; R.fila = []; R.filaSel = -1; R.print = null; R.nome = b.querySelector("b")?.textContent || ""; await rxBuscar({ nome: b.dataset.cnpj }); break;
+      case "rx-copiar": rxCopiar(b.dataset.txt); break;
+      case "rx-tudo": { const r = rxAchar(b.dataset.cnpj); if (r) rxCopiar(rxTextoTudo(r)); break; }
+      case "rx-sistema": {
+        b.disabled = true; b.textContent = "Olhando o site…";
+        const x = await chamar(FUNCAO, { acao: "sistema", cnpjs: [b.dataset.cnpj] });
+        const r = rxAchar(b.dataset.cnpj), v = x.resultados?.[0];
+        if (r && v) Object.assign(r, { sistema: v.sistema, site: v.site, site_situacao: v.site_situacao, sistema_pista: v.sistema_pista, whatsapp: v.whatsapp || r.whatsapp, sistema_em: new Date().toISOString() });
+        else toast("Não deu para olhar o site agora.");
+        rxPintar(false); break;
+      }
+      case "rx-ficha": {
+        const r = rxAchar(b.dataset.cnpj); if (!r) return;
+        b.disabled = true; b.textContent = "Abrindo…";
+        await abrirFichaDaEmpresa(r); break;
+      }
+    }
+  });
+  app.addEventListener("submit", (ev) => {
+    if (S.view !== "raiox") return;
+    const f = ev.target, R = S.rx;
+    if (f.dataset.acao === "rx-buscar") {
+      ev.preventDefault();
+      R.nome = f.elements.nome.value.trim(); R.cidade = f.elements.cidade.value.trim(); if (!R.nome) return;
+      R.fila = []; R.print = null; const c = rxCidade(R.cidade);
+      rxBuscar({ nome: R.nome, cidade: c.cidade, uf: c.uf });
+    } else if (f.dataset.acao === "rx-fila") {
+      ev.preventDefault(); R.lista = f.elements.lista.value; R.print = null; rxRodarFila(R.lista);
+    }
+  });
+  app.addEventListener("input", (ev) => {
+    if (S.view !== "raiox" || !ev.target.closest(".rx-caixa")) return;
+    const t = ev.target; if (t.name === "nome") S.rx.nome = t.value; else if (t.name === "cidade") S.rx.cidade = t.value; else if (t.name === "lista") S.rx.lista = t.value;
+  });
+  app.addEventListener("change", (ev) => { if (S.view === "raiox" && ev.target.matches(".rx-arquivo") && ev.target.files[0]) rxLerPrint(ev.target.files[0]); });
+  app.addEventListener("dragover", (ev) => { if (S.view === "raiox" && ev.target.closest?.(".rx-palco")) { ev.preventDefault(); ev.target.closest(".rx-palco").classList.add("arrastando"); } });
+  app.addEventListener("dragleave", (ev) => { if (S.view === "raiox" && !ev.relatedTarget?.closest?.(".rx-palco")) app.querySelector(".rx-palco")?.classList.remove("arrastando"); });
+  app.addEventListener("drop", (ev) => {
+    if (S.view !== "raiox" || !ev.target.closest?.(".rx-palco")) return;
+    ev.preventDefault(); app.querySelector(".rx-palco")?.classList.remove("arrastando");
+    const a = [...(ev.dataTransfer?.files || [])].find((x) => x.type.startsWith("image/")); if (a && !S.rx.buscando) rxLerPrint(a);
+  });
+  // Ctrl+V com imagem em qualquer lugar da página do Raio-X
+  document.addEventListener("paste", (ev) => {
+    if (S.view !== "raiox" || S.rx.buscando || S.rx.print?.lendo) return;
+    const it = [...(ev.clipboardData?.items || [])].find((x) => x.type.startsWith("image/")); if (!it) return;
+    ev.preventDefault(); rxLerPrint(it.getAsFile());
+  });
+
+  const VIEWS = ["inicio", "raiox", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "termos", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
   const ROTA = {
     mapeamento: { emp: [() => S.sel, (v) => { S.rotaEmp = v; }] },
     adms: {
