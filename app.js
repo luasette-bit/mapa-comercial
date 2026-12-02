@@ -6027,11 +6027,11 @@
   }
   function rxSistema(r) {
     const s = sistemaDe(r), p = pistaDe(r);
-    if (s.nome) return `<div class="rx-sis ${s.nome === NOSSO ? "nosso" : "ok"}"><span class="rx-rot">Sistema que usa</span><b>${esc(s.nome === NOSSO ? "SCC Online · já é cliente" : nomeSistema(s.nome))}</b><span>${s.nivel === "confirmado" ? "Confirmado pelo time." : "Visto pelo link do portal no site dela."}</span></div>`;
-    if (p) return `<div class="rx-sis pista"><span class="rx-rot">Sistema que usa</span><b>Pista: ${esc(nomeSistema(p))}</b><span>Existe um portal com o nome dela. Confirme na ligação.</span></div>`;
+    if (s.nome) return `<div class="rx-sis ${s.nome === NOSSO ? "rx-s-nosso" : "rx-s-ok"}"><span class="rx-rot">Sistema que usa</span><b>${esc(s.nome === NOSSO ? "SCC Online · já é cliente" : nomeSistema(s.nome))}</b><span>${s.nivel === "confirmado" ? "Confirmado pelo time." : "Visto pelo link do portal no site dela."}</span></div>`;
+    if (p) return `<div class="rx-sis rx-s-pista"><span class="rx-rot">Sistema que usa</span><b>Pista: ${esc(nomeSistema(p))}</b><span>Existe um portal com o nome dela. Confirme na ligação.</span></div>`;
     const dom = String(r.email || "").split("@")[1] || "";
     const porque = !r.email ? "Sem e-mail na Receita, então não há site para olhar." : /gmail|hotmail|outlook|yahoo|terra|uol|bol|live|icloud|globo|ig\./i.test(dom) ? `O e-mail é de provedor (${esc(dom)}), então não há site próprio para olhar.` : r.sistema_em ? `O site ${esc(r.site || dom)} não mostra o sistema.` : "";
-    return `<div class="rx-sis aviso"><span class="rx-rot">Sistema que usa</span><b>${r.sistema_em || porque ? "Não deu para saber" : "Ainda não verificado"}</b><span>${porque || "Dá para olhar o site dela agora."} ${porque ? "Vale perguntar na ligação." : ""}</span>
+    return `<div class="rx-sis rx-s-aviso"><span class="rx-rot">Sistema que usa</span><b>${r.sistema_em || porque ? "Não deu para saber" : "Ainda não verificado"}</b><span>${porque || "Dá para olhar o site dela agora."} ${porque ? "Vale perguntar na ligação." : ""}</span>
       ${!r.sistema_em && !porque ? `<button type="button" class="rx-mini" data-acao="rx-sistema" data-cnpj="${r.cnpj}">Verificar o site</button>` : ""}</div>`;
   }
   function rxCartao(r, res) {

@@ -2847,10 +2847,10 @@ main.main-inicio { container-type: inline-size; }
 .rx-info > div { display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .rx-info b { font-size: 15px; color: var(--azul-escuro); }
 .rx-sis b { font-size: 16px; }
-.rx-sis.ok { background: var(--azul-claro); border-color: #C9D7F2; } .rx-sis.ok b { color: var(--azul); }
-.rx-sis.nosso { background: var(--verde-fundo); border-color: var(--verde-borda); } .rx-sis.nosso b { color: var(--verde); }
-.rx-sis.pista { background: var(--roxo-fundo); border-color: var(--roxo-borda); } .rx-sis.pista b { color: var(--roxo); }
-.rx-sis.aviso { background: var(--amarelo-faixa); border-color: var(--amarelo-borda); color: var(--amarelo-tinta); } .rx-sis.aviso b { color: #5a4300; } .rx-sis.aviso .rx-rot { color: var(--amarelo-tinta); }
+.rx-sis.rx-s-ok { background: var(--azul-claro); border-color: #C9D7F2; } .rx-sis.rx-s-ok b { color: var(--azul); }
+.rx-sis.rx-s-nosso { background: var(--verde-fundo); border-color: var(--verde-borda); } .rx-sis.rx-s-nosso b { color: var(--verde); }
+.rx-sis.rx-s-pista { background: var(--roxo-fundo); border-color: var(--roxo-borda); } .rx-sis.rx-s-pista b { color: var(--roxo); }
+.rx-sis.rx-s-aviso { background: var(--amarelo-faixa); border-color: var(--amarelo-borda); color: var(--amarelo-tinta); } .rx-sis.rx-s-aviso b { color: #5a4300; } .rx-sis.rx-s-aviso .rx-rot { color: var(--amarelo-tinta); }
 .rx-mini { align-self: flex-start; height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--amarelo-borda); background: #fff; color: var(--amarelo-tinta); font-weight: 600; }
 .rx-acoes { padding: 14px 24px; background: var(--cinza); border-top: 1px solid var(--linha-clara); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .rx-principal { height: 48px; padding: 0 22px; border: 0; border-radius: 12px; background: linear-gradient(90deg, #2C63DB, #39B3F0); color: #fff; font-weight: 600; font-size: 15px; box-shadow: 0 10px 22px rgba(57,179,240,.25); }
@@ -2903,3 +2903,4 @@ main.main-inicio { container-type: inline-size; }
   .rx-anel, .rx-caixa, .rx-res, .rx-radar::before, .rx-radar::after, .rx-print.lendo .rx-varre { animation: none !important; }
   .rx-tit { transition: none; }
 }
+.rx-res, .rx-baixo { text-align: left; }

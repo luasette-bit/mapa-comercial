@@ -323,7 +323,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v101 (01/12/2026)
 - Histórico da ficha: cada registro agora tem **Editar** ao lado de **Apagar**. Abre o próprio cartão em modo de edição para corrigir a anotação e a data (não aceita data futura). Salvar grava em `registros` (`texto`, `data`) e redesenha a ficha; Cancelar volta sem mudar nada. Quem só tem leitura não vê nenhum dos dois botões.
 
-## Raio-X (v110)
+## Raio-X (v110, ajuste v111)
 - Aba **Raio-X** no menu (Prospecção): digita o nome da administradora e a cidade/UF (ou o CNPJ), cola o print do Google ou joga uma lista (uma por linha, "Nome - Cidade/UF"). O sistema mostra quem é o dono (sócios na Receita, sócio-administrador primeiro), CNPJ, telefones com Ligar/WhatsApp, e-mail, endereço e o sistema que usa, com "Cadastrar e abrir ficha".
 - Busca: primeiro no banco (view `mapa`: pelo CNPJ, pelo telefone do print ou pelo nome na cidade); se não achar, lista a cidade na fonte pública (`buscar-administradoras`, acao "listar", até 8 chamadas) e grava as parecidas (acao "gravar"), que entram no mapeamento. O telefone do print confirma a empresa certa. Nomes parecidos demais viram uma lista para escolher.
 - Semelhança de nome (`rxNota`): conta as palavras que diferenciam (tira "administração", "condomínios", "ltda" etc.).
@@ -331,3 +331,4 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Entrada: `raiox.js` (campo magnético adaptado do "CTA Campo Magnético", Upward Creative Academy, nas cores do sistema). Os traços apontam para o botão "Procurar agora" e depois para a caixa de busca. Três títulos se revezam a cada 5,2 s. Depois da primeira busca o palco encolhe.
 - `rxPintar()` troca só a caixa e o resultado (o campo continua rodando) e atualiza o pedaço "tela" guardado.
 - Últimas consultas ficam só no navegador (`localStorage` "rx-recentes").
+- v111: classes do quadro "Sistema que usa" com prefixo rx-s- (a classe .aviso do sistema deixava o quadro centralizado).
