@@ -427,6 +427,7 @@
     const gv = app.querySelector(".gaveta .painel"); if (gv && rolagem) gv.scrollTop = rolagem;
     if (window.Gaveta && app.querySelector(".upw-sec-files")) window.Gaveta.ligar(app);
     if (window.RaioX && app.querySelector(".rx-palco")) window.RaioX.ligar(app);
+    if (window.Bolhas && app.querySelector(".upw-sec-bubbles")) window.Bolhas.ligar(app);
     document.body.classList.toggle("com-gaveta", !!gv);
     try { animarEntrada(gv); } catch (e) { console.warn(e); }
     sincronizarRota();
@@ -488,7 +489,7 @@
   function htmlLogado() {
     if (S.view !== "concorrencia") S.cc.abertura = false; // ao voltar para a Concorrência, a abertura toca de novo
     if (S.view === "clientes" && !ehPos()) S.view = "inicio";
-    const tela = S.view === "inicio" ? telaInicio() : S.view === "mapeamento" ? telaMapeamento() : S.view === "raiox" ? telaRaioX() : S.view === "regiao" ? telaRegiao() : S.view === "listas" ? telaListas() : S.view === "adms" ? telaAdms() : S.view === "vendas" ? telaVendas() : S.view === "oportunidades" ? telaOportunidades() : S.view === "propostas" ? telaPropostas() : S.view === "termos" ? telaTermos() : S.view === "clientes" ? telaClientes() : S.view === "agenda" ? telaAgenda() : S.view === "relatorios" ? telaRelatorios() : S.view === "indicadores" ? telaIndicadores() : S.view === "concorrencia" ? telaConcorrencia() : telaEquipe();
+    const tela = S.view === "inicio" ? telaInicio() : S.view === "mapeamento" ? telaMapeamento() : S.view === "raiox" ? telaRaioX() : S.view === "guia" ? telaGuia() : S.view === "regiao" ? telaRegiao() : S.view === "listas" ? telaListas() : S.view === "adms" ? telaAdms() : S.view === "vendas" ? telaVendas() : S.view === "oportunidades" ? telaOportunidades() : S.view === "propostas" ? telaPropostas() : S.view === "termos" ? telaTermos() : S.view === "clientes" ? telaClientes() : S.view === "agenda" ? telaAgenda() : S.view === "relatorios" ? telaRelatorios() : S.view === "indicadores" ? telaIndicadores() : S.view === "concorrencia" ? telaConcorrencia() : telaEquipe();
     return `<div data-pedaco="topo" class="pedaco">${topo()}</div><main class="${S.view === "inicio" ? "main-inicio" : ""}">${S.view === "inicio" ? tela : `<div data-pedaco="faixa" class="pedaco">${faixaAgenda()}</div><div data-pedaco="tela" class="pedaco">${S.voltarAtivo && !(S.view === "adms" && S.lg.sel) ? '<div class="voltar-barra"><button type="button" class="fc-voltar" data-acao="voltar">← Voltar</button></div>' : ""}${tela}</div>`}</main>`;
   }
   const PEDACOS = new Map();
@@ -521,6 +522,7 @@
     const gv = app.querySelector(".gaveta .painel"); if (gv && rolagem) gv.scrollTop = rolagem;
     if (window.Gaveta && app.querySelector(".upw-sec-files")) window.Gaveta.ligar(app);
     if (window.RaioX && app.querySelector(".rx-palco")) window.RaioX.ligar(app);
+    if (window.Bolhas && app.querySelector(".upw-sec-bubbles")) window.Bolhas.ligar(app);
     document.body.classList.toggle("com-gaveta", !!gv);
   }
 
@@ -529,6 +531,7 @@
     inicio: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
     agenda: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     mapeamento: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+    guia: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5zM9 7h7M9 10.5h5"/>',
     raiox: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6M11 8v6"/>',
     regiao: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
     listas: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
@@ -543,17 +546,17 @@
     indicadores: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     equipe: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
   };
-  const NAV_GRUPOS = [["Geral", ["inicio", "agenda"]], ["Prospecção", ["mapeamento", "raiox", "regiao", "listas", "concorrencia"]], ["Carteira", ["adms", "clientes"]], ["Comercial", ["vendas", "oportunidades", "propostas", "termos"]], ["Análises", ["relatorios", "indicadores"]]];
+  const NAV_GRUPOS = [["Geral", ["inicio", "agenda"]], ["Prospecção", ["mapeamento", "raiox", "regiao", "listas", "concorrencia", "guia"]], ["Carteira", ["adms", "clientes"]], ["Comercial", ["vendas", "oportunidades", "propostas", "termos"]], ["Análises", ["relatorios", "indicadores"]]];
   const navIco = (k) => `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONE[k] || NAV_ICONE.inicio}</svg>`;
   function topo() {
     const nAg = S.ag?.carregado ? pendentesAgenda() : 0;
     if (!S.op.lista && !S.op.carregando && !S.op.erro && S.perfil?.aprovado) setTimeout(() => carregarOportunidades(true), 0);
     const nCc = S.cc.carregado ? S.cc.eventos.filter(brechaAtiva).length : 0;
     // [chave, nome, contador]
-    let nav = [["inicio", "Início"], ["agenda", "Agenda", nAg], ["mapeamento", "Mapeamento"], ["raiox", "Raio-X"], ["regiao", "Região"], ["listas", "Listas"], ["concorrencia", "Concorrência", nCc], ["adms", "Administradoras"], ["vendas", "Vendas"], ["oportunidades", rotuloNavOp()], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
+    let nav = [["inicio", "Início"], ["agenda", "Agenda", nAg], ["mapeamento", "Mapeamento"], ["raiox", "Raio-X"], ["regiao", "Região"], ["listas", "Listas"], ["concorrencia", "Concorrência", nCc], ["guia", "Guia do SDR"], ["adms", "Administradoras"], ["vendas", "Vendas"], ["oportunidades", rotuloNavOp()], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
     if (ehVendedor()) nav = nav.filter(([k]) => !["mapeamento", "regiao", "listas"].includes(k));
-    if (ehPos()) { nav.push(["clientes", "Clientes"]); nav = nav.filter(([k]) => ["inicio", "agenda", "clientes", "vendas", "adms"].includes(k)); }
-    if (ehGestor()) nav = [["inicio", "Início"], ["agenda", "Agenda do time", nAg], ["oportunidades", "Oportunidades"], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
+    if (ehPos()) { nav.push(["clientes", "Clientes"]); nav = nav.filter(([k]) => ["inicio", "agenda", "clientes", "vendas", "adms", "guia"].includes(k)); }
+    if (ehGestor()) nav = [["inicio", "Início"], ["agenda", "Agenda do time", nAg], ["oportunidades", "Oportunidades"], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"], ["guia", "Guia do SDR"]];
     const item = ([k, l, n]) => `<button type="button" class="nav-item" data-acao="ir" data-view="${k}" data-nome="${esc(l)}" ${k === "agenda" ? 'id="nav-agenda"' : ""} ${S.view === k ? 'aria-current="page"' : ""}>${navIco(k)}<span class="nav-rot">${l}</span>${n ? `<span class="contador"${n > 99 ? ' data-mini="99+"' : ""}>${fmtN(n)}</span>` : ""}</button>`;
     const grupos = NAV_GRUPOS.map(([g, ks]) => { const its = ks.map((k) => nav.find((x) => x[0] === k)).filter(Boolean); return its.length ? `<div class="nav-grupo"><span class="nav-gtit">${g}</span>${its.map(item).join("")}</div>` : ""; }).join("");
     const equipe = S.perfil?.papel === "admin" ? item(["equipe", "Equipe", S.pendentes]) : "";
@@ -6190,7 +6193,124 @@
     ev.preventDefault(); rxLerPrint(it.getAsFile());
   });
 
-  const VIEWS = ["inicio", "raiox", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "termos", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
+
+  /* ---- Guia do SDR: perguntas e respostas sobre produtos, diferenciais, objeções, concorrentes e o mercado de condomínios,
+     em bolhas (bolhas.js, adaptado do "FAQ Bolhas Flutuantes"). Conteúdo na tabela guia_itens (o time lê, a gestão edita).
+     O conteúdo fica só no banco (o site é público; nada do material interno vai para o repositório). */
+  S.gd = { itens: null, carregando: false, erro: "", cat: "produtos", busca: "", edit: null, salvando: false };
+  const GD_CATS = [["produtos", "Nossos produtos"], ["diferenciais", "Diferenciais"], ["objecoes", "Objeções"], ["ligacao", "Na ligação"], ["concorrentes", "Concorrentes"],
+    ["condominio", "Como funciona um condomínio"], ["fiscal", "Fiscal e financeiro"], ["processo", "Nosso processo"], ["empresa", "PRG e Grupo WorkOffice"]];
+  const gdNomeCat = (k) => (GD_CATS.find((c) => c[0] === k) || [k, k])[1];
+  async function carregarGuia(forcar) {
+    const G = S.gd; if (G.carregando || (G.itens && !forcar)) return;
+    G.carregando = true; G.erro = "";
+    try {
+      const { data, error } = await sb.from("guia_itens").select("*").order("ordem").order("criado_em");
+      if (error) throw error;
+      G.itens = data || [];
+    } catch (e) { console.error(e); G.erro = "Não deu para carregar o Guia. Tente de novo."; }
+    finally { G.carregando = false; if (S.view === "guia") render(); }
+  }
+  // texto simples -> HTML: parágrafos separados por linha em branco, "- item" vira lista, "1. item" vira lista numerada
+  function gdHtml(t) {
+    return String(t || "").trim().split(/\n\s*\n/).map((b) => {
+      const ls = b.split("\n").map((l) => l.trim()).filter(Boolean);
+      if (ls.length && ls.every((l) => /^[-•]\s/.test(l))) return `<ul>${ls.map((l) => `<li>${esc(l.replace(/^[-•]\s+/, ""))}</li>`).join("")}</ul>`;
+      if (ls.length && ls.every((l) => /^\d+[.)]\s/.test(l))) return `<ol class="gd-ol">${ls.map((l) => `<li>${esc(l.replace(/^\d+[.)]\s+/, ""))}</li>`).join("")}</ol>`;
+      return `<p>${ls.map(esc).join("<br>")}</p>`;
+    }).join("");
+  }
+  const gdBate = (i, q) => { const h = norm(`${i.pergunta} ${i.curta || ""} ${i.resposta} ${i.tags || ""} ${gdNomeCat(i.categoria)}`); return norm(q).split(/\s+/).filter(Boolean).every((w) => h.includes(w)); };
+  const GD_LACO = '<svg class="upw-bub__loop" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M58 22C130 4 262 6 290 46c22 34-40 64-136 68C58 118 4 96 10 62 15 32 76 14 150 12"/></svg>';
+  function gdItemLi(i, comCat) {
+    const ed = ehGestao() ? `<button type="button" class="upw-bub__edit gd-ed-lista" data-acao="gd-editar" data-id="${i.id}">Editar</button>` : "";
+    return `<li class="upw-bub__item" data-id="${i.id}" data-peso="${i.peso || 1}" data-tags="${esc(i.tags || "")}"${i.curta ? ` data-curta="${esc(i.curta)}"` : ""}>
+      ${comCat ? `<span class="gd-cat-selo">${esc(gdNomeCat(i.categoria))}</span>` : ""}<h3>${esc(i.pergunta)}</h3><div>${gdHtml(i.resposta)}</div>${ed}</li>`;
+  }
+  function telaGuia() {
+    const G = S.gd, gestao = ehGestao();
+    if (!G.itens) { if (!G.carregando && !G.erro) setTimeout(() => carregarGuia(), 0); return `<div class="cartao pad">${G.erro ? `<p class="erro-txt">${esc(G.erro)}</p><button type="button" class="btn btn-sec" data-acao="gd-recarregar">Tentar de novo</button>` : '<span class="fraco">Carregando o Guia…</span>'}</div>`; }
+    const busca = G.busca.trim(), achados = busca ? G.itens.filter((i) => gdBate(i, busca)) : null;
+    const daCat = G.itens.filter((i) => i.categoria === G.cat);
+    const cats = GD_CATS.map(([k, n]) => { const c = G.itens.filter((i) => i.categoria === k).length; return c || gestao ? `<button type="button" class="gd-cat" data-acao="gd-cat" data-cat="${k}" aria-pressed="${!busca && G.cat === k}">${esc(n)}<span>${c}</span></button>` : ""; }).join("");
+    const cab = `<div class="upw-bub__head">
+        <div><p class="upw-bub__eyebrow upw-bub__rise"><span class="upw-bub__dots" aria-hidden="true"></span>Guia do SDR</p>
+          <h2 class="upw-bub__title upw-bub__rise" style="--upw-d: .08s">Tudo para a próxima <em class="upw-bub__em">ligação.${GD_LACO}</em></h2></div>
+        <div><p class="upw-bub__lead upw-bub__rise" style="--upw-dl: .16s">Produtos, diferenciais, objeções, concorrentes e o dia a dia de um condomínio, explicados do jeito que se fala com o cliente.<span class="upw-bub__hint"> Abra uma bolha para ler a resposta.</span></p>
+          <div class="gd-ferr upw-bub__rise" style="--upw-dl: .24s">
+            <div class="upw-bub__search gd-busca" role="search"><svg class="upw-bub__ic upw-bub__lupa" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg>
+              <input id="gd-busca" class="upw-bub__input" type="search" aria-label="Buscar no Guia" placeholder="Busque: Reinf, Superlógica, rateio..." autocomplete="off" value="${esc(G.busca)}"></div>
+            ${busca ? "" : '<label class="upw-bub__switch"><input class="upw-bub__sw" type="checkbox" role="switch">Ver em lista</label>'}
+          </div></div></div>
+      <div class="gd-cats" role="group" aria-label="Assuntos">${cats}</div>`;
+    const pe = `<div class="upw-bub__foot upw-bub__rise" style="--upw-dl: .4s"><p class="upw-bub__ask">${gestao ? "Faltou alguma pergunta?" : "Faltou alguma pergunta? Peça para a gestão acrescentar."}</p>${gestao ? '<button type="button" class="gd-nova" data-acao="gd-nova">Nova pergunta<svg class="upw-bub__ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>' : ""}</div>`;
+    let corpo;
+    if (busca) corpo = `<p class="gd-res-tit">${achados.length ? `${achados.length} ${achados.length === 1 ? "resposta" : "respostas"} para "${esc(busca)}"` : `Nada encontrado para "${esc(busca)}".`}</p><ol class="upw-bub__list gd-lista-busca">${achados.map((i) => gdItemLi(i, true)).join("")}</ol>`;
+    else if (!daCat.length) corpo = `<p class="gd-res-tit">Ainda não há perguntas em "${esc(gdNomeCat(G.cat))}".</p>`;
+    else corpo = `<div class="upw-bub__stage" role="group" aria-label="Perguntas de ${esc(gdNomeCat(G.cat))} em bolhas"></div><ol class="upw-bub__list">${daCat.map((i) => gdItemLi(i)).join("")}</ol>`;
+    const secao = `<section class="upw-sec-bubbles${busca ? " gd-buscando" : ""}" data-edita="${gestao ? 1 : 0}" data-cat="${G.cat}"><div class="upw-bub__wrap">${cab}${corpo}${pe}</div></section>`;
+    return secao + (G.edit ? gaveta(gdEditor(), "gd-fechar") : "");
+  }
+  function gdEditor() {
+    const G = S.gd, i = G.edit === "novo" ? { categoria: G.cat, peso: 1 } : G.itens.find((x) => x.id === G.edit) || {};
+    return `<aside class="cartao painel gd-editor" aria-label="${G.edit === "novo" ? "Nova pergunta" : "Editar pergunta"}"><button type="button" class="mini fechar-painel" data-acao="gd-fechar">Fechar ✕</button>
+      <div class="pilha" style="gap:2px"><h2>${G.edit === "novo" ? "Nova pergunta" : "Editar pergunta"}</h2><span class="t13 fraco">O que você salvar aqui aparece para todo o time no Guia.</span></div>
+      <form class="pilha" style="gap:14px" data-acao="gd-salvar">
+        <div class="campo"><label for="gd-cat">Assunto</label><select id="gd-cat" name="categoria" class="input">${GD_CATS.map(([k, n]) => `<option value="${k}" ${k === i.categoria ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+        <div class="campo"><label for="gd-q">Pergunta</label><input id="gd-q" name="pergunta" class="input" required value="${esc(i.pergunta || "")}" placeholder="Ex.: O que é o CheckPay?"></div>
+        <div class="campo"><label for="gd-curta">Texto curto da bolha <span class="fraco">(opcional)</span></label><input id="gd-curta" name="curta" class="input" maxlength="60" value="${esc(i.curta || "")}" placeholder="Se a pergunta for longa"></div>
+        <div class="campo"><label for="gd-r">Resposta</label><textarea id="gd-r" name="resposta" class="input" rows="12" required placeholder="Linha em branco separa parágrafos. Comece a linha com - para lista, ou 1. para lista numerada.">${esc(i.resposta || "")}</textarea></div>
+        <div class="linha-flex" style="gap:12px;align-items:flex-end">
+          <div class="campo"><label for="gd-peso">Tamanho da bolha</label><select id="gd-peso" name="peso" class="input">${[[3, "Grande (essencial)"], [2, "Média"], [1, "Pequena"]].map(([v, n]) => `<option value="${v}" ${+i.peso === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+          <div class="campo" style="flex:1 1 220px"><label for="gd-tags">Palavras para a busca <span class="fraco">(opcional)</span></label><input id="gd-tags" name="tags" class="input" value="${esc(i.tags || "")}" placeholder="ex.: boleto banco baixa"></div>
+        </div>
+        <div class="linha-flex" style="gap:10px"><button type="submit" class="btn btn-primario" ${G.salvando ? "disabled" : ""}>${G.salvando ? "Salvando…" : "Salvar"}</button>
+          ${G.edit !== "novo" ? `<button type="button" class="btn btn-sec gd-apagar" data-acao="gd-apagar" data-id="${i.id}">Apagar pergunta</button>` : ""}</div>
+      </form></aside>`;
+  }
+  app.addEventListener("click", async (ev) => {
+    if (S.view !== "guia") return;
+    const b = ev.target.closest("[data-acao]"); if (!b || !app.contains(b)) return;
+    const G = S.gd;
+    switch (b.dataset.acao) {
+      case "gd-cat": G.cat = b.dataset.cat; G.busca = ""; render(); break;
+      case "gd-recarregar": G.erro = ""; carregarGuia(true); render(); break;
+      case "gd-nova": G.edit = "novo"; render(); setTimeout(() => $("#gd-q")?.focus(), 50); break;
+      case "gd-editar": if (b.dataset.id) { G.edit = b.dataset.id; render(); } break;
+      case "gd-fechar": G.edit = null; render(); break;
+      case "gd-apagar": {
+        if (b.dataset.certeza !== "1") { b.dataset.certeza = "1"; b.textContent = "Confirmar: apagar"; setTimeout(() => { if (b.isConnected) { b.dataset.certeza = ""; b.textContent = "Apagar pergunta"; } }, 4000); return; }
+        const { error } = await sb.from("guia_itens").delete().eq("id", b.dataset.id);
+        if (error) { toast("Não deu para apagar."); return; }
+        G.itens = G.itens.filter((x) => x.id !== b.dataset.id); G.edit = null; render(); toast("Pergunta apagada."); break;
+      }
+    }
+  });
+  app.addEventListener("submit", async (ev) => {
+    if (S.view !== "guia" || ev.target.dataset.acao !== "gd-salvar") return;
+    ev.preventDefault();
+    const G = S.gd, f = ev.target, el = f.elements;
+    const dados = { categoria: el.categoria.value, pergunta: el.pergunta.value.trim(), curta: el.curta.value.trim() || null, resposta: el.resposta.value.trim(), peso: +el.peso.value || 1, tags: el.tags.value.trim() || null };
+    if (!dados.pergunta || !dados.resposta) return;
+    G.salvando = true; render();
+    let r;
+    if (G.edit === "novo") { dados.ordem = Math.max(0, ...G.itens.filter((x) => x.categoria === dados.categoria).map((x) => x.ordem || 0)) + 1; r = await sb.from("guia_itens").insert(dados).select().single(); }
+    else r = await sb.from("guia_itens").update(dados).eq("id", G.edit).select().single();
+    G.salvando = false;
+    if (r.error) { console.error(r.error); toast("Não deu para salvar. Tente de novo."); render(); return; }
+    G.itens = G.edit === "novo" ? [...G.itens, r.data] : G.itens.map((x) => (x.id === r.data.id ? r.data : x));
+    G.cat = dados.categoria; G.busca = ""; G.edit = null; render(); toast("Salvo no Guia.");
+  });
+  app.addEventListener("input", (ev) => {
+    if (S.view !== "guia" || ev.target.id !== "gd-busca") return;
+    clearTimeout(S.gd.espera);
+    S.gd.espera = setTimeout(() => {
+      const el = $("#gd-busca"); if (!el) return; S.gd.busca = el.value; const p = el.selectionStart; render();
+      const n = $("#gd-busca"); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch { /* */ } }
+    }, 250);
+  });
+
+  const VIEWS = ["inicio", "raiox", "guia", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "termos", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
   const ROTA = {
     mapeamento: { emp: [() => S.sel, (v) => { S.rotaEmp = v; }] },
     adms: {

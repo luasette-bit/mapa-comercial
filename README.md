@@ -332,3 +332,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - `rxPintar()` troca só a caixa e o resultado (o campo continua rodando) e atualiza o pedaço "tela" guardado.
 - Últimas consultas ficam só no navegador (`localStorage` "rx-recentes").
 - v111: classes do quadro "Sistema que usa" com prefixo rx-s- (a classe .aviso do sistema deixava o quadro centralizado).
+
+## Guia do SDR (v112)
+- Aba **Guia do SDR** no menu (Prospecção; também para pós-vendas e gestor): perguntas e respostas em bolhas (`bolhas.js` + `bolhas.css`, adaptados do "FAQ Bolhas Flutuantes", Upward Creative Academy, nas cores do sistema). Bolha maior = `peso` 3 ("Essencial").
+- Conteúdo só no banco, na tabela `guia_itens` (categoria, pergunta, curta, resposta, peso, tags, ordem). O material é interno: não vai para este repositório, que é público. RLS: o time liberado lê; gestão (admin ou Gestor) cria, edita e apaga ("Nova pergunta" e "Editar" no painel da bolha e na lista).
+- Resposta em texto simples: linha em branco separa parágrafos, "- " vira lista, "1. " vira lista numerada.
+- A busca do topo procura em todos os assuntos e mostra a lista com o assunto de cada resposta.
