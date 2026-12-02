@@ -3142,3 +3142,8 @@ main.main-inicio { container-type: inline-size; }
 .fc-ret-ic-conf { background: var(--vermelho); border-color: var(--vermelho); color: #fff; font: 600 12px/1 var(--f); }
 .fc-ret-ic-conf:hover { background: var(--vermelho); color: #fff; }
 .fc-ret-ic:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+/* v121: Por dentro da Adm (prédio da administradora em página própria) */
+.pd-tela { margin: 0 -4px; }
+.pd-frame { display: block; width: 100%; height: calc(100vh - 56px); min-height: 560px; border: 0; border-radius: 20px; background: #F7F9FD; box-shadow: 0 0 0 1px var(--linha), 0 24px 50px -36px rgba(10,24,71,.35); }
+@media (max-width: 900px) { .pd-frame { height: calc(100vh - 90px); border-radius: 14px; } }

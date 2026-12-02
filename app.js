@@ -489,7 +489,7 @@
   function htmlLogado() {
     if (S.view !== "concorrencia") S.cc.abertura = false; // ao voltar para a Concorrência, a abertura toca de novo
     if (S.view === "clientes" && !ehPos()) S.view = "inicio";
-    const tela = S.view === "inicio" ? telaInicio() : S.view === "mapeamento" ? telaMapeamento() : S.view === "raiox" ? telaRaioX() : S.view === "guia" ? telaGuia() : S.view === "regiao" ? telaRegiao() : S.view === "listas" ? telaListas() : S.view === "adms" ? telaAdms() : S.view === "vendas" ? telaVendas() : S.view === "oportunidades" ? telaOportunidades() : S.view === "propostas" ? telaPropostas() : S.view === "termos" ? telaTermos() : S.view === "clientes" ? telaClientes() : S.view === "agenda" ? telaAgenda() : S.view === "relatorios" ? telaRelatorios() : S.view === "indicadores" ? telaIndicadores() : S.view === "concorrencia" ? telaConcorrencia() : telaEquipe();
+    const tela = S.view === "inicio" ? telaInicio() : S.view === "mapeamento" ? telaMapeamento() : S.view === "raiox" ? telaRaioX() : S.view === "guia" ? telaGuia() : S.view === "pordentro" ? telaPorDentro() : S.view === "regiao" ? telaRegiao() : S.view === "listas" ? telaListas() : S.view === "adms" ? telaAdms() : S.view === "vendas" ? telaVendas() : S.view === "oportunidades" ? telaOportunidades() : S.view === "propostas" ? telaPropostas() : S.view === "termos" ? telaTermos() : S.view === "clientes" ? telaClientes() : S.view === "agenda" ? telaAgenda() : S.view === "relatorios" ? telaRelatorios() : S.view === "indicadores" ? telaIndicadores() : S.view === "concorrencia" ? telaConcorrencia() : telaEquipe();
     return `<div data-pedaco="topo" class="pedaco">${topo()}</div><main class="${S.view === "inicio" ? "main-inicio" : ""}">${S.view === "inicio" ? tela : `<div data-pedaco="faixa" class="pedaco">${faixaAgenda()}</div><div data-pedaco="tela" class="pedaco">${S.voltarAtivo && !(S.view === "adms" && S.lg.sel) ? '<div class="voltar-barra"><button type="button" class="fc-voltar" data-acao="voltar">← Voltar</button></div>' : ""}${tela}</div>`}</main>`;
   }
   const PEDACOS = new Map();
@@ -531,6 +531,7 @@
     inicio: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
     agenda: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     mapeamento: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+    pordentro: '<path d="M4 21V5l8-2 8 2v16"/><path d="M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2"/>',
     guia: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5zM9 7h7M9 10.5h5"/>',
     raiox: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6M11 8v6"/>',
     regiao: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
@@ -546,17 +547,17 @@
     indicadores: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     equipe: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
   };
-  const NAV_GRUPOS = [["Geral", ["inicio", "agenda"]], ["Prospecção", ["mapeamento", "raiox", "regiao", "listas", "concorrencia", "guia"]], ["Carteira", ["adms", "clientes"]], ["Comercial", ["vendas", "oportunidades", "propostas", "termos"]], ["Análises", ["relatorios", "indicadores"]]];
+  const NAV_GRUPOS = [["Geral", ["inicio", "agenda"]], ["Prospecção", ["mapeamento", "raiox", "regiao", "listas", "concorrencia", "guia", "pordentro"]], ["Carteira", ["adms", "clientes"]], ["Comercial", ["vendas", "oportunidades", "propostas", "termos"]], ["Análises", ["relatorios", "indicadores"]]];
   const navIco = (k) => `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONE[k] || NAV_ICONE.inicio}</svg>`;
   function topo() {
     const nAg = S.ag?.carregado ? pendentesAgenda() : 0;
     if (!S.op.lista && !S.op.carregando && !S.op.erro && S.perfil?.aprovado) setTimeout(() => carregarOportunidades(true), 0);
     const nCc = S.cc.carregado ? S.cc.eventos.filter(brechaAtiva).length : 0;
     // [chave, nome, contador]
-    let nav = [["inicio", "Início"], ["agenda", "Agenda", nAg], ["mapeamento", "Mapeamento"], ["raiox", "Raio-X"], ["regiao", "Região"], ["listas", "Listas"], ["concorrencia", "Concorrência", nCc], ["guia", "Guia do SDR"], ["adms", "Administradoras"], ["vendas", "Vendas"], ["oportunidades", rotuloNavOp()], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
+    let nav = [["inicio", "Início"], ["agenda", "Agenda", nAg], ["mapeamento", "Mapeamento"], ["raiox", "Raio-X"], ["regiao", "Região"], ["listas", "Listas"], ["concorrencia", "Concorrência", nCc], ["guia", "Guia do SDR"], ["pordentro", "Por dentro da Adm"], ["adms", "Administradoras"], ["vendas", "Vendas"], ["oportunidades", rotuloNavOp()], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
     if (ehVendedor()) nav = nav.filter(([k]) => !["mapeamento", "regiao", "listas"].includes(k));
-    if (ehPos()) { nav.push(["clientes", "Clientes"]); nav = nav.filter(([k]) => ["inicio", "agenda", "clientes", "vendas", "adms", "guia"].includes(k)); }
-    if (ehGestor()) nav = [["inicio", "Início"], ["agenda", "Agenda do time", nAg], ["oportunidades", "Oportunidades"], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"], ["guia", "Guia do SDR"]];
+    if (ehPos()) { nav.push(["clientes", "Clientes"]); nav = nav.filter(([k]) => ["inicio", "agenda", "clientes", "vendas", "adms", "guia", "pordentro"].includes(k)); }
+    if (ehGestor()) nav = [["inicio", "Início"], ["agenda", "Agenda do time", nAg], ["oportunidades", "Oportunidades"], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"], ["guia", "Guia do SDR"], ["pordentro", "Por dentro da Adm"]];
     const item = ([k, l, n]) => `<button type="button" class="nav-item" data-acao="ir" data-view="${k}" data-nome="${esc(l)}" ${k === "agenda" ? 'id="nav-agenda"' : ""} ${S.view === k ? 'aria-current="page"' : ""}>${navIco(k)}<span class="nav-rot">${l}</span>${n ? `<span class="contador"${n > 99 ? ' data-mini="99+"' : ""}>${fmtN(n)}</span>` : ""}</button>`;
     const grupos = NAV_GRUPOS.map(([g, ks]) => { const its = ks.map((k) => nav.find((x) => x[0] === k)).filter(Boolean); return its.length ? `<div class="nav-grupo"><span class="nav-gtit">${g}</span>${its.map(item).join("")}</div>` : ""; }).join("");
     const equipe = S.perfil?.papel === "admin" ? item(["equipe", "Equipe", S.pendentes]) : "";
@@ -6538,6 +6539,11 @@
     return `<li class="upw-bub__item" data-id="${i.id}" data-peso="${i.peso || 1}" data-tags="${esc(i.tags || "")}"${i.curta ? ` data-curta="${esc(i.curta)}"` : ""}>
       ${comCat ? `<span class="gd-cat-selo">${esc(gdNomeCat(i.categoria))}</span>` : ""}<h3>${esc(i.pergunta)}</h3><div>${gdHtml(i.resposta)}</div>${ed}</li>`;
   }
+  // Por dentro da Adm: o prédio da administradora, andar por andar (página própria em por-dentro.html)
+  function telaPorDentro() {
+    return `<section class="pd-tela" aria-label="Por dentro da Adm"><iframe class="pd-frame" src="por-dentro.html?v=${VERSAO_PD}" title="Por dentro da Adm: os departamentos de uma administradora e como o SCC Online ajuda cada um" loading="eager"></iframe></section>`;
+  }
+  const VERSAO_PD = "121";
   function telaGuia() {
     const G = S.gd, gestao = ehGestao();
     if (!G.itens) { if (!G.carregando && !G.erro) setTimeout(() => carregarGuia(), 0); return `<div class="cartao pad">${G.erro ? `<p class="erro-txt">${esc(G.erro)}</p><button type="button" class="btn btn-sec" data-acao="gd-recarregar">Tentar de novo</button>` : '<span class="fraco">Carregando o Guia…</span>'}</div>`; }
@@ -6621,7 +6627,7 @@
     }, 250);
   });
 
-  const VIEWS = ["inicio", "raiox", "guia", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "termos", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
+  const VIEWS = ["inicio", "raiox", "guia", "pordentro", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "termos", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
   const ROTA = {
     mapeamento: { emp: [() => S.sel, (v) => { S.rotaEmp = v; }] },
     adms: {
