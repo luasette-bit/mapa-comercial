@@ -376,3 +376,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## Por dentro da Adm no espaço do sistema (v122)
 - Dentro do sistema a página tem menos largura (menu lateral e zoom do Windows) e entrava no modo celular. Agora o modo celular só vale abaixo de 700 px; acima disso fica sempre a ficha ao lado, o prédio e o elevador, com o prédio ajustando o tamanho ao espaço.
+
+## Systemar reconhecido pelo site (v123)
+- O sistema agora reconhece o **Systemar** (SGC Online, da Systemar Informática) pelo link da área do cliente no site da administradora: qualquer link para `sgconline.com.br` (ex.: `app.sgconline.com.br/login/novo?cliente=...`) marca a empresa como Systemar. Caso real: HR Condomínios (Balneário Camboriú/SC).
+- Systemar saiu da lista "anotados nas ligações" e entrou na lista de softwares detectados. "SGC Online", "sgconline" e "Systemar Informática" viram o nome oficial "Systemar" (na tela e no banco).
+- Banco: as empresas cujo site não tinha link de sistema conhecido voltaram para a fila de verificação, para pegar quem usa Systemar.
+- Atenção: o Gestor Condo compra anúncio no Google para a busca "SGC Online"; não é o mesmo sistema.
