@@ -463,7 +463,7 @@
     const gv = app.querySelector(".gaveta .painel"); if (gv && rolagem) gv.scrollTop = rolagem;
     if (window.Gaveta && app.querySelector(".upw-sec-files")) window.Gaveta.ligar(app);
     if (window.RaioX && app.querySelector(".rx-palco")) window.RaioX.ligar(app);
-    if (window.Bolhas && app.querySelector(".upw-sec-bubbles")) window.Bolhas.ligar(app);
+    if (window.Bolhas && app.querySelector(".upw-sec-bubbles")) { window.Bolhas.ligar(app); abrirBolhaPendente(); }
     document.body.classList.toggle("com-gaveta", !!gv);
     try { animarEntrada(gv); } catch (e) { console.warn(e); }
     sincronizarRota();
@@ -558,7 +558,7 @@
     const gv = app.querySelector(".gaveta .painel"); if (gv && rolagem) gv.scrollTop = rolagem;
     if (window.Gaveta && app.querySelector(".upw-sec-files")) window.Gaveta.ligar(app);
     if (window.RaioX && app.querySelector(".rx-palco")) window.RaioX.ligar(app);
-    if (window.Bolhas && app.querySelector(".upw-sec-bubbles")) window.Bolhas.ligar(app);
+    if (window.Bolhas && app.querySelector(".upw-sec-bubbles")) { window.Bolhas.ligar(app); abrirBolhaPendente(); }
     document.body.classList.toggle("com-gaveta", !!gv);
   }
 
@@ -2616,24 +2616,24 @@
             ["Exemplo para falar", "Se o condomínio paga R$ 6 por boleto e a administradora define R$ 3: o condomínio economiza R$ 3 e a administradora ganha R$ 3 por boleto. Com 1.000 boletos por mês, são R$ 3.000 todo mês para a administradora, sem trabalho a mais."],
             ["E ainda", "Baixa na hora, o dinheiro cai na conta do próprio condomínio e a ativação leva em média 1 dia."]],
           perg: "Hoje a tarifa dos boletos de vocês fica toda com o banco?" },
-        { c: "#B4410E", t: "CheckPay", forca: "Forte", fale: "O fornecedor manda o boleto ou a nota por e-mail e o sistema lança sozinho, no condomínio certo. Ninguém da equipe precisa digitar conta.",
-          det: [["Como funciona", "1. A PRG cria um e-mail só da administradora.\n2. Os fornecedores mandam para ele os boletos e as notas.\n3. O sistema lê valor, vencimento e código de barras.\n4. Lança no condomínio certo, com o documento anexado."],
+        { c: "#B4410E", t: "CheckPay", forca: "Médio", fale: "O fornecedor manda o boleto ou a nota por e-mail e o sistema lança sozinho, no condomínio certo. Ninguém da equipe precisa digitar nem enviar conta.",
+          det: [["Cuidado", "A Systemar tem no app um envio de documentos para a IA ler e lançar no contas a pagar. A diferença do CheckPay é que o fornecedor manda direto para um e-mail, sem ninguém da administradora precisar subir o documento. Pergunte como funciona lá antes de comparar."], ["Como funciona", "1. A PRG cria um e-mail só da administradora.\n2. Os fornecedores mandam para ele os boletos e as notas.\n3. O sistema lê valor, vencimento e código de barras.\n4. Lança no condomínio certo, com o documento anexado."],
             ["Depois", "O síndico aprova o pagamento pelo app, o pagamento sai pelo banco e o comprovante fica anexado no lançamento."],
             ["O que muda para eles", "Ninguém digita conta, cai o erro de digitação e a equipe ganha horas no mês."]],
-          perg: "Quantas contas a equipe de vocês digita por mês?" },
-        { c: "#0B8FA3", t: "App em tempo real", forca: "Forte", fale: "O app Omeupredio puxa os dados direto do sistema. O síndico vê o extrato e as despesas na hora, sem esperar a administradora mandar.",
-          det: [["No Systemar", "O app do condômino recebe os dados que um programa instalado na administradora envia para a internet."],
+          perg: "Como chegam os boletos dos fornecedores até o sistema de vocês? Alguém precisa enviar?" },
+        { c: "#0B8FA3", t: "App em tempo real", forca: "Médio", fale: "O app Omeupredio puxa os dados direto do sistema. O síndico vê o extrato e as despesas na hora, sem esperar a administradora mandar.",
+          det: [["No Systemar", "O sistema fica instalado na administradora e um programa envia os dados para o portal e o app. O app deles é novo (2025) e bem completo, então pergunte se a informação aparece na hora."],
             ["No SCC", "O que a administradora lança já aparece no app. O síndico aprova pagamento, vê o extrato do dia e acompanha as despesas."],
             ["Para o morador", "2ª via, reserva de espaços, encomendas, ocorrências e assembleia com votação, tudo no celular."]],
           perg: "O síndico de vocês consegue ver o extrato do condomínio no celular, no mesmo dia?" },
         { c: "#9A6A00", t: "Cobrança automática", forca: "Médio", fale: "O SCC avisa o morador sozinho quando o boleto atrasa. A equipe só entra quando precisa negociar.",
-          det: [["No Systemar", "Têm acordos e atualização do boleto atrasado, mas o aviso automático de atraso não aparece no material deles."],
+          det: [["No Systemar", "Têm acordos, atualização do boleto atrasado e, no app novo, um CRM de cobrança com registro de contatos e aviso em massa. Não aparece aviso automático que sai sozinho a cada atraso."],
             ["No SCC", "A régua de cobrança manda os avisos sozinha. A aba Devedores calcula multa, juros e correção, junta vários boletos num só e faz o acordo."],
-            ["Cuidado", "Eles também fazem acordo. O diferencial é o aviso automático, não o acordo."]],
-          perg: "Quem avisa o morador quando o boleto atrasa? Alguém da equipe liga um por um?" }],
-      tambem: ["Integração bancária", "Boleto no WhatsApp", "EFD-Reinf", "Acordos", "Conciliação", "Assembleia online", "Aprovação de pagamento no app"],
-      confirmar: ["Funciona com Sicredi e Sicoob?", "Nota fiscal automática?", "eSocial?", "App com a marca de vocês?", "Boleto com PIX?"],
-      guia: "Concorrentes › Systemar" },
+            ["Cuidado", "Eles também fazem acordo e têm CRM de cobrança. O diferencial é o aviso que sai sozinho, sem alguém disparar."]],
+          perg: "Quando o boleto atrasa, o aviso sai sozinho ou alguém da equipe precisa disparar?" }],
+      tambem: ["App com a marca da administradora", "IA que lê documentos", "CRM de cobrança no app", "Integração bancária", "Boleto no WhatsApp", "EFD-Reinf", "Acordos", "Conciliação", "Assembleia online", "Visitas com QR Code", "Aprovação de pagamento no app"],
+      confirmar: ["Funciona com Sicredi e Sicoob?", "Nota fiscal automática?", "eSocial?", "Boleto com PIX?", "O aviso de atraso sai sozinho?"],
+      guia: "Concorrentes › Systemar", pergunta: "Systemar (SGC Online): o que preciso saber?" },
   };
   const atRecolhido = () => { try { return localStorage.getItem("at-recolhido") === "1"; } catch { return false; } };
   function blocoAtaque(f) {
@@ -2655,8 +2655,24 @@
           <div class="at-caixa"><b>Eles também têm (não use como diferencial)</b><div class="at-chips">${chips(A.tambem)}</div></div>
           <div class="at-caixa at-caixa-conf"><b>Pergunte antes de afirmar</b><small>Se eles não tiverem, vira argumento forte.</small><div class="at-chips">${chips(A.confirmar)}</div></div>
         </div>
-        <p class="at-fonte">Mais detalhes no Guia do SDR, em ${esc(A.guia)}.</p>
+        <p class="at-fonte"><a href="#" class="at-guia" data-acao="at-guia" data-pergunta="${esc(A.pergunta)}">Estudar tudo sobre ${esc(nome)} no Guia do SDR →</a></p>
       </div></section>`;
+  }
+  // "Estudar tudo no Guia": fecha a ficha, abre o Guia em Concorrentes e abre a bolha do sistema
+  document.addEventListener("click", (ev) => {
+    const a = ev.target.closest?.('[data-acao="at-guia"]'); if (!a) return;
+    ev.preventDefault(); ev.stopPropagation();
+    fecharGavetas(); S.voltarAtivo = true;
+    S.gd.cat = "concorrentes"; S.gd.busca = ""; S.gd.abrirPerg = a.dataset.pergunta;
+    S.view = "guia"; S.sel = null; S.selRow = null; render(); window.scrollTo(0, 0);
+  }, true);
+  // abre a bolha pedida pelo link (espera o Guia carregar)
+  function abrirBolhaPendente() {
+    const G = S.gd; if (S.view !== "guia" || !G.abrirPerg || !G.itens) return;
+    const lis = [...app.querySelectorAll(".upw-sec-bubbles .upw-bub__item")];
+    const i = lis.findIndex((li) => li.querySelector("h3")?.textContent.trim() === G.abrirPerg);
+    G.abrirPerg = null; if (i < 0) return;
+    setTimeout(() => { const b = app.querySelectorAll(".upw-sec-bubbles .upw-bub__bub")[i]; if (b) { b.click(); b.closest(".upw-sec-bubbles")?.scrollIntoView({ block: "start" }); } }, 350);
   }
   // recolher/mostrar o cantinho (vale para todas as fichas, fica lembrado neste navegador)
   document.addEventListener("click", (ev) => {
@@ -6620,7 +6636,9 @@
   // texto simples -> HTML: parágrafos separados por linha em branco, "- item" vira lista, "1. item" vira lista numerada
   function gdHtml(t) {
     return String(t || "").trim().split(/\n\s*\n/).map((b) => {
-      const ls = b.split("\n").map((l) => l.trim()).filter(Boolean);
+      let ls = b.split("\n").map((l) => l.trim()).filter(Boolean);
+      const tit = ls.length && /^##\s/.test(ls[0]) ? `<h4 class="gd-sub">${esc(ls.shift().replace(/^##\s+/, ""))}</h4>` : "";
+      if (tit) return tit + (ls.length ? gdHtml(ls.join("\n")) : "");
       if (ls.length && ls.every((l) => /^[-•]\s/.test(l))) return `<ul>${ls.map((l) => `<li>${esc(l.replace(/^[-•]\s+/, ""))}</li>`).join("")}</ul>`;
       if (ls.length && ls.every((l) => /^\d+[.)]\s/.test(l))) return `<ol class="gd-ol">${ls.map((l) => `<li>${esc(l.replace(/^\d+[.)]\s+/, ""))}</li>`).join("")}</ol>`;
       return `<p>${ls.map(esc).join("<br>")}</p>`;

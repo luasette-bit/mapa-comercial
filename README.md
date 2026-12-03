@@ -397,3 +397,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - O quadro de Tarefas, Negócios e Contatos saiu da ficha; o Histórico ocupa a largura toda. Negócios continuam em Vendas e tarefas na Agenda.
 - Como falar: primeiro o telefone do Google Meu Negócio (selo "1ª opção", com o nome e o endereço como estão no Google e o botão "não é essa"), depois "Outros números" (ficha) e por último o "Cadastro do CNPJ" (pode ser da contabilidade).
 - O número vem da função `telefone-google` (Places API New: busca só o ID, que é grátis, e depois o detalhe com telefone, que entra na cota grátis mensal do Google) e fica guardado na tabela `google_fones` (uma busca por ficha). Precisa do segredo `GOOGLE_PLACES_KEY` no Supabase; sem ele, a linha do Google simplesmente não aparece.
+
+## Guia de estudo do concorrente e link na ficha (v127)
+- No cantinho "Como ganhar do [sistema]", o botão "Estudar tudo sobre [sistema] no Guia do SDR →" fecha a ficha, abre o Guia em Concorrentes e abre a bolha do sistema (campo `pergunta` no objeto `ATAQUE`).
+- O Guia aceita títulos dentro da resposta: uma linha começando com "## " vira título de seção. Bolhas com títulos abrem num painel maior (760 px, até 78% da altura da tela).
+- Bolha "Systemar (SGC Online)" virou guia de estudo completo.
+- Cantinho da Systemar corrigido: eles têm app com a marca da administradora, IA que lê documentos para o contas a pagar e CRM de cobrança no app (CheckPay, App em tempo real e Cobrança passaram a "Médio").

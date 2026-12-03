@@ -3209,3 +3209,13 @@ main.main-inicio { container-type: inline-size; }
 .ct-g-quem a { color: var(--link); }
 .ct-g-link { margin-left: 8px; padding: 0; border: 0; background: none; color: var(--link); font: 600 12px/1 var(--f); text-decoration: underline; cursor: pointer; }
 .ct-g-nao { color: var(--vermelho); }
+
+/* v127: títulos dentro das bolhas do Guia e link do cantinho para o Guia */
+.gd-sub { margin: 18px 0 6px; color: var(--azul-escuro, #0A1847); font: 700 14px/1.3 var(--f, Poppins, sans-serif); letter-spacing: .06em; text-transform: uppercase; }
+.upw-bub__pa .gd-sub:first-child, .upw-bub__item div .gd-sub:first-child { margin-top: 4px; }
+.at-guia { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 99px; background: var(--roxo-fundo); border: 1px solid var(--roxo-borda); color: var(--roxo); font: 700 13px/1 var(--f); text-decoration: none; }
+.at-guia:hover { background: #EADDF8; }
+/* bolha de estudo (com títulos): painel mais largo e mais alto para ler com calma */
+.upw-sec-bubbles .upw-bub__panel:has(.gd-sub) { width: 760px; }
+.upw-sec-bubbles .upw-bub__panel:has(.gd-sub) .upw-bub__pa { max-height: min(78vh, 900px); font-size: 15.5px; }
+.upw-bub__pa ul + .gd-sub, .upw-bub__pa p + .gd-sub, .upw-bub__pa ol + .gd-sub { padding-top: 12px; border-top: 1px solid #E2E7F0; }
