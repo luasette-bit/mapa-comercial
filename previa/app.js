@@ -2710,7 +2710,6 @@
         </div>
         ${ro || !S.vd.carregado ? "" : `<label class="fc-etapa">Etapa no funil SCC ${seletorEtapa(f, "")}</label>`}
       </div>
-      ${blocoAtaque(f)}
       <div class="fc-grade fc-grade-topo">
           ${(() => { const reg = garantirFx(f.id); return blocoCanais(f, reg.emp, reg.contatos, reg.estado === "carregando"); })()}
           <div class="fc-cartao fc-dados-cartao"><h3 class="fc-tit">Dados</h3><div class="mc-dados">${dados}${donosBloco}</div></div>
@@ -2722,7 +2721,7 @@
           ${regs.length ? `<ol class="fc-lista">${itens}</ol>${regs.length > visiveis.length ? `<button type="button" class="fc-mais" data-acao="lg-gv-todos" data-id="${f.id}">Ver mais ${fmtN(Math.min(20, regs.length - visiveis.length))} contatos antigos (faltam ${fmtN(regs.length - visiveis.length)})</button>` : ""}`
           : `<p class="fc-vazio">Nenhum contato registrado ainda. Cada contato que você registrar aparece aqui.</p>`}
         </section>
-      </div></section>`;
+      </div>${blocoAtaque(f)}</section>`;
   }
   function painelFicha() {
     const L = S.lg;
