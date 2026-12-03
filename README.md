@@ -448,3 +448,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v141
 - Syndkos (SCI): "Como ganhar do Syndkos" na ficha. Guia do SDR com a bolha.
+
+## v142
+- ap.controle (ApControle): "Como ganhar do ap.controle" na ficha. Guia do SDR com a bolha. Fecha a lista de concorrentes com ficha.

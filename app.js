@@ -22,7 +22,7 @@
   const chaveSis = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const APELIDOS = { cond21: "Group Software (Condomínio21)", condominio21: "Group Software (Condomínio21)", group: "Group Software (Condomínio21)", groupsoftware: "Group Software (Condomínio21)", groupcondominios: "Group Software (Condomínio21)", com21: "Group Software (Condomínio21)",
     almah: "Almah Condos", almahcondos: "Almah Condos", almahcondo: "Almah Condos", superlogicacondominios: "Superlógica", omeupredio: NOSSO, omeupredioplus: NOSSO, scc: NOSSO, scconline: NOSSO, prg: NOSSO, prgsoftware: NOSSO, sccprg: NOSSO,
-    sgconline: "Systemar", sgconlinesystemar: "Systemar", systemarinformatica: "Systemar", brcondominios: "BR Condomínios", syndkos: "Syndkos", datadigitus: "Datadigitos", datadigitos: "Datadigitos", sin: "Icondev", sinplus: "Icondev", icondev: "Icondev", brcondominio: "BR Condomínios", brpagamento: "BR Condomínios", brcondos: "BR Condomínios", alterdataimmobile: "Alterdata", immobile: "Alterdata", condominioup: "Alterdata", semsistema: "Sem sistema", nenhum: "Sem sistema" };
+    sgconline: "Systemar", sgconlinesystemar: "Systemar", systemarinformatica: "Systemar", brcondominios: "BR Condomínios", apcontrole: "ApControle", syndkos: "Syndkos", datadigitus: "Datadigitos", datadigitos: "Datadigitos", sin: "Icondev", sinplus: "Icondev", icondev: "Icondev", brcondominio: "BR Condomínios", brpagamento: "BR Condomínios", brcondos: "BR Condomínios", alterdataimmobile: "Alterdata", immobile: "Alterdata", condominioup: "Alterdata", semsistema: "Sem sistema", nenhum: "Sem sistema" };
   function sistemasConhecidos() {
     const extra = (S.lg?.fichas || []).map((f) => f.sistema).filter(Boolean);
     const m = new Map();
@@ -2960,6 +2960,30 @@
       tambem: ["100% web", "App do morador", "Integração bancária por API", "Parceria com a CondoConta", "Assembleia virtual com votação", "Boletos automáticos", "Prestação de contas e balancetes", "Documentos", "Suporte por telefone, chat e WhatsApp"],
       confirmar: ["Folha e eSocial: Syndkos ou SCI?", "Usam a CondoConta?", "Quanto pagam?", "Como lançam as despesas?", "Há quanto tempo usam?"],
       guia: "Concorrentes › Syndkos", pergunta: "Syndkos (SCI): o que preciso saber?" },
+    "ApControle": { nomeCurto: "ap.controle", contrato: "Preço não é público (só demonstração grátis). Adesão e fidelidade não informadas. Empresa pequena de Indaial (SC), a ITM Apps, com o sistema lançado em 21/03/2017.",
+      abre: "Hoje a folha, o eSocial e a Reinf dos condomínios saem do ap.controle ou de outro lugar?",
+      onde: { itens: [["Receitas, despesas, rateio, boletos e inadimplência", "ap.controle (sistema da administradora)"],
+          ["Portaria e controle de acesso", "dentro do sistema"], ["App do morador", "ap.controle Moradores, ou app com a cor e o logo da administradora"],
+          ["Assembleia virtual e enquetes", "pelo app"], ["Bancos e conciliação", "não aparecem no material deles"],
+          ["Folha, eSocial, Reinf e nota fiscal", "não aparecem no material deles"], ["Suporte", "WhatsApp (47) 3019-6019 e e-mail"]],
+        perg: "Hoje a folha, o eSocial e a Reinf dos condomínios saem de onde?",
+        seguir: ["Se for com o contador ou em outro sistema", "No SCC isso sai do mesmo sistema: a folha (SFP, da PRG) é integrada e o eSocial e a Reinf vão direto para o governo."] },
+      args: [
+        { c: "#5B2A86", t: "Fiscal, folha e banco no mesmo sistema", forca: "Forte",
+          mao: "O material do ap.controle fala de finanças, rateio, boletos, inadimplência, portaria, app e assembleia. NÃO aparece: folha, eSocial, Reinf, nota fiscal, integração bancária com nome de banco, conciliação nem IA. Pergunte como fazem cada um.",
+          fale: "O ap.controle cuida do boleto e do app. O resto, folha, eSocial, Reinf e conciliação do banco, fica com o contador ou numa planilha, e o risco de multa fica com o condomínio. No SCC está tudo no mesmo sistema: a folha é integrada, o eSocial e a Reinf saem direto para o governo e o banco do condomínio dá a baixa sozinho.",
+          det: [["Cuidado", "O site é enxuto: pergunte antes de afirmar que não fazem."]],
+          perg: "Hoje a folha, o eSocial e a Reinf dos condomínios saem de onde? E a baixa dos boletos, é automática?" },
+        { c: "#2C63DB", t: "Estrutura de empresa grande", forca: "Médio", fale: "O ap.controle é de uma empresa pequena, de 2017, e o suporte é por WhatsApp. Quando der problema no fechamento do mês, quem vocês vão ter do outro lado? A PRG está há mais de 30 anos só com sistema para administradora de condomínio, com equipe de suporte própria.",
+          det: [["No ap.controle", "Empresa pequena de Indaial (SC), a ITM Apps, com o sistema lançado em 2017. Dizem atender mais de 15 estados e 210 mil unidades. Cerca de 500 seguidores no LinkedIn. Não aparece no Reclame Aqui."],
+            ["Também tem lá", "App com a cor e o logo da administradora (vários apps publicados pela ITM Apps), assembleia virtual, enquetes, portaria e reservas. Não use o app com a marca como diferencial."]],
+          perg: "Quando vocês precisam de ajuda no ap.controle, quem atende e em quanto tempo resolve?" },
+        { c: "#1E7A46", t: "Rotina da administradora no automático", forca: "Médio", fale: "Um app bonito para o morador não tira trabalho da administradora: a despesa continua sendo digitada e a prestação de contas montada na mão. No SCC, o fornecedor manda o boleto por e-mail e o sistema lança sozinho, o síndico aprova a prestação de contas na pasta digital, e a PRG imprime e entrega os boletos.",
+          det: [["No ap.controle", "Não aparece leitura automática de boletos de fornecedor, pasta de prestação de contas interativa, Central de Compras nem bureau de impressão."]],
+          perg: "Como chegam os boletos dos fornecedores até o sistema? Alguém lança na mão?" }],
+      tambem: ["App do morador", "App com a marca da administradora", "Assembleia virtual e enquetes", "Portaria e controle de acesso", "Reservas e ocorrências", "Rateio e relatórios de consumo", "Na nuvem"],
+      confirmar: ["Folha e eSocial com quem?", "Quais bancos e baixa automática?", "Quanto pagam?", "Como lançam as despesas?", "Há quanto tempo usam?"],
+      guia: "Concorrentes › ap.controle", pergunta: "ap.controle (ApControle): o que preciso saber?" },
     "Almah Condos": { contrato: "A partir de R$ 99 por mês (segundo o B2B Stack). A Almah Conta é anunciada como gratuita.",
       abre: "Hoje a folha e o eSocial dos funcionários dos condomínios de vocês saem de onde?",
       onde: { itens: [["Gestão do condomínio, financeiro, cobrança e prestação de contas", "Almah Condos, na nuvem"],
