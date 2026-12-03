@@ -445,3 +445,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v140
 - Data Digitus (Datadigitos): "Como ganhar da Data Digitus" na ficha, com alerta (sistema instalado, Windows XP/7, folha sem eSocial), Preço e contrato e 3 cards. Guia do SDR com a bolha.
+
+## v141
+- Syndkos (SCI): "Como ganhar do Syndkos" na ficha. Guia do SDR com a bolha.
