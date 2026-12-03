@@ -382,3 +382,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Systemar saiu da lista "anotados nas ligações" e entrou na lista de softwares detectados. "SGC Online", "sgconline" e "Systemar Informática" viram o nome oficial "Systemar" (na tela e no banco).
 - Banco: as empresas cujo site não tinha link de sistema conhecido voltaram para a fila de verificação, para pegar quem usa Systemar.
 - Atenção: o Gestor Condo compra anúncio no Google para a busca "SGC Online"; não é o mesmo sistema.
+
+## Bancos da integração e Systemar no Guia (v124)
+- Por dentro da Adm (Cobrança): a integração bancária agora diz que funciona com todos os bancos tradicionais e com as cooperativas Sicredi e Sicoob, sem trocar de banco.
+- Guia do SDR (só banco de dados, tabela `guia_itens`): bolha nova "Com quais bancos a integração bancária funciona?" (Diferenciais), bolha nova "Systemar (SGC Online)" (Concorrentes) e atualizações em "Qual é o nosso maior diferencial?", "Superlógica" (integração só com a Conta Superlógica, antigo PJBank) e "Nosso banco já funciona bem".
