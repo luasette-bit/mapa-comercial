@@ -451,3 +451,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v142
 - ap.controle (ApControle): "Como ganhar do ap.controle" na ficha. Guia do SDR com a bolha. Fecha a lista de concorrentes com ficha.
+
+
+## v143
+- Nova página **Na ligação** (Prospecção): roteiro do alô à demo em 5 passos, ganchos por situação, perguntas que acham a dor, diferenciais em linguagem de dono, objeções, o que não fazer e o que registrar.
