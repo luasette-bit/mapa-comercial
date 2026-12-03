@@ -3235,11 +3235,17 @@ main.main-inicio { container-type: inline-size; }
 .at-onde li em { color: var(--fraco); font-style: normal; }
 @media (max-width: 700px) { .at-onde li { grid-template-columns: 1fr; gap: 2px; } }
 /* card com "Tenha na mão": ocupa a linha inteira, com o Tenha na mão e o Fale assim lado a lado (os outros cards ficam do tamanho normal) */
-.at-arg:has(.at-mao){grid-column:1/-1}
-.at-arg:has(.at-mao) summary{grid-template-columns:1fr 1fr;column-gap:20px;align-items:start}
-.at-arg:has(.at-mao) .at-arg-topo,.at-arg:has(.at-mao) .at-mais{grid-column:1/-1}
-.at-arg:has(.at-mao) .at-fale{align-self:center}
-@media (max-width:760px){.at-arg:has(.at-mao) summary{grid-template-columns:1fr}}
+.at-arg:has(.at-mao-col){grid-column:1/-1}
+.at-mao-col{display:grid;gap:10px;align-content:start}
+.at-tab{padding:10px 12px;border-radius:8px;background:#fff;border:1px solid var(--linha)}
+.at-tab b{display:block;margin-bottom:6px;color:var(--c);font:700 10.5px/1.3 var(--f);letter-spacing:.08em;text-transform:uppercase}
+.at-tab table{width:100%;border-collapse:collapse;font:500 13.5px/1.35 var(--f);color:var(--azul-escuro)}
+.at-tab th{text-align:left;font-weight:700;padding:5px 8px;background:color-mix(in srgb,var(--c) 9%,#fff)}
+.at-tab td{padding:5px 8px;border-top:1px solid var(--linha)}
+.at-arg:has(.at-mao-col) summary{grid-template-columns:1fr 1fr;column-gap:20px;align-items:start}
+.at-arg:has(.at-mao-col) .at-arg-topo,.at-arg:has(.at-mao-col) .at-mais{grid-column:1/-1}
+.at-arg:has(.at-mao-col) .at-fale{align-self:center}
+@media (max-width:760px){.at-arg:has(.at-mao-col) summary{grid-template-columns:1fr}}
 /* o "← Voltar" fica sempre visível no topo, mesmo quando a página rola (ex.: ao abrir o Guia direto na bolha do concorrente) */
 .voltar-barra{position:sticky;top:10px;z-index:40;pointer-events:none}
 .voltar-barra .fc-voltar{pointer-events:auto;background:#fff;box-shadow:0 4px 14px rgba(10,23,64,.14)}
