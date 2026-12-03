@@ -414,3 +414,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v130
 - Card do banco da Superlógica: o Tenha na mão explica em linguagem simples o leva e traz de arquivos entre o sistema e o banco, e o Ver mais traz o passo a passo (homologação, remessa, retorno).
+
+## v131
+- O botão ← Voltar fica preso no topo da tela quando a página rola (ao ir da ficha para o Guia, ele não some mais).
+- O card com "Tenha na mão" ocupa a linha inteira, com o Tenha na mão e o Fale assim lado a lado, para os outros cards não ficarem esticados.
