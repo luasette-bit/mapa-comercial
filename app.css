@@ -3197,3 +3197,15 @@ main.main-inicio { container-type: inline-size; }
 .at-caixa-conf{background:var(--amarelo-faixa);border-color:var(--amarelo-borda)}.at-caixa-conf .at-chip{border-color:var(--amarelo-borda);color:var(--amarelo-tinta)}
 .at-fonte{margin:0;color:var(--fraco);font:500 11.5px/1.4 var(--f)}
 .at-seguir{flex-basis:100%;margin:2px 0 0!important;color:var(--fraco)!important;font:500 13.5px/1.45 var(--f)!important}.at-seguir q{color:var(--azul-escuro);font-weight:600}
+
+/* v126: Histórico sozinho na largura toda; Google Meu Negócio em 1º no Como falar */
+.fc-grade-so-hist { grid-template-columns: minmax(0, 1fr); }
+.ct-grupo-google span { display: inline-flex; align-items: center; gap: 6px; }
+.ct-g-logo { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(#EA4335 0 25%, #FBBC05 0 50%, #34A853 0 75%, #4285F4 0); color: #fff; font: 800 10px/1 var(--f); font-style: normal; }
+.ct-g-1a { padding: 3px 8px; border-radius: 99px; background: var(--verde-fundo); color: var(--verde); font: 700 11px/1 var(--f); }
+.ct-lista-google .num { font-size: 18px; }
+.ct-g-quem { margin: 2px 0 10px; color: var(--fraco); font: 500 12px/1.45 var(--f); }
+.ct-g-quem b { color: var(--tinta); font-weight: 600; }
+.ct-g-quem a { color: var(--link); }
+.ct-g-link { margin-left: 8px; padding: 0; border: 0; background: none; color: var(--link); font: 600 12px/1 var(--f); text-decoration: underline; cursor: pointer; }
+.ct-g-nao { color: var(--vermelho); }

@@ -320,8 +320,42 @@
     const ordem = { site: 0, contato: 1, ficha: 2, resp: 2, cnpj: 3 };
     return { cnpjNums, tels: [...tels.values()].sort((a, b) => ordem[a.origem] - ordem[b.origem] || b.wpp - a.wpp), mails: [...mails.values()].sort((a, b) => ordem[a.origem] - ordem[b.origem]) };
   }
+  /* ---- Telefone do Google Meu Negócio: buscado uma vez por ficha (função telefone-google) e mostrado em 1º no Como falar */
+  async function buscarGoogle(fichaId, reg, refazer) {
+    reg.googleBuscando = true; reg.googleErro = ""; atualizarCanais(fichaId);
+    const r = await chamar("telefone-google", { ficha_id: fichaId, ...(refazer ? { refazer: true } : {}) });
+    reg.googleBuscando = false;
+    if (r.google) reg.google = r.google; else reg.googleErro = r.erro || "rede";
+    atualizarCanais(fichaId);
+  }
+  function blocoGoogle(f, g, reg) {
+    const cab = (extra) => `<div class="ct-grupo ct-grupo-google"><span><i class="ct-g-logo" aria-hidden="true">G</i>Google Meu Negócio</span>${extra || ""}</div>`;
+    if (reg?.googleBuscando) return cab('<i>buscando no Google…</i>');
+    if (reg?.googleErro === "sem_chave") return "";
+    if (reg?.googleErro) return cab(`<i>não deu para buscar agora</i><button type="button" class="ct-g-link" data-acao="gg-refazer" data-id="${f.id}">tentar de novo</button>`);
+    if (!g) return "";
+    if (g.status === "descartado") return cab(`<i>número do Google descartado</i><button type="button" class="ct-g-link" data-acao="gg-refazer" data-id="${f.id}">buscar de novo</button>`);
+    if (g.status === "nao_achou") return cab(`<i>não achamos essa administradora no Google</i><button type="button" class="ct-g-link" data-acao="gg-refazer" data-id="${f.id}">buscar de novo</button>`);
+    const n = nacional(g.telefone);
+    if (!n) return cab(`<i>achamos no Google, mas sem telefone</i>${g.url ? `<a class="ct-g-link" href="${esc(g.url)}" target="_blank" rel="noopener">ver no Google</a>` : ""}`);
+    return `${cab('<span class="ct-g-1a">1ª opção</span>')}<ul class="ct-lista ct-lista-google"><li class="ct-linha"><span class="ct-valor"><b class="num">${esc(fmtTel(n))}</b></span>
+      <span class="ct-acoes">${ehCelular(n) ? botaoWpp(n, f.nome, "ct-bt") : '<span class="ct-slot" aria-hidden="true"></span>'}${botaoLigar(n, f.nome, "ct-bt")}</span></li></ul>
+      <p class="ct-g-quem">No Google como <b>${esc(g.nome || "—")}</b>${g.endereco ? ` · ${esc(g.endereco)}` : ""}${g.url ? ` · <a href="${esc(g.url)}" target="_blank" rel="noopener">ver no Google</a>` : ""}<button type="button" class="ct-g-link ct-g-nao" data-acao="gg-descartar" data-id="${f.id}">não é essa</button></p>`;
+  }
+  document.addEventListener("click", async (ev) => {
+    const b = ev.target.closest?.('[data-acao="gg-descartar"],[data-acao="gg-refazer"]'); if (!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const id = b.dataset.id, reg = S.fx.cache.get(id); if (!reg) return;
+    if (b.dataset.acao === "gg-refazer") return buscarGoogle(id, reg, true);
+    const { error } = await sb.from("google_fones").update({ status: "descartado", descartado_por: S.user.id }).eq("ficha_id", id);
+    if (error) { console.error(error); return; }
+    if (reg.google) reg.google.status = "descartado"; atualizarCanais(id);
+  }, true);
   function blocoCanais(f, emp, contatos, carregando) {
-    const { tels, mails } = canaisDaFicha(f, emp, contatos);
+    const reg = S.fx.cache.get(f.id), g = reg?.google;
+    const { tels: todos, mails } = canaisDaFicha(f, emp, contatos);
+    const gn = g && g.status === "ok" ? nacional(g.telefone) : "";
+    const tels = gn ? todos.filter((t) => t.n.slice(-10) !== gn.slice(-10)) : todos;
     const tag = (o, mail) => `<span class="ct-tag">${o === "site" ? "site" : o === "contato" ? "contato" : o === "cnpj" ? "CNPJ" : o === "resp" ? "responsável" : "ficha"}</span>`;
     const vazio = '<span class="ct-slot" aria-hidden="true"></span>';
     const quem = (x) => (x.quem ? `<span class="ct-quem">${esc(x.quem)}${x.cargo ? ` · ${esc(x.cargo)}` : ""}</span>` : "");
@@ -335,9 +369,11 @@
     const cnpj = [...tels.filter(ehCnpj).map(linhaTel), ...mails.filter(ehCnpj).map(linhaMail)];
     return `<div class="ct mc-largo-sempre" id="mc-canais-${f.id}">
       <div class="ct-cab"><span>Como falar</span>${carregando ? '<i>buscando números…</i>' : ""}</div>
+      ${blocoGoogle(f, g, reg)}
+      ${(prim.length || cnpj.length) && blocoGoogle(f, g, reg) ? '<div class="ct-grupo"><span>Outros números</span></div>' : ""}
       ${prim.length ? `<ul class="ct-lista">${prim.join("")}</ul>` : ""}
       ${cnpj.length ? `<div class="ct-grupo"><span>Cadastro do CNPJ</span><i>pode ser da contabilidade</i></div><ul class="ct-lista">${cnpj.join("")}</ul>` : ""}
-      ${!prim.length && !cnpj.length ? `<p class="ct-nada">Nenhum número ou e-mail ainda.</p>` : ""}</div>`;
+      ${!prim.length && !cnpj.length && !gn ? `<p class="ct-nada">Nenhum número ou e-mail ainda.</p>` : ""}</div>`;
   }
   function atualizarCanais(fichaId) {
     const el = document.getElementById("mc-canais-" + fichaId), f = S.lg.fichaPorId?.get(fichaId), reg = S.fx.cache.get(fichaId);
@@ -2714,8 +2750,7 @@
           ${(() => { const reg = garantirFx(f.id); return blocoCanais(f, reg.emp, reg.contatos, reg.estado === "carregando"); })()}
           <div class="fc-cartao fc-dados-cartao"><h3 class="fc-tit">Dados</h3><div class="mc-dados">${dados}${donosBloco}</div></div>
       </div>
-      <div class="fc-grade fc-grade-baixo">
-        <div class="fc-col fc-col-fx">${painelFx(f, ro)}</div>
+      <div class="fc-grade fc-grade-baixo fc-grade-so-hist">
         <section class="fc-cartao fc-hist" aria-label="Histórico de contatos">
           <div class="fc-hist-cab"><h3 class="fc-tit">Histórico</h3>${regs.length ? `<div class="fc-filtros" role="group" aria-label="Filtrar contatos">${filtros}</div>` : ""}</div>
           ${regs.length ? `<ol class="fc-lista">${itens}</ol>${regs.length > visiveis.length ? `<button type="button" class="fc-mais" data-acao="lg-gv-todos" data-id="${f.id}">Ver mais ${fmtN(Math.min(20, regs.length - visiveis.length))} contatos antigos (faltam ${fmtN(regs.length - visiveis.length)})</button>` : ""}`
@@ -4159,7 +4194,8 @@
       cnpj ? sb.from("empresas").select("cnpj,whatsapp,whatsapp_em,telefone1,telefone2,email").eq("cnpj", cnpj).maybeSingle().then((r) => r.data || null) : null,
       sb.from("tarefas").select(COLS_TAREFA).eq("ficha_id", fichaId).order("prazo", { ascending: true, nullsFirst: false }).then(dados),
       sb.from("contatos").select(COLS_CONTATO).eq("ficha_id", fichaId).order("nome").then(dados),
-    ]).then(([emp, t, c]) => { reg.emp = emp; reg.tarefas = t; reg.contatos = c; reg.estado = "ok"; }, (e) => { console.error(e); reg.estado = "erro"; C.delete(fichaId); })
+      sb.from("google_fones").select("*").eq("ficha_id", fichaId).maybeSingle().then((r) => r.data || null, () => null),
+    ]).then(([emp, t, c, g]) => { reg.emp = emp; reg.tarefas = t; reg.contatos = c; reg.google = g; reg.estado = "ok"; if (!g) buscarGoogle(fichaId, reg); }, (e) => { console.error(e); reg.estado = "erro"; C.delete(fichaId); })
       .finally(() => { atualizarPainelFx(fichaId); atualizarCanais(fichaId); atualizarPessoas(fichaId); atualizarDonos(fichaId); });
     return reg;
   }

@@ -392,3 +392,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Tem a pergunta de abertura, cartões com "Fale assim" (frase pronta para a ligação) e selo Forte/Médio. "Ver mais" abre o detalhe na largura toda, no mesmo lugar, com a pergunta para fazer. Embaixo: "Eles também têm (não use como diferencial)" e "Pergunte antes de afirmar".
 - "Recolher" esconde o cantinho em todas as fichas e fica lembrado no navegador.
 - Conteúdo: objeto `ATAQUE` no `app.js` (uma chave por nome oficial do sistema). Para outro concorrente, acrescente uma chave com `abre`, `args`, `tambem`, `confirmar` e `guia`.
+
+## Ficha: Google em 1º no Como falar e sem o quadro de Tarefas (v126)
+- O quadro de Tarefas, Negócios e Contatos saiu da ficha; o Histórico ocupa a largura toda. Negócios continuam em Vendas e tarefas na Agenda.
+- Como falar: primeiro o telefone do Google Meu Negócio (selo "1ª opção", com o nome e o endereço como estão no Google e o botão "não é essa"), depois "Outros números" (ficha) e por último o "Cadastro do CNPJ" (pode ser da contabilidade).
+- O número vem da função `telefone-google` (Places API New: busca só o ID, que é grátis, e depois o detalhe com telefone, que entra na cota grátis mensal do Google) e fica guardado na tabela `google_fones` (uma busca por ficha). Precisa do segredo `GOOGLE_PLACES_KEY` no Supabase; sem ele, a linha do Google simplesmente não aparece.
