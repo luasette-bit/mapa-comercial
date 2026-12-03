@@ -2596,7 +2596,7 @@
   const diasEntre = (a, b) => Math.round((isoData(b) - isoData(a)) / 864e5);
   /* ---- Como ganhar do sistema: argumentos contra o sistema que a administradora usa, direto na ficha (cartões que abrem com o detalhe) */
   const ATAQUE = {
-    "Systemar": {
+    "Systemar": { contrato: "Preço não é público. Oferecem demonstração grátis. Folha, manutenção preventiva e app são produtos separados, cada um cobrado à parte.",
       abre: "Hoje vocês conseguem acessar o sistema de casa ou da rua, sem depender do computador do escritório?",
       onde: { itens: [["Boleto, financeiro, contabilidade e prestação de contas", "Condomínio Auto-Gestão (as funções básicas ficam num sistema só)"],
           ["Folha de pagamento", "outro produto: Folha de Pagamento"], ["Manutenção preventiva", "outro produto: Preventivo Predial"],
@@ -2718,7 +2718,7 @@
       tambem: ["Remessa e retorno com 28 bancos", "Conciliação bancária automática", "DARF, GPS, DIRF e EFD-Reinf", "Folha (Group Folha, integrada)", "Pasta digital de prestação de contas", "Mais de 300 relatórios", "App COM21 / Group Com", "Ligação automática e WhatsApp para o morador", "Assembleia virtual", "Atendimento com IA", "Conta pool", "Leitura de água e gás pelo app", "Group Pay (lê boletos e notas sozinho, como o CheckPay)", "Assinatura digital na pasta", "Aprovação por alçada"],
       confirmar: ["Condomínio21 ou Group Condomínios?", "O app conversa com o sistema?", "A remessa e o retorno vão sozinhos para o banco?", "Quanto pagam por mês?", "Usam o Group Folha?"],
       guia: "Concorrentes › Group Software", pergunta: "Group Software (Condomínio21): o que preciso saber?" },
-    "Seu Condomínio": {
+    "Seu Condomínio": { contrato: "Preço não é público (só por demonstração). A receita garantida, com um parceiro, é avaliada caso a caso.",
       abre: "Hoje a folha e o eSocial dos funcionários dos condomínios de vocês saem de onde?",
       onde: { itens: [["Financeiro, boletos, PIX, conciliação e acordos", "Seu Condomínio, na nuvem"],
           ["Conta digital", "não são banco; condomínio novo abre conta no BTG pelo sistema"], ["Bancos", "só o BTG é citado; cada banco funciona de um jeito"],
