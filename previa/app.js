@@ -2881,7 +2881,7 @@
       tambem: ["100% na nuvem", "App do morador com mais de 30 funções", "IA Móra (WhatsApp e dentro do sistema)", "Boleto com PIX", "Mais de 50 bancos", "Conciliação por OFX", "Assembleia e votação", "Portaria e encomendas", "Manutenção preventiva", "Leitura de água e gás", "Sem fidelidade de 12 meses"],
       confirmar: ["Folha e eSocial com quem?", "iugu ou banco do condomínio?", "Como fazem a conciliação?", "Quanto pagam por mês?", "Falam com pessoa no suporte?"],
       guia: "Concorrentes › uCondo", pergunta: "uCondo: o que preciso saber?" },
-    "Condominizar": { contrato: "Preço não é público. O site está \"preparando melhorias\" e não mostra planos nem clientes. Empresa pequena: aberta em 2017 em Florianópolis como microempresa individual (de um sócio só). Em fev/2024 a Winker anunciou a fusão com o Condominizar: o sistema virou o Winker Pro. Pergunte se já mudaram de sistema, de contrato ou de preço.",
+    "Condominizar": { alerta: "O Condominizar VIROU o Winker Pro. Em 14/02/2024 a Winker anunciou a fusão com o Condominizar (a empresa \"Winker Condominizar\" foi aberta em nov/2023, antes do anúncio). O site do Condominizar está fora do ar, \"preparando melhorias\". Quem ainda usa o Condominizar deve ser levado para o Winker Pro.", contrato: "Preço não é público. O site está \"preparando melhorias\" e não mostra planos nem clientes. Empresa pequena: aberta em 2017 em Florianópolis como microempresa individual (de um sócio só). Em fev/2024 a Winker anunciou a fusão com o Condominizar: o sistema virou o Winker Pro. Pergunte se já mudaram de sistema, de contrato ou de preço.",
       abre: "Vocês ainda estão no Condominizar ou já foram para o Winker Pro, depois da fusão com a Winker?",
       onde: { itens: [["Gestão do condomínio (financeiro, pessoas, prestação de contas)", "Portal da Administração (adm.condominizar.com), na nuvem"],
           ["Gestão da própria administradora e nota fiscal dela", "módulo GA (Gestão da Administradora)"],
@@ -2958,6 +2958,7 @@
       <div class="at-cab"><div class="at-cab-txt"><p class="at-olho">Na ligação</p><h3 class="at-tit">Como ganhar ${d} <b>${esc(nome)}</b></h3></div>
         <div class="linha-flex"><span class="at-origem"><i></i>Sistema da ficha: ${esc(nome)}</span><button type="button" class="at-recolher" data-acao="at-recolher">${atRecolhido() ? "Mostrar argumentos" : "Recolher"}</button></div></div>
       <div class="at-corpo">
+        ${A.alerta ? `<div class="at-alerta"><span>Atenção</span><p>${esc(A.alerta)}</p></div>` : ""}
         <div class="at-abre"><span>Abra com</span><p>"${esc(A.abre)}"</p></div>
         ${A.contrato ? `<div class="at-contrato"><span>Preço e contrato deles</span><p>${esc(A.contrato)}</p></div>` : ""}
         ${A.onde ? `<div class="at-onde"><b class="at-onde-tit">O que fica onde ${n2} ${esc(nome)}</b><ul>${A.onde.itens.map(([k, v]) => `<li><span>${esc(k)}</span><em>${esc(v)}</em></li>`).join("")}</ul>
