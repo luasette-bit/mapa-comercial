@@ -424,3 +424,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v133
 - Group Software (Condomínio21): "Como ganhar da Group Software" na ficha (O que fica onde, 4 cards: Um sistema só na nuvem, Tudo conversando, Suporte que sabe resolver, Perto de verdade). O cantinho aceita um nome curto (nomeCurto) para o título. Card de suporte da Group em primeiro, com canais, horários e falhas no Tenha na mão (aceita várias linhas).
+
+## v134
+- Seu Condomínio: "Como ganhar do Seu Condomínio" na ficha (Fiscal e DP no mesmo sistema com Tenha na mão, Banco do condomínio, App com a marca de vocês, Feito para a administradora). Guia do SDR com a bolha "Seu Condomínio: o que preciso saber?", com as dores de quem usa.
