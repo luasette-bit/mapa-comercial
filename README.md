@@ -427,3 +427,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v134
 - Seu Condomínio: "Como ganhar do Seu Condomínio" na ficha (Fiscal e DP no mesmo sistema com Tenha na mão, Banco do condomínio, App com a marca de vocês, Feito para a administradora). Guia do SDR com a bolha "Seu Condomínio: o que preciso saber?", com as dores de quem usa.
+
+## v135
+- Alterdata (Immobile): "Como ganhar da Alterdata" na ficha (Suporte que entende de condomínio e Na nuvem de verdade, os dois com Tenha na mão; App completo; Feito só para condomínio). Guia do SDR com a bolha "Alterdata (Immobile): o que preciso saber?".
