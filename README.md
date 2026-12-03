@@ -411,3 +411,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## Superlógica no cantinho e correções (v129)
 - Cantinho "Como ganhar da Superlógica" (objeto `ATAQUE["Superlógica"]`): suporte, automação no banco do condomínio, migração sem medo, estabilidade e proximidade; card "O que fica onde" e botão para a bolha "Superlógica: o que preciso saber?" no Guia (guia de estudo completo).
 - Correções: a Superlógica homologa bancos e cooperativas (a automação completa é que só existe na Conta Superlógica); a folha é o SFP, sistema da PRG integrado ao SCC (não "vem dentro" do SCC).
+
+## v130
+- Card do banco da Superlógica: o Tenha na mão explica em linguagem simples o leva e traz de arquivos entre o sistema e o banco, e o Ver mais traz o passo a passo (homologação, remessa, retorno).

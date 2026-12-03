@@ -2651,10 +2651,10 @@
         seguir: ["Se estão na Conta Superlógica", "Então a cobrança passa pela Superlógica antes de chegar ao condomínio. No SCC, o dinheiro cai direto na conta do condomínio, no banco dele, com a baixa automática do mesmo jeito."] },
       args: [
         { c: "#2C63DB", t: "Automação no banco do condomínio", forca: "Forte",
-          mao: "A Superlógica aceita banco tradicional e cooperativa, só que com homologação, remessa e retorno. A automação completa (cair o dinheiro e dar a baixa sozinho) só existe com a Conta Superlógica.",
+          mao: "A Superlógica aceita banco tradicional e cooperativa, mas aí tem trabalho manual: uma pessoa da administradora leva o arquivo dos boletos do sistema para o site do banco e, todo dia, traz do banco o arquivo de quem pagou de volta para o sistema. Só depois disso o pagamento aparece como pago. Sem esse leva e traz, só com a Conta Superlógica.",
           fale: "No SCC, o condomínio fica no banco dele, até Sicredi e Sicoob, com a baixa automática funcionando e o dinheiro caindo direto na conta dele.",
           det: [["Na Superlógica", "A automação completa (sem remessa e retorno) só existe na Conta Superlógica: a cobrança passa pela Superlógica, que repassa o dinheiro ao condomínio, com tarifa por boleto pago."],
-            ["Quem fica no banco tradicional", "Eles aceitam bancos e cooperativas, mas a administradora volta para a rotina antiga: homologação com o gerente do banco, gerar remessa e processar o arquivo de retorno."],
+            ["O leva e traz, passo a passo", "1. Uma vez só, para cada conta: o banco testa e aprova o boleto do condomínio (é a homologação, muitas vezes com o gerente do banco). 2. A cada lote de boletos: o sistema gera um arquivo (remessa) e alguém entra no site do banco e sobe esse arquivo, para o banco registrar os boletos. 3. Todo dia: o banco gera um arquivo com quem pagou (retorno), alguém baixa esse arquivo e sobe no sistema, e só aí os pagamentos dão baixa. Se ninguém fizer o passo 3, o sistema mostra o morador como devedor mesmo ele já tendo pago."],
             ["No SCC", "Integração com o banco do próprio condomínio, com a troca de arquivos e a baixa automatizadas dentro do sistema."],
             ["Cuidado", "Não diga que a Superlógica só funciona com o banco dela. O que muda é a automação."]],
           perg: "Quem ficou no banco tradicional, como é a rotina de remessa e retorno de vocês?" },
