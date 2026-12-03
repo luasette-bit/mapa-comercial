@@ -2639,7 +2639,7 @@
       tambem: ["App com a marca da administradora", "IA que lê documentos", "CRM de cobrança no app", "Integração bancária", "Boleto no WhatsApp", "EFD-Reinf", "Acordos", "Conciliação", "Assembleia online", "Visitas com QR Code", "Aprovação de pagamento no app"],
       confirmar: ["Funciona com Sicredi e Sicoob?", "Nota fiscal automática?", "eSocial?", "Boleto com PIX?", "O aviso de atraso sai sozinho?"],
       guia: "Concorrentes › Systemar", pergunta: "Systemar (SGC Online): o que preciso saber?" },
-    "Superlógica": { art: "a",
+    "Superlógica": { art: "a", contrato: "Preço não é público; planos por faixa de condomínios (Econômico até 10, Essencial até 50, Enterprise de 100 a 400). Teste grátis de 15 dias. A Conta Superlógica cobra tarifa por boleto pago.",
       abre: "Quando vocês abrem um chamado na Superlógica, em quanto tempo resolve?",
       onde: { itens: [["Gestão do condomínio, financeiro e prestação de contas", "Superlógica Condomínios, na nuvem (planos por faixa de condomínios)"],
           ["Boletos, Pix, cartão e conta digital", "Conta Superlógica (antigo PJBank). A automação completa só existe nela"],
@@ -2682,7 +2682,7 @@
       tambem: ["100% na nuvem", "IA (Nexus e leitura de documentos)", "Conta digital com Pix e cartão", "Receita garantida (Inadimplência Zero)", "Crédito e seguro", "App Gruvi", "Chatbot no WhatsApp (Atende)", "Impressão e postagem de boletos", "Nota fiscal automática", "Mais de 70 relatórios", "Folha (produto separado)", "Bancos e cooperativas homologados"],
       confirmar: ["Reinf e eSocial pelo sistema?", "Quanto pagam por plano?", "Em quanto tempo o dinheiro cai?", "Usam o Inadimplência Zero?", "O gerente de contas resolve?"],
       guia: "Concorrentes › Superlógica", pergunta: "Superlógica: o que preciso saber?" },
-    "Group Software (Condomínio21)": { art: "a", nomeCurto: "Group Software",
+    "Group Software (Condomínio21)": { art: "a", nomeCurto: "Group Software", contrato: "Preço não é público. Há relato no Reclame Aqui de contrato com fidelidade e multa para sair, que o cliente diz não ter sido informada na venda.",
       abre: "Vocês usam o Condomínio21 instalado aí na administradora ou já foram para o Group Condomínios, na nuvem?",
       onde: { itens: [["Gestão financeira do condomínio (o tradicional)", "Condomínio21, instalado na administradora"],
           ["Gestão financeira na nuvem (o novo)", "Group Condomínios, outro sistema"], ["Síndico profissional (até 150 unidades)", "Condomínio21 One"],
@@ -2753,7 +2753,7 @@
       tambem: ["100% na nuvem", "Câmeras com IA na portaria", "Interfone no celular", "Chatbot no WhatsApp", "Assembleia online com ata pela IA", "E-mail com IA que separa boletos e notas", "EFD-Reinf", "Conciliação e acordos", "Ponto eletrônico", "Obras NBR 16280", "Importação de dados com IA", "Conta no BTG pelo sistema"],
       confirmar: ["Folha e eSocial com quem?", "Qual banco usam?", "Usam para portaria também?", "O app tem a marca de vocês?", "Quanto pagam por mês?"],
       guia: "Concorrentes › Seu Condomínio", pergunta: "Seu Condomínio: o que preciso saber?" },
-    "Alterdata": { art: "a",
+    "Alterdata": { art: "a", contrato: "Immobile Condomínio a partir de R$ 259,90 por mês na loja deles. O acesso de fora do escritório (nuvem) é cobrado à parte. Há reclamações de cobrança de valores excedentes sem aviso de reajuste.",
       abre: "Vocês conseguem acessar o Immobile de fora do escritório, ou só no computador daí?",
       onde: { itens: [["Gestão do condomínio (financeiro, boletos, acordos, prestação de contas)", "Immobile Condomínio, instalado no computador (desktop)"],
           ["Acesso de fora do escritório", "serviço de nuvem opcional, à parte"], ["Portal do síndico e do condômino", "Immobile Web / Condomínio Up, outro produto, integrado ao desktop"],
@@ -2785,7 +2785,7 @@
       tambem: ["Folha, eSocial e Reinf (pelos sistemas de DP e Contábil da Alterdata)", "Boleto com PIX", "Remessa e retorno", "Conciliação bancária", "Acordos e inadimplência", "Previsão orçamentária", "Assembleia virtual", "Cobrança por medidores", "Portal do síndico e do condômino", "App do morador", "Relatórios personalizados"],
       confirmar: ["Desktop ou nuvem?", "Pagam a nuvem à parte?", "Usam o DP e o Contábil da Alterdata?", "O app atende os moradores?", "Quanto pagam por mês?"],
       guia: "Concorrentes › Alterdata", pergunta: "Alterdata (Immobile): o que preciso saber?" },
-    "BR Condomínios": { nomeCurto: "BRCondomínio",
+    "BR Condomínios": { nomeCurto: "BRCondomínio", contrato: "SEM taxa de adesão e SEM fidelidade (cancelam com 30 dias de aviso). Preço por número de unidades. Quem vem da BRCondomínio está acostumado a não pagar adesão: alinhe isso com o Matheus antes da proposta.",
       abre: "Hoje a folha e o eSocial dos funcionários dos condomínios de vocês saem de onde?",
       onde: { itens: [["Gestão do condomínio, contabilidade e prestação de contas", "BRCondomínio, na nuvem (desde 2003)"],
           ["Cobrança dos boletos", "BRPagamento (à parte): boleto sai em nome da BRWEB, dinheiro na conta em D+1, R$ 2 por boleto, cashback para a administradora"],
@@ -2817,7 +2817,7 @@
       tambem: ["100% na nuvem", "App do morador", "Portaria e encomendas", "Assembleia com voto digital", "Pasta digital automática", "GED, patrimônio e estoque", "Boleto com PIX", "Integração por API com alguns bancos", "Cashback por boleto (BRPagamento)", "IA na leitura de medidores", "Sem taxa de adesão e sem fidelidade"],
       confirmar: ["Folha e eSocial com quem?", "BRPagamento ou banco do condomínio?", "Quanto recebem de cashback?", "Como lançam as despesas?", "Quanto pagam por mês?"],
       guia: "Concorrentes › BRCondomínio", pergunta: "BRCondomínio: o que preciso saber?" },
-    "Almah Condos": {
+    "Almah Condos": { contrato: "A partir de R$ 99 por mês (segundo o B2B Stack). A Almah Conta é anunciada como gratuita.",
       abre: "Hoje a folha e o eSocial dos funcionários dos condomínios de vocês saem de onde?",
       onde: { itens: [["Gestão do condomínio, financeiro, cobrança e prestação de contas", "Almah Condos, na nuvem"],
           ["Conta digital do condomínio", "Almah Conta (opcional, não é obrigatória para ter integração)"], ["IA", "a Mah, dentro do sistema"],
@@ -2868,6 +2868,7 @@
         <div class="linha-flex"><span class="at-origem"><i></i>Sistema da ficha: ${esc(nome)}</span><button type="button" class="at-recolher" data-acao="at-recolher">${atRecolhido() ? "Mostrar argumentos" : "Recolher"}</button></div></div>
       <div class="at-corpo">
         <div class="at-abre"><span>Abra com</span><p>"${esc(A.abre)}"</p></div>
+        ${A.contrato ? `<div class="at-contrato"><span>Preço e contrato deles</span><p>${esc(A.contrato)}</p></div>` : ""}
         ${A.onde ? `<div class="at-onde"><b class="at-onde-tit">O que fica onde ${n2} ${esc(nome)}</b><ul>${A.onde.itens.map(([k, v]) => `<li><span>${esc(k)}</span><em>${esc(v)}</em></li>`).join("")}</ul>
           <div class="at-perg"><b>Descubra na ligação</b><p>"${esc(A.onde.perg)}"</p>${A.onde.seguir ? `<p class="at-seguir">${esc(A.onde.seguir[0])}: <q>${esc(A.onde.seguir[1])}</q></p>` : ""}</div></div>` : ""}
         <div class="at-grade">${cards}</div>
