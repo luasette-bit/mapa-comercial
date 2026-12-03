@@ -3219,3 +3219,12 @@ main.main-inicio { container-type: inline-size; }
 .upw-sec-bubbles .upw-bub__panel:has(.gd-sub) { width: 760px; }
 .upw-sec-bubbles .upw-bub__panel:has(.gd-sub) .upw-bub__pa { max-height: min(78vh, 900px); font-size: 15.5px; }
 .upw-bub__pa ul + .gd-sub, .upw-bub__pa p + .gd-sub, .upw-bub__pa ol + .gd-sub { padding-top: 12px; border-top: 1px solid #E2E7F0; }
+
+/* v128: card "O que fica onde" no cantinho */
+.at-onde { display: grid; gap: 10px; padding: 14px 16px; border-radius: 12px; background: var(--roxo-fundo); border: 1px solid var(--roxo-borda); }
+.at-onde-tit { color: var(--roxo); font: 700 12px/1.2 var(--f); letter-spacing: .1em; text-transform: uppercase; }
+.at-onde ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.at-onde li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 8px 12px; border-radius: 10px; background: #fff; font: 500 14px/1.4 var(--f); }
+.at-onde li span { color: var(--tinta); font-weight: 600; }
+.at-onde li em { color: var(--fraco); font-style: normal; }
+@media (max-width: 700px) { .at-onde li { grid-template-columns: 1fr; gap: 2px; } }

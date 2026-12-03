@@ -2598,6 +2598,11 @@
   const ATAQUE = {
     "Systemar": {
       abre: "Hoje vocês conseguem acessar o sistema de casa ou da rua, sem depender do computador do escritório?",
+      onde: { itens: [["Boleto, financeiro, contabilidade e prestação de contas", "Condomínio Auto-Gestão (as funções básicas ficam num sistema só)"],
+          ["Folha de pagamento", "outro produto: Folha de Pagamento"], ["Manutenção preventiva", "outro produto: Preventivo Predial"],
+          ["App e portal do condômino", "opcional do Auto-Gestão (com a marca da administradora)"]],
+        perg: "Vocês usam a folha e a manutenção da Systemar também, ou controlam isso em planilha?",
+        seguir: ["Se pagam separado", "Então hoje vocês pagam três sistemas para fazer o que o SCC faz num só."] },
       args: [
         { c: "#2C63DB", t: "100% na nuvem", forca: "Forte", fale: "O SCC funciona pelo navegador. Vocês acessam de casa, da rua ou de outra cidade, sem servidor no escritório.",
           det: [["No Systemar", "O programa é instalado no Windows do escritório e os dados ficam num computador lá dentro. Para usar de fora, precisam montar um acesso remoto."],
@@ -2634,6 +2639,39 @@
       tambem: ["App com a marca da administradora", "IA que lê documentos", "CRM de cobrança no app", "Integração bancária", "Boleto no WhatsApp", "EFD-Reinf", "Acordos", "Conciliação", "Assembleia online", "Visitas com QR Code", "Aprovação de pagamento no app"],
       confirmar: ["Funciona com Sicredi e Sicoob?", "Nota fiscal automática?", "eSocial?", "Boleto com PIX?", "O aviso de atraso sai sozinho?"],
       guia: "Concorrentes › Systemar", pergunta: "Systemar (SGC Online): o que preciso saber?" },
+    "Almah Condos": {
+      abre: "Hoje a folha e o eSocial dos funcionários dos condomínios de vocês saem de onde?",
+      onde: { itens: [["Gestão do condomínio, financeiro, cobrança e prestação de contas", "Almah Condos, na nuvem"],
+          ["Conta digital do condomínio", "Almah Conta (opcional, não é obrigatória para ter integração)"], ["IA", "a Mah, dentro do sistema"],
+          ["Folha, eSocial e Reinf", "não aparecem no material deles"], ["Portaria", "Grupo Porter, outra empresa do mesmo grupo"]],
+        perg: "Hoje a folha, o eSocial e a Reinf dos condomínios saem de onde?",
+        seguir: ["Se for em outro sistema ou na contabilidade", "No SCC isso sai do mesmo sistema: a folha é integrada e o eSocial e a Reinf vão direto para o governo."] },
+      args: [
+        { c: "#5B2A86", t: "Fiscal e DP no mesmo sistema", forca: "Forte", fale: "No SCC, a folha é integrada e o eSocial e a Reinf saem do próprio sistema, direto para o governo. Na Almah, isso não aparece.",
+          det: [["Na Almah", "O site fala de financeiro, cobrança, prestação de contas e operação do condomínio. Contabilidade completa, Reinf, eSocial e folha não aparecem em nenhuma página."],
+            ["No SCC", "A folha (SFP) é integrada, então o dado entra uma vez só. O eSocial e a EFD-Reinf são gerados e transmitidos direto ao governo, sem entrar em portal."],
+            ["O que muda para eles", "Menos sistema paralelo, menos risco de multa por prazo e tudo do condomínio num lugar só."]],
+          perg: "E a Reinf, vocês geram no sistema ou em outro lugar?" },
+        { c: "#2C63DB", t: "O banco do próprio condomínio", forca: "Médio", fale: "No SCC, o condomínio continua no banco dele, seja banco tradicional, Sicredi ou Sicoob, e a baixa dos boletos é automática do mesmo jeito.",
+          det: [["Na Almah", "A Almah Conta é opcional, então eles não obrigam a abrir conta no banco deles (diferente da Superlógica). Mas a lista de bancos da integração não é pública, e a automação forte (baixa na hora, pagamento em lote sem internet banking) é anunciada junto com a Almah Conta."],
+            ["No SCC", "Integração bancária com todos os bancos tradicionais e com as cooperativas Sicredi e Sicoob. O dinheiro cai direto na conta do condomínio."],
+            ["Cuidado", "Não afirme que eles só funcionam com a Almah Conta. Pergunte. Se disserem que só funciona direito com a Almah Conta, ou que cooperativa não funciona, vira argumento forte."]],
+          perg: "Para ter baixa automática e pagar em lote, os condomínios precisam usar a Almah Conta? E quem é de Sicredi ou Sicoob?" },
+        { c: "#1E7A46", t: "CondoConta: dinheiro para a adm", forca: "Médio", fale: "Com a CondoConta, quem define a tarifa do boleto é a administradora, e o valor fica com ela. Hoje esse dinheiro fica com o banco.",
+          det: [["Na Almah", "A Almah Conta é gratuita, mas o site não fala em receita para a administradora."],
+            ["Com a CondoConta", "A administradora escolhe quanto o condomínio paga por boleto e a CondoConta repassa esse valor para ela."],
+            ["Exemplo para falar", "Se o condomínio paga R$ 6 por boleto e a administradora define R$ 3: o condomínio economiza R$ 3 e a administradora ganha R$ 3 por boleto. Com 1.000 boletos por mês, são R$ 3.000 todo mês."]],
+          perg: "A conta digital que vocês usam hoje deixa algum valor para a administradora?" },
+        { c: "#B4410E", t: "Central de Compras e bureau", forca: "Médio", fale: "No SCC, a Central de Compras cota com os fornecedores e ainda pode dar uma porcentagem para a administradora. E a PRG imprime, envelopa e entrega os boletos.",
+          det: [["Na Almah", "Nada parecido com central de compras ou impressão de boletos aparece no material deles."],
+            ["No SCC", "Central de Compras: compara preços dos fornecedores por item e a administradora pode ganhar uma porcentagem. Bureau: a PRG imprime e entrega os boletos."]],
+          perg: "Quando o condomínio precisa de uma obra ou serviço, quem faz as cotações?" },
+        { c: "#9A6A00", t: "Mais de 30 anos de mercado", forca: "Médio", fale: "A PRG está há mais de 30 anos no mercado, com um grupo grande por trás. A Almah é de 2017.",
+          det: [["Cuidado", "Desde 2024 a Almah faz parte do Grupo Porter, então não é uma empresa pequena e sozinha. Use como reforço, não como argumento principal."]],
+          perg: "O que pesa mais para vocês na hora de escolher um sistema: preço, suporte ou o que ele automatiza?" }],
+      tambem: ["100% na nuvem", "IA que lê boletos (Mah)", "IA que escreve advertências", "Régua de cobrança automática", "Conta digital própria", "Pagamento em lote", "App com a marca da administradora", "Aprovação no app", "Assembleia virtual", "Manutenções, contratos e apólices", "Boleto no WhatsApp", "NFS-e da administradora"],
+      confirmar: ["Reinf e eSocial?", "Folha de pagamento?", "Funciona sem a Almah Conta?", "Sicredi e Sicoob?", "A conta gera receita para vocês?", "Preço por unidade?"],
+      guia: "Concorrentes › Almah Condos", pergunta: "Almah Condos: o que preciso saber?" },
   };
   const atRecolhido = () => { try { return localStorage.getItem("at-recolhido") === "1"; } catch { return false; } };
   function blocoAtaque(f) {
@@ -2650,6 +2688,8 @@
         <div class="linha-flex"><span class="at-origem"><i></i>Sistema da ficha: ${esc(nome)}</span><button type="button" class="at-recolher" data-acao="at-recolher">${atRecolhido() ? "Mostrar argumentos" : "Recolher"}</button></div></div>
       <div class="at-corpo">
         <div class="at-abre"><span>Abra com</span><p>"${esc(A.abre)}"</p></div>
+        ${A.onde ? `<div class="at-onde"><b class="at-onde-tit">O que fica onde no ${esc(nome)}</b><ul>${A.onde.itens.map(([k, v]) => `<li><span>${esc(k)}</span><em>${esc(v)}</em></li>`).join("")}</ul>
+          <div class="at-perg"><b>Descubra na ligação</b><p>"${esc(A.onde.perg)}"</p>${A.onde.seguir ? `<p class="at-seguir">${esc(A.onde.seguir[0])}: <q>${esc(A.onde.seguir[1])}</q></p>` : ""}</div></div>` : ""}
         <div class="at-grade">${cards}</div>
         <div class="at-rodape">
           <div class="at-caixa"><b>Eles também têm (não use como diferencial)</b><div class="at-chips">${chips(A.tambem)}</div></div>

@@ -403,3 +403,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - O Guia aceita títulos dentro da resposta: uma linha começando com "## " vira título de seção. Bolhas com títulos abrem num painel maior (760 px, até 78% da altura da tela).
 - Bolha "Systemar (SGC Online)" virou guia de estudo completo.
 - Cantinho da Systemar corrigido: eles têm app com a marca da administradora, IA que lê documentos para o contas a pagar e CRM de cobrança no app (CheckPay, App em tempo real e Cobrança passaram a "Médio").
+
+## Almah Condos no cantinho e card "O que fica onde" (v128)
+- Cantinho "Como ganhar do Almah Condos" (objeto `ATAQUE["Almah Condos"]`), com o botão para a bolha "Almah Condos: o que preciso saber?" no Guia, que virou guia de estudo completo.
+- Novo card "O que fica onde no [sistema]" logo depois do "Abra com", com a pergunta "Descubra na ligação" (campo `onde` no `ATAQUE`). Systemar e Almah já têm.
