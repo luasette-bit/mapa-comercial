@@ -418,3 +418,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v131
 - O botão ← Voltar fica preso no topo da tela quando a página rola (ao ir da ficha para o Guia, ele não some mais).
 - O card com "Tenha na mão" ocupa a linha inteira, com o Tenha na mão e o Fale assim lado a lado, para os outros cards não ficarem esticados.
+
+## v132
+- Superlógica: card "Perto de verdade" (Forte), no lugar de "Sob medida e perto", com relatos do Reclame Aqui sobre gerente que muda, atendente virtual, time jogando para o outro e pedido de ajuste negado. Card do banco ganhou o caso do Sicoob. Guia do SDR com a seção Proximidade.
