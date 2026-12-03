@@ -442,3 +442,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v139
 - Condominizar: "Como ganhar do Condominizar" na ficha (fusão com a Winker em destaque no novo quadro vermelho "Atenção", campo alerta). Guia do SDR com a bolha "Condominizar: o que preciso saber?".
+
+## v140
+- Data Digitus (Datadigitos): "Como ganhar da Data Digitus" na ficha, com alerta (sistema instalado, Windows XP/7, folha sem eSocial), Preço e contrato e 3 cards. Guia do SDR com a bolha.

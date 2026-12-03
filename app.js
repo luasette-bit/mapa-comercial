@@ -22,7 +22,7 @@
   const chaveSis = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const APELIDOS = { cond21: "Group Software (Condomínio21)", condominio21: "Group Software (Condomínio21)", group: "Group Software (Condomínio21)", groupsoftware: "Group Software (Condomínio21)", groupcondominios: "Group Software (Condomínio21)", com21: "Group Software (Condomínio21)",
     almah: "Almah Condos", almahcondos: "Almah Condos", almahcondo: "Almah Condos", superlogicacondominios: "Superlógica", omeupredio: NOSSO, omeupredioplus: NOSSO, scc: NOSSO, scconline: NOSSO, prg: NOSSO, prgsoftware: NOSSO, sccprg: NOSSO,
-    sgconline: "Systemar", sgconlinesystemar: "Systemar", systemarinformatica: "Systemar", brcondominios: "BR Condomínios", sin: "Icondev", sinplus: "Icondev", icondev: "Icondev", brcondominio: "BR Condomínios", brpagamento: "BR Condomínios", brcondos: "BR Condomínios", alterdataimmobile: "Alterdata", immobile: "Alterdata", condominioup: "Alterdata", semsistema: "Sem sistema", nenhum: "Sem sistema" };
+    sgconline: "Systemar", sgconlinesystemar: "Systemar", systemarinformatica: "Systemar", brcondominios: "BR Condomínios", datadigitus: "Datadigitos", datadigitos: "Datadigitos", sin: "Icondev", sinplus: "Icondev", icondev: "Icondev", brcondominio: "BR Condomínios", brpagamento: "BR Condomínios", brcondos: "BR Condomínios", alterdataimmobile: "Alterdata", immobile: "Alterdata", condominioup: "Alterdata", semsistema: "Sem sistema", nenhum: "Sem sistema" };
   function sistemasConhecidos() {
     const extra = (S.lg?.fichas || []).map((f) => f.sistema).filter(Boolean);
     const m = new Map();
@@ -2908,6 +2908,33 @@
       tambem: ["Na nuvem", "App da administração", "Portal do condômino", "Gestão da administradora com nota fiscal (GA)", "Prestação de contas", "Comunicados e mural", "Áreas comuns"],
       confirmar: ["Folha e eSocial com quem?", "Quais bancos?", "Quanto pagam?", "Quem dá o suporte?", "Há quanto tempo usam?"],
       guia: "Concorrentes › Condominizar", pergunta: "Condominizar: o que preciso saber?" },
+    "Datadigitos": { art: "a", nomeCurto: "Data Digitus", alerta: "Sistema PARADO NO TEMPO: o site da Data Digitus pede Windows XP, Vista ou 7 e tem rodapé de 2017. O sistema de condomínio (Condomínio Visual) e a folha são programas instalados no servidor da administradora. A folha cita GFIP (que já foi substituída pelo eSocial) e não fala em eSocial nem Reinf.", contrato: "Preço não é público. Dizem vender o sistema completo, sem módulos à parte, e o portal sem custo a mais. Empresa de São Paulo (centro), no mercado desde 1980.",
+      abre: "Hoje o sistema de vocês roda instalado no computador daí, ou vocês acessam de qualquer lugar?",
+      onde: { itens: [["Gestão do condomínio (financeiro, contas a pagar, bancos, prestação de contas)", "Condomínio Visual, instalado no servidor (Windows ou Linux)"],
+          ["Portal do condômino (2ª via e documentos)", "Unycs, na nuvem"], ["Folha de pagamento", "Folha Data Digitus, outro programa instalado"],
+          ["eSocial e Reinf", "não aparecem no material deles (a folha cita GPS, GFIP, DARF, RAIS e DIRF)"], ["Cheques e locação", "outros programas da Data Digitus"],
+          ["App do morador", "não aparece"]],
+        perg: "Hoje o eSocial e a Reinf dos condomínios saem de onde?",
+        seguir: ["Se for com o contador ou em outro sistema", "No SCC isso sai do mesmo sistema: a folha (SFP, da PRG) é integrada e o eSocial e a Reinf vão direto para o governo."] },
+      args: [
+        { c: "#2C63DB", t: "Sistema moderno, na nuvem", forca: "Forte",
+          mao: "O Condomínio Visual é instalado no servidor da administradora. O site da Data Digitus pede Windows XP, Vista ou 7, processador de 1 GHz e 1 GB de memória, e o rodapé é de 2017. Só o portal do condômino (Unycs) é na nuvem. Não aparece app do morador.",
+          fale: "O SCC é 100% online: abre de qualquer lugar, sem servidor, sem instalar nada, e o app Omeupredio já vem junto para o síndico e os moradores. Vocês param de depender do computador do escritório.",
+          det: [["Como usar", "\"Se o servidor de vocês queimar hoje, o que acontece com o condomínio?\" e \"O síndico consegue ver o extrato do condomínio pelo celular?\""],
+            ["Cuidado", "É uma empresa antiga e o cliente pode ter carinho por ela. Fale de modernizar, não de abandonar."]],
+          perg: "Hoje o sistema de vocês roda instalado no computador daí, ou vocês acessam de qualquer lugar?" },
+        { c: "#5B2A86", t: "eSocial e Reinf sem depender de ninguém", forca: "Forte",
+          mao: "A folha da Data Digitus é outro programa instalado. No site, ela gera GPS, GFIP, DARF, RAIS e DIRF, mas não fala em eSocial nem EFD-Reinf. A GFIP já foi substituída pelo eSocial e pela DCTFWeb.",
+          fale: "No SCC, a folha (SFP, da PRG) é integrada e o eSocial e a Reinf saem do próprio sistema, direto para o governo. Sem multa por prazo e sem depender do contador.",
+          det: [["Cuidado", "O site pode estar desatualizado. Pergunte como eles mandam o eSocial hoje."]],
+          perg: "Hoje o eSocial e a Reinf dos condomínios saem de onde?" },
+        { c: "#1E7A46", t: "App e automação", forca: "Médio", fale: "No SCC, o app Omeupredio tem mais de 35 funções, o fornecedor manda o boleto por e-mail e o sistema lança sozinho, e a prestação de contas é uma pasta digital interativa.",
+          det: [["Na Data Digitus", "Têm portal do condômino com 2ª via e documentos (Unycs), mas não aparece app, lançamento automático de despesas, régua de cobrança nem assembleia virtual."],
+            ["Reclame Aqui", "Não aparece no Reclame Aqui."]],
+          perg: "Os moradores de vocês têm app? E as despesas, alguém lança na mão?" }],
+      tambem: ["Portal do condômino na nuvem (Unycs)", "Contas a pagar e controle bancário", "Troca de arquivos com o banco (CNAB)", "Jurídico", "Vários modelos de prestação de contas", "Folha (programa à parte)", "Sistema vendido completo, sem módulo à parte"],
+      confirmar: ["Instalado ou nuvem?", "eSocial com quem?", "Têm app?", "Quanto pagam?", "Há quanto tempo usam?"],
+      guia: "Concorrentes › Data Digitus", pergunta: "Data Digitus (Datadigitos): o que preciso saber?" },
     "Almah Condos": { contrato: "A partir de R$ 99 por mês (segundo o B2B Stack). A Almah Conta é anunciada como gratuita.",
       abre: "Hoje a folha e o eSocial dos funcionários dos condomínios de vocês saem de onde?",
       onde: { itens: [["Gestão do condomínio, financeiro, cobrança e prestação de contas", "Almah Condos, na nuvem"],
