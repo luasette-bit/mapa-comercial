@@ -22,7 +22,7 @@
   const chaveSis = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const APELIDOS = { cond21: "Group Software (Condomínio21)", condominio21: "Group Software (Condomínio21)", group: "Group Software (Condomínio21)", groupsoftware: "Group Software (Condomínio21)", groupcondominios: "Group Software (Condomínio21)", com21: "Group Software (Condomínio21)",
     almah: "Almah Condos", almahcondos: "Almah Condos", almahcondo: "Almah Condos", superlogicacondominios: "Superlógica", omeupredio: NOSSO, omeupredioplus: NOSSO, scc: NOSSO, scconline: NOSSO, prg: NOSSO, prgsoftware: NOSSO, sccprg: NOSSO,
-    sgconline: "Systemar", sgconlinesystemar: "Systemar", systemarinformatica: "Systemar", brcondominios: "BR Condomínios", brcondominio: "BR Condomínios", brpagamento: "BR Condomínios", brcondos: "BR Condomínios", alterdataimmobile: "Alterdata", immobile: "Alterdata", condominioup: "Alterdata", semsistema: "Sem sistema", nenhum: "Sem sistema" };
+    sgconline: "Systemar", sgconlinesystemar: "Systemar", systemarinformatica: "Systemar", brcondominios: "BR Condomínios", sin: "Icondev", sinplus: "Icondev", icondev: "Icondev", brcondominio: "BR Condomínios", brpagamento: "BR Condomínios", brcondos: "BR Condomínios", alterdataimmobile: "Alterdata", immobile: "Alterdata", condominioup: "Alterdata", semsistema: "Sem sistema", nenhum: "Sem sistema" };
   function sistemasConhecidos() {
     const extra = (S.lg?.fichas || []).map((f) => f.sistema).filter(Boolean);
     const m = new Map();
@@ -2817,6 +2817,37 @@
       tambem: ["100% na nuvem", "App do morador", "Portaria e encomendas", "Assembleia com voto digital", "Pasta digital automática", "GED, patrimônio e estoque", "Boleto com PIX", "Integração por API com alguns bancos", "Cashback por boleto (BRPagamento)", "IA na leitura de medidores", "Sem taxa de adesão e sem fidelidade"],
       confirmar: ["Folha e eSocial com quem?", "BRPagamento ou banco do condomínio?", "Quanto recebem de cashback?", "Como lançam as despesas?", "Quanto pagam por mês?"],
       guia: "Concorrentes › BRCondomínio", pergunta: "BRCondomínio: o que preciso saber?" },
+    "Icondev": { nomeCurto: "Icondev (SIN+)", contrato: "A partir de R$ 279,90 por mês, montado por módulos (\"pague pelo que usar\"): cada módulo a mais custa mais. Teste grátis de 12 dias, sem cartão. Adesão e fidelidade não são informadas: pergunte quanto pagam e o que está incluído.",
+      abre: "Hoje a folha e o eSocial dos funcionários dos condomínios de vocês saem de onde?",
+      onde: { itens: [["Gestão de vários condomínios, cobrança, boletos e régua de cobrança", "SIN+, na nuvem"],
+          ["Bancos", "13 bancos por API (Itaú, Bradesco, Caixa, Santander, Sicoob, Sicredi…) e CondoConta"],
+          ["Folha, eSocial e Reinf", "não aparecem no material deles"], ["Contabilidade", "só relatórios (DRE, livro diário, fluxo)"],
+          ["IA", "Sintia: lê boleto e nota em PDF e lança a despesa"], ["App", "do síndico e da administradora, e portal ou app do morador"],
+          ["Suporte", "telefone, e-mail, chat e acesso remoto; dizem ter fila de cerca de 40 segundos"]],
+        perg: "Hoje a folha e o eSocial dos funcionários dos condomínios saem de onde?",
+        seguir: ["Se for com o contador ou em outro sistema", "No SCC isso sai do mesmo sistema: a folha (SFP, da PRG) é integrada e o eSocial e a Reinf vão direto para o governo."] },
+      args: [
+        { c: "#5B2A86", t: "Fiscal e DP no mesmo sistema", forca: "Forte",
+          mao: "No material do SIN+ não aparece folha de pagamento, eSocial, EFD-Reinf nem DIRF. A parte contábil é só de relatórios (DRE, livro diário e fluxo financeiro). Pergunte de onde sai a folha e o eSocial.",
+          fale: "No SCC, a folha (SFP, da PRG) é integrada e o eSocial e a Reinf saem do próprio sistema, direto para o governo.",
+          det: [["Cuidado", "O site não fala, então pergunte antes de afirmar. Se disserem que é com o contador ou em outro sistema, vira argumento."]],
+          perg: "Hoje a folha e o eSocial dos funcionários dos condomínios saem de onde?" },
+        { c: "#2C63DB", t: "Tudo incluído, sem pagar por módulo", forca: "Médio", fale: "No SCC, a administradora não precisa montar o sistema peça por peça: financeiro, fiscal, gestão preventiva, app e prestação de contas já vêm juntos.",
+          det: [["No SIN+", "Os planos começam em R$ 279,90 por mês e são montados por módulos, conforme o tamanho da carteira (\"pague pelo que usar\"). Cada módulo a mais pesa na mensalidade."],
+            ["Cuidado", "Confirme com o Matheus o que entra no nosso plano antes de comparar preço."]],
+          perg: "O que vocês pagam hoje no SIN+ inclui todos os módulos, ou tem coisa à parte?" },
+        { c: "#1E7A46", t: "O que a gente tem a mais", forca: "Médio", fale: "No SCC tem o bureau de impressão (a PRG imprime e entrega os boletos), a Central de Compras, a Pasta Digital Interativa e o Alex, que responde sobre atas e convenção.",
+          det: [["No SIN+", "Não aparece no material deles: bureau de impressão, Central de Compras (cotação com fornecedores e receita para a administradora), prestação de contas com aprovação e comentários do síndico e IA sobre atas e convenção."],
+            ["Também tem lá", "Leitura de boleto e nota pela IA (Sintia), parecida com o CheckPay; régua e CRM de cobrança; CondoConta. Então CheckPay e CondoConta NÃO são diferencial contra eles."]],
+          perg: "Vocês imprimem os boletos aí, ou alguém imprime e entrega para vocês?" },
+        { c: "#9A6A00", t: "Estrutura e tempo de mercado", forca: "Médio", fale: "A PRG está há mais de 30 anos só com sistema para administradora de condomínio, com folha, app e sistema da mesma casa.",
+          det: [["No SIN+", "A Icondev é de Cascavel (PR), nasceu em 2011 como startup e diz ter mais de 400 administradoras e 5 mil condomínios."],
+            ["Reclame Aqui", "Quase nada: 2 reclamações. Jan/2026 (resolvida): morador reclamou de dados compartilhados e de e-mails não pedidos de uma cooperativa (IBS). 2019: o antigo SIN era um programa instalado, sem desinstalador."],
+            ["Cuidado", "Os clientes elogiam o suporte (fila de cerca de 40 segundos). Não ataque o atendimento."]],
+          perg: "Há quanto tempo vocês estão no SIN+? O que mais faz falta nele?" }],
+      tambem: ["100% na nuvem", "13 bancos por API", "CondoConta", "Boleto com PIX", "Régua de cobrança (e-mail, WhatsApp, SMS e push)", "CRM de cobrança", "IA que lê boleto e nota (Sintia)", "Assembleia virtual", "Assinatura eletrônica", "Portaria e controle de acesso", "Contratos e manutenções", "Suporte rápido"],
+      confirmar: ["Folha e eSocial com quem?", "Quais módulos pagam?", "Quanto pagam por mês?", "Imprimem os boletos?", "Usam a CondoConta?"],
+      guia: "Concorrentes › Icondev", pergunta: "Icondev (SIN+): o que preciso saber?" },
     "Almah Condos": { contrato: "A partir de R$ 99 por mês (segundo o B2B Stack). A Almah Conta é anunciada como gratuita.",
       abre: "Hoje a folha e o eSocial dos funcionários dos condomínios de vocês saem de onde?",
       onde: { itens: [["Gestão do condomínio, financeiro, cobrança e prestação de contas", "Almah Condos, na nuvem"],
