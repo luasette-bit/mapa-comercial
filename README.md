@@ -407,3 +407,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## Almah Condos no cantinho e card "O que fica onde" (v128)
 - Cantinho "Como ganhar do Almah Condos" (objeto `ATAQUE["Almah Condos"]`), com o botão para a bolha "Almah Condos: o que preciso saber?" no Guia, que virou guia de estudo completo.
 - Novo card "O que fica onde no [sistema]" logo depois do "Abra com", com a pergunta "Descubra na ligação" (campo `onde` no `ATAQUE`). Systemar e Almah já têm.
+
+## Superlógica no cantinho e correções (v129)
+- Cantinho "Como ganhar da Superlógica" (objeto `ATAQUE["Superlógica"]`): suporte, automação no banco do condomínio, migração sem medo, estabilidade e proximidade; card "O que fica onde" e botão para a bolha "Superlógica: o que preciso saber?" no Guia (guia de estudo completo).
+- Correções: a Superlógica homologa bancos e cooperativas (a automação completa é que só existe na Conta Superlógica); a folha é o SFP, sistema da PRG integrado ao SCC (não "vem dentro" do SCC).

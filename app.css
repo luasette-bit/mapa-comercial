@@ -3174,6 +3174,8 @@ main.main-inicio { container-type: inline-size; }
 .at-arg h4{margin:0;color:var(--azul-escuro);font:700 15px/1.3 var(--f)}
 .at-forca{flex:none;height:22px;padding:0 8px;border-radius:99px;font:700 11px/22px var(--f)}
 .at-forte{background:var(--verde-fundo);color:var(--verde)}.at-medio{background:var(--amarelo-fundo);color:var(--amarelo-tinta)}
+.at-mao{margin:0;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--c) 9%,#fff);color:var(--azul-escuro);font:600 14px/1.5 var(--f)}
+.at-mao::before{content:"Tenha na mão";display:block;margin-bottom:3px;color:var(--c);font:700 10.5px/1.2 var(--f);letter-spacing:.1em;text-transform:uppercase}
 .at-fale{margin:0;padding-left:12px;border-left:3px solid var(--c);color:var(--tinta);font:500 14px/1.5 var(--f)}
 .at-fale::before{content:"Fale assim";display:block;margin-bottom:2px;color:var(--c);font:700 10.5px/1.2 var(--f);letter-spacing:.1em;text-transform:uppercase}
 .at-arg[open] .at-fale{font-size:16px;font-weight:600}

@@ -2602,19 +2602,19 @@
           ["Folha de pagamento", "outro produto: Folha de Pagamento"], ["Manutenção preventiva", "outro produto: Preventivo Predial"],
           ["App e portal do condômino", "opcional do Auto-Gestão (com a marca da administradora)"]],
         perg: "Vocês usam a folha e a manutenção da Systemar também, ou controlam isso em planilha?",
-        seguir: ["Se pagam separado", "Então hoje vocês pagam três sistemas para fazer o que o SCC faz num só."] },
+        seguir: ["Se pagam separado", "No SCC, a manutenção preventiva já vem dentro do sistema e a folha (SFP, da PRG) conversa direto com ele."] },
       args: [
         { c: "#2C63DB", t: "100% na nuvem", forca: "Forte", fale: "O SCC funciona pelo navegador. Vocês acessam de casa, da rua ou de outra cidade, sem servidor no escritório.",
           det: [["No Systemar", "O programa é instalado no Windows do escritório e os dados ficam num computador lá dentro. Para usar de fora, precisam montar um acesso remoto."],
             ["No SCC", "É como um e-mail: abre em qualquer computador com internet. Os dados ficam na Microsoft Azure, com cópia de segurança automática."],
             ["O que muda para eles", "Home office de verdade, gerente acessando na visita ao condomínio, nada de servidor para manter e nenhum risco de perder tudo se o computador queimar."]],
           perg: "Se o computador do escritório parar hoje, a equipe consegue continuar trabalhando?" },
-        { c: "#5B2A86", t: "Tudo num lugar só", forca: "Forte", fale: "Manutenção do prédio e folha de pagamento já vêm dentro do SCC. No Systemar, cada um é um produto separado.",
+        { c: "#5B2A86", t: "Tudo num lugar só", forca: "Forte", fale: "A manutenção do prédio já vem dentro do SCC, e a folha (SFP, da PRG) é integrada a ele. No Systemar, cada um é um produto separado.",
           det: [["O que fica onde no Systemar", "Boleto, financeiro, contabilidade e prestação de contas: no sistema da administradora (Condomínio Auto-Gestão).\nFolha de pagamento: outro produto da Systemar.\nManutenção preventiva: outro produto, o Preventivo Predial, com site próprio.\nPreço: eles não divulgam."],
-            ["No SCC", "A gestão preventiva já vem junto: lembrete da manutenção do elevador, da limpeza da caixa d'água, do vencimento do seguro, das vistorias e do fim do mandato do síndico. E a folha (SFP) é integrada, então o dado entra uma vez só."],
+            ["No SCC", "A gestão preventiva já vem dentro do sistema: lembrete da manutenção do elevador, da limpeza da caixa d'água, do vencimento do seguro, das vistorias e do fim do mandato do síndico. A folha é o SFP, sistema da PRG integrado ao SCC, então o dado entra uma vez só."],
             ["O que muda para eles", "Um sistema só para aprender, sem ficar pulando de programa, e tudo do condomínio num lugar só."]],
           perg: "Vocês usam a folha e a manutenção da Systemar também, ou controlam isso em planilha?",
-          seguir: ["Se pagam separado", "Então hoje vocês pagam três sistemas para fazer o que o SCC faz num só."] },
+          seguir: ["Se pagam separado", "No SCC, a manutenção preventiva já vem dentro do sistema e a folha (SFP, da PRG) conversa direto com ele."] },
         { c: "#1E7A46", t: "CondoConta: dinheiro para a adm", forca: "Forte", fale: "Hoje o banco fica com a tarifa de cada boleto. Com a CondoConta, quem define essa tarifa é a administradora, e o valor fica com ela.",
           det: [["Como é hoje", "Cada boleto que o condomínio emite custa uma tarifa no banco, normalmente de R$ 3 a R$ 8. Esse dinheiro sai do condomínio e vai inteiro para o banco."],
             ["Com a CondoConta", "A conta digital do condomínio fica ligada ao SCC. A administradora escolhe quanto o condomínio paga por boleto, e a CondoConta repassa esse valor para a administradora, em vez de ele ficar com o banco."],
@@ -2639,6 +2639,45 @@
       tambem: ["App com a marca da administradora", "IA que lê documentos", "CRM de cobrança no app", "Integração bancária", "Boleto no WhatsApp", "EFD-Reinf", "Acordos", "Conciliação", "Assembleia online", "Visitas com QR Code", "Aprovação de pagamento no app"],
       confirmar: ["Funciona com Sicredi e Sicoob?", "Nota fiscal automática?", "eSocial?", "Boleto com PIX?", "O aviso de atraso sai sozinho?"],
       guia: "Concorrentes › Systemar", pergunta: "Systemar (SGC Online): o que preciso saber?" },
+    "Superlógica": { art: "a",
+      abre: "Quando vocês abrem um chamado na Superlógica, em quanto tempo resolve?",
+      onde: { itens: [["Gestão do condomínio, financeiro e prestação de contas", "Superlógica Condomínios, na nuvem (planos por faixa de condomínios)"],
+          ["Boletos, Pix, cartão e conta digital", "Conta Superlógica (antigo PJBank). A automação completa só existe nela"],
+          ["Banco tradicional ou cooperativa", "aceito, mas com homologação, remessa e retorno"],
+          ["Receita garantida", "Inadimplência Zero"], ["Folha de pagamento", "produto separado"],
+          ["App do morador", "Gruvi (área do condômino a partir do plano Essencial)"], ["Atendimento por IA ao morador", "Superlógica Atende, produto à parte"],
+          ["IA", "Nexus (agosto de 2026) e leitura de documentos"]],
+        perg: "Os condomínios de vocês estão na Conta Superlógica ou no banco deles?",
+        seguir: ["Se estão na Conta Superlógica", "Então a cobrança passa pela Superlógica antes de chegar ao condomínio. No SCC, o dinheiro cai direto na conta do condomínio, no banco dele, com a baixa automática do mesmo jeito."] },
+      args: [
+        { c: "#2C63DB", t: "Automação no banco do condomínio", forca: "Forte",
+          mao: "A Superlógica aceita banco tradicional e cooperativa, só que com homologação, remessa e retorno. A automação completa (cair o dinheiro e dar a baixa sozinho) só existe com a Conta Superlógica.",
+          fale: "No SCC, o condomínio fica no banco dele, até Sicredi e Sicoob, com a baixa automática funcionando e o dinheiro caindo direto na conta dele.",
+          det: [["Na Superlógica", "A automação completa (sem remessa e retorno) só existe na Conta Superlógica: a cobrança passa pela Superlógica, que repassa o dinheiro ao condomínio, com tarifa por boleto pago."],
+            ["Quem fica no banco tradicional", "Eles aceitam bancos e cooperativas, mas a administradora volta para a rotina antiga: homologação com o gerente do banco, gerar remessa e processar o arquivo de retorno."],
+            ["No SCC", "Integração com o banco do próprio condomínio, com a troca de arquivos e a baixa automatizadas dentro do sistema."],
+            ["Cuidado", "Não diga que a Superlógica só funciona com o banco dela. O que muda é a automação."]],
+          perg: "Quem ficou no banco tradicional, como é a rotina de remessa e retorno de vocês?" },
+        { c: "#E5484D", t: "Suporte que responde", forca: "Forte", fale: "Na PRG, o atendimento é próximo: vocês falam com quem conhece o sistema e acompanha o problema até resolver.",
+          det: [["Na Superlógica", "O suporte hoje é pelo WhatsApp (o telefone ficou só para a ouvidoria). No Reclame Aqui, de maio a outubro de 2026, eram mais de 1.100 reclamações ativas, com tempo médio de resposta de cerca de 11 dias."],
+            ["Do que as administradoras reclamam", "Chamados sem retorno por dias, atendentes com informações desencontradas, atendente que não pode ligar nem acessar o computador do cliente e um time jogando para o outro (Superlógica e PJBank)."],
+            ["Cuidado", "A reputação deles no Reclame Aqui aparece como \"Boa\", porque respondem tudo. Não fale mal: pergunte como está o suporte para eles e deixe o cliente contar."]],
+          perg: "Quando vocês abrem um chamado na Superlógica, em quanto tempo resolve?" },
+        { c: "#1E7A46", t: "Migração sem medo", forca: "Forte", fale: "A PRG converte os dados da Superlógica, e a migração é feita prédio a prédio, sem parar a operação.",
+          det: [["Por que pesa", "O maior medo de quem está há anos na Superlógica é o trabalho de trocar. A Superlógica é o único sistema de onde a PRG converte os dados automaticamente."],
+            ["Como funciona", "Na proposta entra \"Conversão de dados do sistema Superlógica (migração faseada, prédio a prédio)\". A administradora não precisa migrar tudo de uma vez."]],
+          perg: "O que mais segura vocês na Superlógica hoje: o sistema ou o trabalho de trocar?" },
+        { c: "#9A6A00", t: "Estabilidade", forca: "Médio", fale: "Quando o sistema para, a administradora para. No SCC, vocês falam direto com quem cuida do sistema.",
+          det: [["Na Superlógica", "A página de status deles registrou várias instabilidades em 2026: em abril (cerca de 9 horas), em julho (notificações fora por 3 dias) e em novembro (usuários derrubados no login e upload de arquivos fora). No Reclame Aqui há reclamações de sistema fora do ar por dias em novembro."],
+            ["Cuidado", "Use com delicadeza: pergunte como foi o dia, nunca comemore. A página Concorrência avisa quando a Superlógica cai."]],
+          perg: "Vocês sentiram as instabilidades da Superlógica este ano?" },
+        { c: "#5B2A86", t: "Sob medida e perto", forca: "Médio", fale: "Na PRG, a administradora fala com quem desenvolve o sistema. Não é mais uma entre milhares.",
+          det: [["Na Superlógica", "Com o Nexus (agosto de 2026), eles prometem criar funções sob medida em poucos dias, mas para mais de 3 mil administradoras."],
+            ["Cuidado", "Eles têm IA e prometem personalização. O argumento é a proximidade, não a falta de recurso."]],
+          perg: "Quando vocês pedem uma melhoria para a Superlógica, ela acontece?" }],
+      tambem: ["100% na nuvem", "IA (Nexus e leitura de documentos)", "Conta digital com Pix e cartão", "Receita garantida (Inadimplência Zero)", "Crédito e seguro", "App Gruvi", "Chatbot no WhatsApp (Atende)", "Impressão e postagem de boletos", "Nota fiscal automática", "Mais de 70 relatórios", "Folha (produto separado)", "Bancos e cooperativas homologados"],
+      confirmar: ["Reinf e eSocial pelo sistema?", "Quanto pagam por plano?", "Em quanto tempo o dinheiro cai?", "Usam o Inadimplência Zero?", "O gerente de contas resolve?"],
+      guia: "Concorrentes › Superlógica", pergunta: "Superlógica: o que preciso saber?" },
     "Almah Condos": {
       abre: "Hoje a folha e o eSocial dos funcionários dos condomínios de vocês saem de onde?",
       onde: { itens: [["Gestão do condomínio, financeiro, cobrança e prestação de contas", "Almah Condos, na nuvem"],
@@ -2679,16 +2718,17 @@
     if (!A) return "";
     const par = (t) => String(t).split("\n").map((l) => `<p>${esc(l)}</p>`).join("");
     const cards = A.args.map((a) => `<details class="at-arg" style="--c:${a.c}"><summary><div class="at-arg-topo"><h4>${esc(a.t)}</h4><span class="at-forca ${a.forca === "Forte" ? "at-forte" : "at-medio"}">${esc(a.forca)}</span></div>
-      <p class="at-fale">${esc(a.fale)}</p><span class="at-mais"><span class="a">Ver mais</span><span class="f">Fechar</span></span></summary>
+      ${a.mao ? `<p class="at-mao">${esc(a.mao)}</p>` : ""}<p class="at-fale">${esc(a.fale)}</p><span class="at-mais"><span class="a">Ver mais</span><span class="f">Fechar</span></span></summary>
       <div class="at-abre-corpo">${a.det.map(([k, v]) => `<div class="at-det"><b>${esc(k)}</b>${par(v)}</div>`).join("")}
         <div class="at-perg"><b>Pergunte</b><p>"${esc(a.perg)}"</p>${a.seguir ? `<p class="at-seguir">${esc(a.seguir[0])}: <q>${esc(a.seguir[1])}</q></p>` : ""}</div></div></details>`).join("");
     const chips = (l) => l.map((x) => `<span class="at-chip">${esc(x)}</span>`).join("");
-    return `<section class="at${atRecolhido() ? " recolhido" : ""}" aria-label="Como ganhar do ${esc(nome)}">
-      <div class="at-cab"><div class="at-cab-txt"><p class="at-olho">Na ligação</p><h3 class="at-tit">Como ganhar do <b>${esc(nome)}</b></h3></div>
+    const d = A.art === "a" ? "da" : "do", n2 = A.art === "a" ? "na" : "no";
+    return `<section class="at${atRecolhido() ? " recolhido" : ""}" aria-label="Como ganhar ${d} ${esc(nome)}">
+      <div class="at-cab"><div class="at-cab-txt"><p class="at-olho">Na ligação</p><h3 class="at-tit">Como ganhar ${d} <b>${esc(nome)}</b></h3></div>
         <div class="linha-flex"><span class="at-origem"><i></i>Sistema da ficha: ${esc(nome)}</span><button type="button" class="at-recolher" data-acao="at-recolher">${atRecolhido() ? "Mostrar argumentos" : "Recolher"}</button></div></div>
       <div class="at-corpo">
         <div class="at-abre"><span>Abra com</span><p>"${esc(A.abre)}"</p></div>
-        ${A.onde ? `<div class="at-onde"><b class="at-onde-tit">O que fica onde no ${esc(nome)}</b><ul>${A.onde.itens.map(([k, v]) => `<li><span>${esc(k)}</span><em>${esc(v)}</em></li>`).join("")}</ul>
+        ${A.onde ? `<div class="at-onde"><b class="at-onde-tit">O que fica onde ${n2} ${esc(nome)}</b><ul>${A.onde.itens.map(([k, v]) => `<li><span>${esc(k)}</span><em>${esc(v)}</em></li>`).join("")}</ul>
           <div class="at-perg"><b>Descubra na ligação</b><p>"${esc(A.onde.perg)}"</p>${A.onde.seguir ? `<p class="at-seguir">${esc(A.onde.seguir[0])}: <q>${esc(A.onde.seguir[1])}</q></p>` : ""}</div></div>` : ""}
         <div class="at-grade">${cards}</div>
         <div class="at-rodape">
