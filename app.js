@@ -2682,6 +2682,42 @@
       tambem: ["100% na nuvem", "IA (Nexus e leitura de documentos)", "Conta digital com Pix e cartão", "Receita garantida (Inadimplência Zero)", "Crédito e seguro", "App Gruvi", "Chatbot no WhatsApp (Atende)", "Impressão e postagem de boletos", "Nota fiscal automática", "Mais de 70 relatórios", "Folha (produto separado)", "Bancos e cooperativas homologados"],
       confirmar: ["Reinf e eSocial pelo sistema?", "Quanto pagam por plano?", "Em quanto tempo o dinheiro cai?", "Usam o Inadimplência Zero?", "O gerente de contas resolve?"],
       guia: "Concorrentes › Superlógica", pergunta: "Superlógica: o que preciso saber?" },
+    "Group Software (Condomínio21)": { art: "a", nomeCurto: "Group Software",
+      abre: "Vocês usam o Condomínio21 instalado aí na administradora ou já foram para o Group Condomínios, na nuvem?",
+      onde: { itens: [["Gestão financeira do condomínio (o tradicional)", "Condomínio21, instalado na administradora"],
+          ["Gestão financeira na nuvem (o novo)", "Group Condomínios, outro sistema"], ["Síndico profissional (até 150 unidades)", "Condomínio21 One"],
+          ["App do morador e portal", "COM21 / Group Com, produto à parte (o portal fica em nome.com21.com.br)"],
+          ["Folha de pagamento", "Group Folha, sistema separado, integrado ao Condomínio21"], ["DARF, GPS, DIRF e EFD-Reinf", "dentro do sistema"],
+          ["Bancos", "28 bancos configurados, com remessa e retorno"], ["IA", "atendimento automatizado com IA"]],
+        perg: "Vocês usam o Condomínio21 instalado ou o Group Condomínios, na nuvem?",
+        seguir: ["Se for o Condomínio21 instalado", "Então o sistema depende do computador ou do servidor da administradora. O SCC é 100% online: abre de qualquer lugar, sem servidor e sem versão para instalar."] },
+      args: [
+        { c: "#E5484D", t: "Suporte que sabe resolver", forca: "Forte",
+          mao: "Como é o suporte deles:\n• Condomínio21: telefone (31) 2103-5700, e-mail e chat, de segunda a sexta, das 8h30 às 12h30 e das 14h às 18h.\n• Group Condomínios (nuvem): só WhatsApp e e-mail, de segunda a sexta, das 9h às 18h.\n• Fora do horário comercial, ninguém atende a administradora (a IA deles é para o morador).\nAs falhas (Reclame Aqui):\n• Ago/2025: o WhatsApp robotizado gera um protocolo e nunca avança; no telefone, mais de 15 minutos de espera.\n• Jul/2025: 6 pedidos de ajuda em 2 semanas; o suporte não sabe resolver e a implantação sabe menos que o usuário.\n• 2026: 7 dias para resolver o registro de boletos, boleto com código de barras errado (set), atendimento sem vontade de resolver no Cond21 (ago) e suporte pior depois da compra da Acolweb.",
+          fale: "Na PRG, quem atende conhece o sistema e acompanha o problema até resolver.",
+          det: [["Como é o suporte deles", "WhatsApp (com menu automático que gera um protocolo), e-mail e telefone em Belo Horizonte, só em horário comercial. Não tem atendimento humano fora do horário."],
+            ["Do que reclamam (Reclame Aqui)", "Ago/2025: no WhatsApp robotizado, o menu gera um protocolo e nunca avança; no telefone, mais de 15 minutos de espera. Jul/2025: em 2 semanas precisou de ajuda 6 vezes, e a implantação sabia menos que o usuário. Ago/2026: atendimento sem vontade de resolver no Cond21. Set/2026: 7 dias para resolver registro de boletos e boleto com código de barras errado. Out/2026: erro no app tratado como sugestão, 4 meses sem abrir balancetes. Também: suporte pior depois da compra da Acolweb."],
+            ["Números (abr a set/2026)", "Poucas reclamações (28 em 6 meses), reputação Boa (7,8), 84% resolvidas e cerca de 8 dias para responder. O problema não é o volume, é o tipo: suporte que não resolve e app que não conversa com o sistema."],
+            ["Cuidado", "A reputação deles é boa. Não diga que o Reclame Aqui é ruim: pergunte como é o dia a dia com o suporte."]],
+          perg: "Quando vocês abrem um chamado na Group, quem atende sabe resolver?" },
+        { c: "#2C63DB", t: "Um sistema só, na nuvem", forca: "Forte",
+          mao: "A Group tem dois sistemas de gestão: o Condomínio21, o tradicional, que roda instalado na administradora, e o Group Condomínios, o novo, na nuvem. O app do morador (COM21 ou Group Com) é outro produto. Descubra qual deles a administradora usa.",
+          fale: "O SCC é um sistema só, 100% online, e o app do morador (Omeupredio) já vem com ele. Não tem servidor, versão para instalar nem dois sistemas para manter.",
+          det: [["Se usam o Condomínio21", "É o sistema antigo e mais conhecido da Group. Ele roda instalado na administradora: depende de computador ou servidor, de backup e de atualizar a versão."],
+            ["Se usam o Group Condomínios", "Já está na nuvem, mas é um sistema mais novo, e há reclamações de que ele não conversa com o app (veja o card Tudo conversando)."],
+            ["Cuidado", "Não afirme qual eles usam. Pergunte: muita administradora antiga ainda está no Condomínio21, mas algumas já migraram."]],
+          perg: "Vocês usam o Condomínio21 instalado ou o Group Condomínios, na nuvem?" },
+        { c: "#1E7A46", t: "Tudo conversando", forca: "Forte", fale: "No SCC, o sistema e o app do morador são a mesma base: o que a administradora lança aparece no app, sem fazer duas vezes.",
+          det: [["Na Group (Reclame Aqui)", "Uma administradora conta que o Group Condomínios não integra com o app Group Com. Outra diz que, apesar de venderem como integrado, várias operações precisam ser feitas nos dois sistemas porque eles não trocam todas as informações. Há também reclamação de boleto pago aparecendo como não compensado no app do condomínio."],
+            ["Cuidado", "São relatos, não leia para o cliente. Pergunte."]],
+          perg: "O que vocês lançam no sistema aparece certinho no app do morador, ou tem coisa que precisa fazer duas vezes?" },
+        { c: "#9A6A00", t: "Perto de verdade", forca: "Médio", fale: "Na PRG, a administradora fala com quem desenvolve o sistema e sabe com quem falar.",
+          det: [["Na Group", "Empresa grande, de Belo Horizonte, com mais de 30 anos e produtos para condomínios, shoppings, imobiliárias e RH. A área de condomínios é uma entre várias."],
+            ["Cuidado", "É uma marca tradicional e respeitada. O argumento é proximidade, não tamanho."]],
+          perg: "Hoje, quando vocês precisam de alguém da Group, vocês sabem com quem falar?" }],
+      tambem: ["Remessa e retorno com 28 bancos", "Conciliação bancária automática", "DARF, GPS, DIRF e EFD-Reinf", "Folha (Group Folha, integrada)", "Pasta digital de prestação de contas", "Mais de 300 relatórios", "App COM21 / Group Com", "Ligação automática e WhatsApp para o morador", "Assembleia virtual", "Atendimento com IA", "Conta pool", "Leitura de água e gás pelo app", "Group Pay (lê boletos e notas sozinho, como o CheckPay)", "Assinatura digital na pasta", "Aprovação por alçada"],
+      confirmar: ["Condomínio21 ou Group Condomínios?", "O app conversa com o sistema?", "A remessa e o retorno vão sozinhos para o banco?", "Quanto pagam por mês?", "Usam o Group Folha?"],
+      guia: "Concorrentes › Group Software", pergunta: "Group Software (Condomínio21): o que preciso saber?" },
     "Almah Condos": {
       abre: "Hoje a folha e o eSocial dos funcionários dos condomínios de vocês saem de onde?",
       onde: { itens: [["Gestão do condomínio, financeiro, cobrança e prestação de contas", "Almah Condos, na nuvem"],
@@ -2718,8 +2754,9 @@
   };
   const atRecolhido = () => { try { return localStorage.getItem("at-recolhido") === "1"; } catch { return false; } };
   function blocoAtaque(f) {
-    const nome = f.sistema ? nomeSistema(f.sistema) : null, A = nome && ATAQUE[nome];
+    const nomeOf = f.sistema ? nomeSistema(f.sistema) : null, A = nomeOf && ATAQUE[nomeOf];
     if (!A) return "";
+    const nome = A.nomeCurto || nomeOf;
     const par = (t) => String(t).split("\n").map((l) => `<p>${esc(l)}</p>`).join("");
     const cards = A.args.map((a) => `<details class="at-arg" style="--c:${a.c}"><summary><div class="at-arg-topo"><h4>${esc(a.t)}</h4><span class="at-forca ${a.forca === "Forte" ? "at-forte" : "at-medio"}">${esc(a.forca)}</span></div>
       ${a.mao ? `<p class="at-mao">${esc(a.mao)}</p>` : ""}<p class="at-fale">${esc(a.fale)}</p><span class="at-mais"><span class="a">Ver mais</span><span class="f">Fechar</span></span></summary>

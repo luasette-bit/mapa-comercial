@@ -421,3 +421,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v132
 - Superlógica: card "Perto de verdade" (Forte), no lugar de "Sob medida e perto", com relatos do Reclame Aqui sobre gerente que muda, atendente virtual, time jogando para o outro e pedido de ajuste negado. Card do banco ganhou o caso do Sicoob. Guia do SDR com a seção Proximidade.
+
+## v133
+- Group Software (Condomínio21): "Como ganhar da Group Software" na ficha (O que fica onde, 4 cards: Um sistema só na nuvem, Tudo conversando, Suporte que sabe resolver, Perto de verdade). O cantinho aceita um nome curto (nomeCurto) para o título. Card de suporte da Group em primeiro, com canais, horários e falhas no Tenha na mão (aceita várias linhas).
