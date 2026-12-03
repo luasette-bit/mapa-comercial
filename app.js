@@ -2881,6 +2881,33 @@
       tambem: ["100% na nuvem", "App do morador com mais de 30 funções", "IA Móra (WhatsApp e dentro do sistema)", "Boleto com PIX", "Mais de 50 bancos", "Conciliação por OFX", "Assembleia e votação", "Portaria e encomendas", "Manutenção preventiva", "Leitura de água e gás", "Sem fidelidade de 12 meses"],
       confirmar: ["Folha e eSocial com quem?", "iugu ou banco do condomínio?", "Como fazem a conciliação?", "Quanto pagam por mês?", "Falam com pessoa no suporte?"],
       guia: "Concorrentes › uCondo", pergunta: "uCondo: o que preciso saber?" },
+    "Condominizar": { alerta: "O Condominizar VIROU o Winker Pro. Em 14/02/2024 a Winker anunciou a fusão com o Condominizar (a empresa \"Winker Condominizar\" foi aberta em nov/2023, antes do anúncio). O site do Condominizar está fora do ar, \"preparando melhorias\". Quem ainda usa o Condominizar deve ser levado para o Winker Pro.", contrato: "Preço não é público. O site está \"preparando melhorias\" e não mostra planos nem clientes. Empresa pequena: aberta em 2017 em Florianópolis como microempresa individual (de um sócio só). Em fev/2024 a Winker anunciou a fusão com o Condominizar: o sistema virou o Winker Pro. Pergunte se já mudaram de sistema, de contrato ou de preço.",
+      abre: "Vocês ainda estão no Condominizar ou já foram para o Winker Pro, depois da fusão com a Winker?",
+      onde: { itens: [["Gestão do condomínio (financeiro, pessoas, prestação de contas)", "Portal da Administração (adm.condominizar.com), na nuvem"],
+          ["Gestão da própria administradora e nota fiscal dela", "módulo GA (Gestão da Administradora)"],
+          ["App", "um app para a administração e um portal para o condômino; depois da fusão, o app é o da Winker (com a marca da administradora)"], ["Depois da fusão", "o sistema virou o Winker Pro (fev/2024)"],
+          ["Folha, eSocial e Reinf", "não aparecem no material público"], ["Bancos", "não divulgam quais"]],
+        perg: "Hoje a folha e o eSocial dos funcionários dos condomínios saem de onde?",
+        seguir: ["Se for com o contador ou em outro sistema", "No SCC isso sai do mesmo sistema: a folha (SFP, da PRG) é integrada e o eSocial e a Reinf vão direto para o governo."] },
+      args: [
+        { c: "#2C63DB", t: "Segurança de que o sistema continua", forca: "Forte",
+          mao: "Condominizar: aberta em 13/02/2017, em Florianópolis (SC), como microempresa individual de um sócio (Cristiano Scandolara). No LinkedIn, cerca de 100 seguidores e poucos funcionários. Em 16/11/2023 foi aberta a \"Winker Condominizar Tecnologia para Condomínios\" e, em 14/02/2024, a Winker anunciou a FUSÃO: o Condominizar virou o sistema financeiro da Winker, o Winker Pro. O site do Condominizar está fora, \"preparando melhorias\".",
+          fale: "Quando o sistema é de uma empresa muito pequena, ou está passando para outra empresa, quem corre o risco é a administradora: mudança de sistema, de preço e de suporte sem aviso. A PRG está há mais de 30 anos só com sistema para administradora de condomínio.",
+          det: [["Como usar", "\"Vocês já migraram para o Winker Pro, ou ainda estão no Condominizar antigo?\" Se ainda não: \"Então a migração vem. Vale olhar agora, com calma, antes de ser obrigado a migrar às pressas, com contrato e preço novos.\" Se já migraram: \"Mudou alguma coisa no suporte ou no preço?\""],
+            ["Cuidado", "Não sabemos se o Condominizar antigo vai ser desligado. Fale de mudança e de incerteza, não de fim do sistema."],
+            ["Também", "Não aparece no Reclame Aqui. Uma administradora de Vitória (ES), a CECAD, divulga \"o app Condominizar\" como seu (existe também a Condominizar.es Consultoria, de 2019)."]],
+          perg: "Vocês já migraram para o Winker Pro, ou ainda estão no Condominizar antigo?" },
+        { c: "#5B2A86", t: "Fiscal e DP no mesmo sistema", forca: "Médio",
+          mao: "Quase não há informação pública do Condominizar: o site está em reforma e a central de ajuda fala de portal, app e gestão da administradora, mas não de folha, eSocial ou Reinf. Descubra na ligação.",
+          fale: "No SCC, a folha (SFP, da PRG) é integrada e o eSocial e a Reinf saem do próprio sistema, direto para o governo.",
+          det: [["Cuidado", "Não afirme nada sobre o que eles não fazem. Pergunte e anote na ficha o que a administradora contar: isso vira informação para o time."]],
+          perg: "Hoje a folha e o eSocial dos funcionários dos condomínios saem de onde?" },
+        { c: "#1E7A46", t: "Banco do condomínio e rotina automática", forca: "Médio", fale: "No SCC, o boleto sai pelo banco do próprio condomínio (todos os bancos tradicionais, Sicredi e Sicoob), a baixa é automática, e o fornecedor manda o boleto por e-mail para o sistema lançar sozinho.",
+          det: [["No Condominizar", "Não divulgam com quais bancos integram nem se a baixa e o lançamento de despesas são automáticos."]],
+          perg: "Com o banco dos condomínios de vocês, a baixa e o lançamento das despesas saem sozinhos?" }],
+      tambem: ["Na nuvem", "App da administração", "Portal do condômino", "Gestão da administradora com nota fiscal (GA)", "Prestação de contas", "Comunicados e mural", "Áreas comuns"],
+      confirmar: ["Folha e eSocial com quem?", "Quais bancos?", "Quanto pagam?", "Quem dá o suporte?", "Há quanto tempo usam?"],
+      guia: "Concorrentes › Condominizar", pergunta: "Condominizar: o que preciso saber?" },
     "Almah Condos": { contrato: "A partir de R$ 99 por mês (segundo o B2B Stack). A Almah Conta é anunciada como gratuita.",
       abre: "Hoje a folha e o eSocial dos funcionários dos condomínios de vocês saem de onde?",
       onde: { itens: [["Gestão do condomínio, financeiro, cobrança e prestação de contas", "Almah Condos, na nuvem"],
@@ -2931,6 +2958,7 @@
       <div class="at-cab"><div class="at-cab-txt"><p class="at-olho">Na ligação</p><h3 class="at-tit">Como ganhar ${d} <b>${esc(nome)}</b></h3></div>
         <div class="linha-flex"><span class="at-origem"><i></i>Sistema da ficha: ${esc(nome)}</span><button type="button" class="at-recolher" data-acao="at-recolher">${atRecolhido() ? "Mostrar argumentos" : "Recolher"}</button></div></div>
       <div class="at-corpo">
+        ${A.alerta ? `<div class="at-alerta"><span>Atenção</span><p>${esc(A.alerta)}</p></div>` : ""}
         <div class="at-abre"><span>Abra com</span><p>"${esc(A.abre)}"</p></div>
         ${A.contrato ? `<div class="at-contrato"><span>Preço e contrato deles</span><p>${esc(A.contrato)}</p></div>` : ""}
         ${A.onde ? `<div class="at-onde"><b class="at-onde-tit">O que fica onde ${n2} ${esc(nome)}</b><ul>${A.onde.itens.map(([k, v]) => `<li><span>${esc(k)}</span><em>${esc(v)}</em></li>`).join("")}</ul>

@@ -439,3 +439,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v138
 - uCondo: "Como ganhar da uCondo" na ficha (Preço e contrato deles, Fiscal e DP com Tenha na mão, Banco do condomínio, Feito para a administradora, Atendimento com gente), com falas diretas na dor. Guia do SDR com a bolha "uCondo: o que preciso saber?".
+
+## v139
+- Condominizar: "Como ganhar do Condominizar" na ficha (fusão com a Winker em destaque no novo quadro vermelho "Atenção", campo alerta). Guia do SDR com a bolha "Condominizar: o que preciso saber?".
