@@ -386,3 +386,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## Bancos da integração e Systemar no Guia (v124)
 - Por dentro da Adm (Cobrança): a integração bancária agora diz que funciona com todos os bancos tradicionais e com as cooperativas Sicredi e Sicoob, sem trocar de banco.
 - Guia do SDR (só banco de dados, tabela `guia_itens`): bolha nova "Com quais bancos a integração bancária funciona?" (Diferenciais), bolha nova "Systemar (SGC Online)" (Concorrentes) e atualizações em "Qual é o nosso maior diferencial?", "Superlógica" (integração só com a Conta Superlógica, antigo PJBank) e "Nosso banco já funciona bem".
+
+## Como ganhar do sistema, na ficha (v125)
+- No fim da ficha da administradora (depois de Como falar, Dados, Histórico e Tarefas), aparece o cantinho "Como ganhar do [sistema]" quando o sistema da ficha tem argumentos cadastrados. Hoje: Systemar.
+- Tem a pergunta de abertura, cartões com "Fale assim" (frase pronta para a ligação) e selo Forte/Médio. "Ver mais" abre o detalhe na largura toda, no mesmo lugar, com a pergunta para fazer. Embaixo: "Eles também têm (não use como diferencial)" e "Pergunte antes de afirmar".
+- "Recolher" esconde o cantinho em todas as fichas e fica lembrado no navegador.
+- Conteúdo: objeto `ATAQUE` no `app.js` (uma chave por nome oficial do sistema). Para outro concorrente, acrescente uma chave com `abre`, `args`, `tambem`, `confirmar` e `guia`.

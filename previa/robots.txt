@@ -1,3 +1,0 @@
-# Sistema interno da equipe comercial: não aparece no Google
-User-agent: *
-Disallow: /

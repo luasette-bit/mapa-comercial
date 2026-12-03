@@ -2558,6 +2558,77 @@
     derivar(); toast("Registro atualizado."); render();
   }
   const diasEntre = (a, b) => Math.round((isoData(b) - isoData(a)) / 864e5);
+  /* ---- Como ganhar do sistema: argumentos contra o sistema que a administradora usa, direto na ficha (cartões que abrem com o detalhe) */
+  const ATAQUE = {
+    "Systemar": {
+      abre: "Hoje vocês conseguem acessar o sistema de casa ou da rua, sem depender do computador do escritório?",
+      args: [
+        { c: "#2C63DB", t: "100% na nuvem", forca: "Forte", fale: "O SCC funciona pelo navegador. Vocês acessam de casa, da rua ou de outra cidade, sem servidor no escritório.",
+          det: [["No Systemar", "O programa é instalado no Windows do escritório e os dados ficam num computador lá dentro. Para usar de fora, precisam montar um acesso remoto."],
+            ["No SCC", "É como um e-mail: abre em qualquer computador com internet. Os dados ficam na Microsoft Azure, com cópia de segurança automática."],
+            ["O que muda para eles", "Home office de verdade, gerente acessando na visita ao condomínio, nada de servidor para manter e nenhum risco de perder tudo se o computador queimar."]],
+          perg: "Se o computador do escritório parar hoje, a equipe consegue continuar trabalhando?" },
+        { c: "#5B2A86", t: "Tudo num lugar só", forca: "Forte", fale: "Manutenção do prédio e folha de pagamento já vêm dentro do SCC. No Systemar, cada um é um produto separado.",
+          det: [["O que fica onde no Systemar", "Boleto, financeiro, contabilidade e prestação de contas: no sistema da administradora (Condomínio Auto-Gestão).\nFolha de pagamento: outro produto da Systemar.\nManutenção preventiva: outro produto, o Preventivo Predial, com site próprio.\nPreço: eles não divulgam."],
+            ["No SCC", "A gestão preventiva já vem junto: lembrete da manutenção do elevador, da limpeza da caixa d'água, do vencimento do seguro, das vistorias e do fim do mandato do síndico. E a folha (SFP) é integrada, então o dado entra uma vez só."],
+            ["O que muda para eles", "Um sistema só para aprender, sem ficar pulando de programa, e tudo do condomínio num lugar só."]],
+          perg: "Vocês usam a folha e a manutenção da Systemar também, ou controlam isso em planilha?",
+          seguir: ["Se pagam separado", "Então hoje vocês pagam três sistemas para fazer o que o SCC faz num só."] },
+        { c: "#1E7A46", t: "CondoConta: dinheiro para a adm", forca: "Forte", fale: "Hoje o banco fica com a tarifa de cada boleto. Com a CondoConta, quem define essa tarifa é a administradora, e o valor fica com ela.",
+          det: [["Como é hoje", "Cada boleto que o condomínio emite custa uma tarifa no banco, normalmente de R$ 3 a R$ 8. Esse dinheiro sai do condomínio e vai inteiro para o banco."],
+            ["Com a CondoConta", "A conta digital do condomínio fica ligada ao SCC. A administradora escolhe quanto o condomínio paga por boleto, e a CondoConta repassa esse valor para a administradora, em vez de ele ficar com o banco."],
+            ["Exemplo para falar", "Se o condomínio paga R$ 6 por boleto e a administradora define R$ 3: o condomínio economiza R$ 3 e a administradora ganha R$ 3 por boleto. Com 1.000 boletos por mês, são R$ 3.000 todo mês para a administradora, sem trabalho a mais."],
+            ["E ainda", "Baixa na hora, o dinheiro cai na conta do próprio condomínio e a ativação leva em média 1 dia."]],
+          perg: "Hoje a tarifa dos boletos de vocês fica toda com o banco?" },
+        { c: "#B4410E", t: "CheckPay", forca: "Forte", fale: "O fornecedor manda o boleto ou a nota por e-mail e o sistema lança sozinho, no condomínio certo. Ninguém da equipe precisa digitar conta.",
+          det: [["Como funciona", "1. A PRG cria um e-mail só da administradora.\n2. Os fornecedores mandam para ele os boletos e as notas.\n3. O sistema lê valor, vencimento e código de barras.\n4. Lança no condomínio certo, com o documento anexado."],
+            ["Depois", "O síndico aprova o pagamento pelo app, o pagamento sai pelo banco e o comprovante fica anexado no lançamento."],
+            ["O que muda para eles", "Ninguém digita conta, cai o erro de digitação e a equipe ganha horas no mês."]],
+          perg: "Quantas contas a equipe de vocês digita por mês?" },
+        { c: "#0B8FA3", t: "App em tempo real", forca: "Forte", fale: "O app Omeupredio puxa os dados direto do sistema. O síndico vê o extrato e as despesas na hora, sem esperar a administradora mandar.",
+          det: [["No Systemar", "O app do condômino recebe os dados que um programa instalado na administradora envia para a internet."],
+            ["No SCC", "O que a administradora lança já aparece no app. O síndico aprova pagamento, vê o extrato do dia e acompanha as despesas."],
+            ["Para o morador", "2ª via, reserva de espaços, encomendas, ocorrências e assembleia com votação, tudo no celular."]],
+          perg: "O síndico de vocês consegue ver o extrato do condomínio no celular, no mesmo dia?" },
+        { c: "#9A6A00", t: "Cobrança automática", forca: "Médio", fale: "O SCC avisa o morador sozinho quando o boleto atrasa. A equipe só entra quando precisa negociar.",
+          det: [["No Systemar", "Têm acordos e atualização do boleto atrasado, mas o aviso automático de atraso não aparece no material deles."],
+            ["No SCC", "A régua de cobrança manda os avisos sozinha. A aba Devedores calcula multa, juros e correção, junta vários boletos num só e faz o acordo."],
+            ["Cuidado", "Eles também fazem acordo. O diferencial é o aviso automático, não o acordo."]],
+          perg: "Quem avisa o morador quando o boleto atrasa? Alguém da equipe liga um por um?" }],
+      tambem: ["Integração bancária", "Boleto no WhatsApp", "EFD-Reinf", "Acordos", "Conciliação", "Assembleia online", "Aprovação de pagamento no app"],
+      confirmar: ["Funciona com Sicredi e Sicoob?", "Nota fiscal automática?", "eSocial?", "App com a marca de vocês?", "Boleto com PIX?"],
+      guia: "Concorrentes › Systemar" },
+  };
+  const atRecolhido = () => { try { return localStorage.getItem("at-recolhido") === "1"; } catch { return false; } };
+  function blocoAtaque(f) {
+    const nome = f.sistema ? nomeSistema(f.sistema) : null, A = nome && ATAQUE[nome];
+    if (!A) return "";
+    const par = (t) => String(t).split("\n").map((l) => `<p>${esc(l)}</p>`).join("");
+    const cards = A.args.map((a) => `<details class="at-arg" style="--c:${a.c}"><summary><div class="at-arg-topo"><h4>${esc(a.t)}</h4><span class="at-forca ${a.forca === "Forte" ? "at-forte" : "at-medio"}">${esc(a.forca)}</span></div>
+      <p class="at-fale">${esc(a.fale)}</p><span class="at-mais"><span class="a">Ver mais</span><span class="f">Fechar</span></span></summary>
+      <div class="at-abre-corpo">${a.det.map(([k, v]) => `<div class="at-det"><b>${esc(k)}</b>${par(v)}</div>`).join("")}
+        <div class="at-perg"><b>Pergunte</b><p>"${esc(a.perg)}"</p>${a.seguir ? `<p class="at-seguir">${esc(a.seguir[0])}: <q>${esc(a.seguir[1])}</q></p>` : ""}</div></div></details>`).join("");
+    const chips = (l) => l.map((x) => `<span class="at-chip">${esc(x)}</span>`).join("");
+    return `<section class="at${atRecolhido() ? " recolhido" : ""}" aria-label="Como ganhar do ${esc(nome)}">
+      <div class="at-cab"><div class="at-cab-txt"><p class="at-olho">Na ligação</p><h3 class="at-tit">Como ganhar do <b>${esc(nome)}</b></h3></div>
+        <div class="linha-flex"><span class="at-origem"><i></i>Sistema da ficha: ${esc(nome)}</span><button type="button" class="at-recolher" data-acao="at-recolher">${atRecolhido() ? "Mostrar argumentos" : "Recolher"}</button></div></div>
+      <div class="at-corpo">
+        <div class="at-abre"><span>Abra com</span><p>"${esc(A.abre)}"</p></div>
+        <div class="at-grade">${cards}</div>
+        <div class="at-rodape">
+          <div class="at-caixa"><b>Eles também têm (não use como diferencial)</b><div class="at-chips">${chips(A.tambem)}</div></div>
+          <div class="at-caixa at-caixa-conf"><b>Pergunte antes de afirmar</b><small>Se eles não tiverem, vira argumento forte.</small><div class="at-chips">${chips(A.confirmar)}</div></div>
+        </div>
+        <p class="at-fonte">Mais detalhes no Guia do SDR, em ${esc(A.guia)}.</p>
+      </div></section>`;
+  }
+  // recolher/mostrar o cantinho (vale para todas as fichas, fica lembrado neste navegador)
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest?.('[data-acao="at-recolher"]'); if (!b) return;
+    const sec = b.closest(".at"); const fechar = !sec.classList.contains("recolhido");
+    sec.classList.toggle("recolhido", fechar); b.textContent = fechar ? "Mostrar argumentos" : "Recolher";
+    try { localStorage.setItem("at-recolhido", fechar ? "1" : "0"); } catch { /* sem armazenamento */ }
+  });
   function fichaGaveta(f, ro) {
     const L = S.lg, hj = hojeISO(); garantirTextos(f.id);
     const regs = [...(L.porFicha.get(f.id) || [])].reverse();
@@ -2650,7 +2721,7 @@
           ${regs.length ? `<ol class="fc-lista">${itens}</ol>${regs.length > visiveis.length ? `<button type="button" class="fc-mais" data-acao="lg-gv-todos" data-id="${f.id}">Ver mais ${fmtN(Math.min(20, regs.length - visiveis.length))} contatos antigos (faltam ${fmtN(regs.length - visiveis.length)})</button>` : ""}`
           : `<p class="fc-vazio">Nenhum contato registrado ainda. Cada contato que você registrar aparece aqui.</p>`}
         </section>
-      </div></section>`;
+      </div>${blocoAtaque(f)}</section>`;
   }
   function painelFicha() {
     const L = S.lg;
