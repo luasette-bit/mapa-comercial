@@ -2650,17 +2650,19 @@
         perg: "Os condomínios de vocês estão na Conta Superlógica ou no banco deles?",
         seguir: ["Se estão na Conta Superlógica", "Então a cobrança passa pela Superlógica antes de chegar ao condomínio. No SCC, o dinheiro cai direto na conta do condomínio, no banco dele, com a baixa automática do mesmo jeito."] },
       args: [
-        { c: "#E5484D", t: "Suporte que responde", forca: "Forte", fale: "Na PRG, o atendimento é próximo: vocês falam com quem conhece o sistema e acompanha o problema até resolver.",
-          det: [["Na Superlógica", "O suporte hoje é pelo WhatsApp (o telefone ficou só para a ouvidoria). No Reclame Aqui, de maio a outubro de 2026, eram mais de 1.100 reclamações ativas, com tempo médio de resposta de cerca de 11 dias."],
-            ["Do que as administradoras reclamam", "Chamados sem retorno por dias, atendentes com informações desencontradas, atendente que não pode ligar nem acessar o computador do cliente e um time jogando para o outro (Superlógica e PJBank)."],
-            ["Cuidado", "A reputação deles no Reclame Aqui aparece como \"Boa\", porque respondem tudo. Não fale mal: pergunte como está o suporte para eles e deixe o cliente contar."]],
-          perg: "Quando vocês abrem um chamado na Superlógica, em quanto tempo resolve?" },
-        { c: "#2C63DB", t: "Automação no banco do condomínio", forca: "Forte", fale: "No SCC, o condomínio fica no banco dele, até Sicredi e Sicoob, com a baixa automática funcionando e o dinheiro caindo direto na conta dele.",
+        { c: "#2C63DB", t: "Automação no banco do condomínio", forca: "Forte",
+          mao: "A Superlógica aceita banco tradicional e cooperativa, só que com homologação, remessa e retorno. A automação completa (cair o dinheiro e dar a baixa sozinho) só existe com a Conta Superlógica.",
+          fale: "No SCC, o condomínio fica no banco dele, até Sicredi e Sicoob, com a baixa automática funcionando e o dinheiro caindo direto na conta dele.",
           det: [["Na Superlógica", "A automação completa (sem remessa e retorno) só existe na Conta Superlógica: a cobrança passa pela Superlógica, que repassa o dinheiro ao condomínio, com tarifa por boleto pago."],
             ["Quem fica no banco tradicional", "Eles aceitam bancos e cooperativas, mas a administradora volta para a rotina antiga: homologação com o gerente do banco, gerar remessa e processar o arquivo de retorno."],
             ["No SCC", "Integração com o banco do próprio condomínio, com a troca de arquivos e a baixa automatizadas dentro do sistema."],
             ["Cuidado", "Não diga que a Superlógica só funciona com o banco dela. O que muda é a automação."]],
           perg: "Quem ficou no banco tradicional, como é a rotina de remessa e retorno de vocês?" },
+        { c: "#E5484D", t: "Suporte que responde", forca: "Forte", fale: "Na PRG, o atendimento é próximo: vocês falam com quem conhece o sistema e acompanha o problema até resolver.",
+          det: [["Na Superlógica", "O suporte hoje é pelo WhatsApp (o telefone ficou só para a ouvidoria). No Reclame Aqui, de maio a outubro de 2026, eram mais de 1.100 reclamações ativas, com tempo médio de resposta de cerca de 11 dias."],
+            ["Do que as administradoras reclamam", "Chamados sem retorno por dias, atendentes com informações desencontradas, atendente que não pode ligar nem acessar o computador do cliente e um time jogando para o outro (Superlógica e PJBank)."],
+            ["Cuidado", "A reputação deles no Reclame Aqui aparece como \"Boa\", porque respondem tudo. Não fale mal: pergunte como está o suporte para eles e deixe o cliente contar."]],
+          perg: "Quando vocês abrem um chamado na Superlógica, em quanto tempo resolve?" },
         { c: "#1E7A46", t: "Migração sem medo", forca: "Forte", fale: "A PRG converte os dados da Superlógica, e a migração é feita prédio a prédio, sem parar a operação.",
           det: [["Por que pesa", "O maior medo de quem está há anos na Superlógica é o trabalho de trocar. A Superlógica é o único sistema de onde a PRG converte os dados automaticamente."],
             ["Como funciona", "Na proposta entra \"Conversão de dados do sistema Superlógica (migração faseada, prédio a prédio)\". A administradora não precisa migrar tudo de uma vez."]],
@@ -2716,7 +2718,7 @@
     if (!A) return "";
     const par = (t) => String(t).split("\n").map((l) => `<p>${esc(l)}</p>`).join("");
     const cards = A.args.map((a) => `<details class="at-arg" style="--c:${a.c}"><summary><div class="at-arg-topo"><h4>${esc(a.t)}</h4><span class="at-forca ${a.forca === "Forte" ? "at-forte" : "at-medio"}">${esc(a.forca)}</span></div>
-      <p class="at-fale">${esc(a.fale)}</p><span class="at-mais"><span class="a">Ver mais</span><span class="f">Fechar</span></span></summary>
+      ${a.mao ? `<p class="at-mao">${esc(a.mao)}</p>` : ""}<p class="at-fale">${esc(a.fale)}</p><span class="at-mais"><span class="a">Ver mais</span><span class="f">Fechar</span></span></summary>
       <div class="at-abre-corpo">${a.det.map(([k, v]) => `<div class="at-det"><b>${esc(k)}</b>${par(v)}</div>`).join("")}
         <div class="at-perg"><b>Pergunte</b><p>"${esc(a.perg)}"</p>${a.seguir ? `<p class="at-seguir">${esc(a.seguir[0])}: <q>${esc(a.seguir[1])}</q></p>` : ""}</div></div></details>`).join("");
     const chips = (l) => l.map((x) => `<span class="at-chip">${esc(x)}</span>`).join("");
