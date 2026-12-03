@@ -3230,3 +3230,9 @@ main.main-inicio { container-type: inline-size; }
 .at-onde li span { color: var(--tinta); font-weight: 600; }
 .at-onde li em { color: var(--fraco); font-style: normal; }
 @media (max-width: 700px) { .at-onde li { grid-template-columns: 1fr; gap: 2px; } }
+/* card com "Tenha na mão": ocupa a linha inteira, com o Tenha na mão e o Fale assim lado a lado (os outros cards ficam do tamanho normal) */
+.at-arg:has(.at-mao){grid-column:1/-1}
+.at-arg:has(.at-mao) summary{grid-template-columns:1fr 1fr;column-gap:20px;align-items:start}
+.at-arg:has(.at-mao) .at-arg-topo,.at-arg:has(.at-mao) .at-mais{grid-column:1/-1}
+.at-arg:has(.at-mao) .at-fale{align-self:center}
+@media (max-width:760px){.at-arg:has(.at-mao) summary{grid-template-columns:1fr}}
