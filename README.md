@@ -433,3 +433,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v136
 - BRCondomínio: "Como ganhar do BRCondomínio" na ficha (Fiscal e DP com Tenha na mão; Banco do condomínio sem intermediário; Automação da rotina; Atendimento que resolve). Guia do SDR com a bolha "BRCondomínio: o que preciso saber?". Novo quadro "Preço e contrato deles" logo abaixo do "Abra com" (BRCondomínio: sem adesão e sem fidelidade; Alterdata, Group, Superlógica e Almah com o que se sabe).
+
+## v137
+- Icondev (SIN+): "Como ganhar do Icondev (SIN+)" na ficha, com Preço e contrato deles (a partir de R$ 279,90, por módulos, 12 dias grátis) e 4 cards. O card "Tudo incluído" lista o que é pago à parte e traz a tabela de limites dos planos (campo tab nos cards). Guia do SDR com a bolha "Icondev (SIN+): o que preciso saber?".
