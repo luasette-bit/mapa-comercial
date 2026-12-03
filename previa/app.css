@@ -3236,3 +3236,6 @@ main.main-inicio { container-type: inline-size; }
 .at-arg:has(.at-mao) .at-arg-topo,.at-arg:has(.at-mao) .at-mais{grid-column:1/-1}
 .at-arg:has(.at-mao) .at-fale{align-self:center}
 @media (max-width:760px){.at-arg:has(.at-mao) summary{grid-template-columns:1fr}}
+/* o "← Voltar" fica sempre visível no topo, mesmo quando a página rola (ex.: ao abrir o Guia direto na bolha do concorrente) */
+.voltar-barra{position:sticky;top:10px;z-index:40;pointer-events:none}
+.voltar-barra .fc-voltar{pointer-events:auto;background:#fff;box-shadow:0 4px 14px rgba(10,23,64,.14)}
