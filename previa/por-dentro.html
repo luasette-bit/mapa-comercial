@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Por dentro da Adm · Comercial PRG Software</title>
+<!-- Adaptado do template "Celular Explodido em Camadas" (Upward Creative Academy) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+  html, body { margin: 0; background: #F7F9FD; }
+  body { font-family: "Poppins", "Segoe UI", Arial, sans-serif; color: #1B2333; }
+  * { box-sizing: border-box; }
+  :root { --azul-escuro: #0A1847; --azul: #16306F; --link: #2C63DB; --ciano: #39B3F0; --fraco: #5B6475; --linha: #E2E7F0; }
+  .fundo { position: fixed; inset: 0; z-index: -1; background: radial-gradient(40% 50% at 70% 45%, rgba(57,179,240,.16), transparent 70%),
+    linear-gradient(rgba(22,48,111,.05) 1px, transparent 1px) 0 0 / 32px 32px, linear-gradient(90deg, rgba(22,48,111,.05) 1px, transparent 1px) 0 0 / 32px 32px, #F7F9FD; }
+
+  /* abertura */
+  .abre { min-height: 92vh; display: grid; place-items: center; text-align: center; padding: 40px 20px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 5px 12px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 1px var(--linha); color: var(--azul); font: 600 11.5px/1 "Poppins"; letter-spacing: .08em; text-transform: uppercase; }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: linear-gradient(120deg, #2C63DB, #39B3F0); }
+  .abre h1 { margin: 0 0 14px; color: var(--azul-escuro); font: 700 clamp(34px, 4.6vw, 64px)/1.03 "Poppins"; letter-spacing: -.03em; }
+  .abre h1 span { background: linear-gradient(90deg, #2C63DB, #39B3F0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .abre p { max-width: 52ch; margin: 0 auto 26px; color: var(--fraco); font-size: 16px; line-height: 1.6; }
+  .rolar { display: inline-flex; flex-direction: column; align-items: center; gap: 8px; color: var(--azul); font: 600 12px/1 "Poppins"; letter-spacing: .1em; text-transform: uppercase; }
+  .rolar i { width: 22px; height: 36px; border-radius: 12px; border: 2px solid var(--azul); position: relative; }
+  .rolar i::after { content: ""; position: absolute; left: 50%; top: 7px; width: 4px; height: 8px; margin-left: -2px; border-radius: 2px; background: var(--azul); animation: rol 1.6s ease-in-out infinite; }
+  @keyframes rol { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(10px); opacity: 0; } 100% { opacity: 0; } }
+
+  /* o passeio: área alta com a cena presa na tela */
+  .passeio { position: relative; }
+  .cena { position: sticky; top: 0; height: 100vh; display: grid; grid-template-columns: minmax(300px, 460px) minmax(0, 1fr) 76px; gap: clamp(10px, 2vw, 20px); align-items: center; max-width: 1360px; margin: 0 auto; padding: 0 clamp(12px, 2.4vw, 28px); }
+
+  /* ficha */
+  .ficha { position: relative; height: min(640px, 86vh); }
+  .fc { position: absolute; inset: 0; display: flex; flex-direction: column; border-radius: 22px; background: #fff; overflow: hidden; box-shadow: 0 0 0 1px var(--linha), 0 30px 60px -36px rgba(10,24,71,.45);
+    transition: opacity .55s cubic-bezier(.2,.8,.2,1), transform .55s cubic-bezier(.2,.8,.2,1); }
+  .fc.sai { opacity: 0; transform: translateY(-26px) scale(.98); pointer-events: none; }
+  .fc.entra { opacity: 0; transform: translateY(26px) scale(.98); }
+  .fc-cab { display: flex; align-items: center; gap: 14px; padding: 18px 20px; color: #fff; background: linear-gradient(120deg, color-mix(in srgb, var(--c) 85%, #0A1847), var(--c) 55%, color-mix(in srgb, var(--c) 55%, #fff)); }
+  .fc-ic { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 15px; background: rgba(255,255,255,.22); font-size: 25px; flex: none; }
+  .fc-cab small { display: block; font: 600 11px/1 "Poppins"; letter-spacing: .12em; text-transform: uppercase; opacity: .85; margin-bottom: 4px; }
+  .fc-cab h3 { margin: 0; font: 700 21px/1.15 "Poppins"; }
+  .fc-corpo { flex: 1; overflow-y: auto; padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
+  .fc-corpo > * { opacity: 0; transform: translateY(10px); animation: sobe .5s cubic-bezier(.2,.8,.2,1) forwards; }
+  .fc-corpo > *:nth-child(2) { animation-delay: .06s; } .fc-corpo > *:nth-child(3) { animation-delay: .12s; } .fc-corpo > *:nth-child(4) { animation-delay: .18s; } .fc-corpo > *:nth-child(5) { animation-delay: .24s; }
+  @keyframes sobe { to { opacity: 1; transform: none; } }
+  .fc-faz { margin: 0; font-size: 14px; line-height: 1.55; color: #33405A; }
+  .fc-dia { margin: 0; padding: 10px 14px 10px 30px; border-radius: 14px; background: color-mix(in srgb, var(--c) 8%, #fff); font-size: 13px; line-height: 1.55; color: #33405A; }
+  .fc-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bx { border-radius: 14px; padding: 10px 12px; }
+  .bx h4 { margin: 0 0 4px; font: 700 10.5px/1.2 "Poppins"; letter-spacing: .08em; text-transform: uppercase; }
+  .bx p { margin: 0; font-size: 12.5px; line-height: 1.5; color: #33405A; }
+  .bx-dor { background: linear-gradient(140deg, #FFE7E3, #FFF5F3); } .bx-dor h4 { color: #C2410C; }
+  .bx-quem { background: linear-gradient(140deg, #E6F0FF, #F5F9FF); } .bx-quem h4 { color: #2C63DB; }
+  .bx-perg { background: linear-gradient(120deg, #0A1847, #16306F 60%, #2C63DB); color: #fff; } .bx-perg h4 { color: #6FE4FF; }
+  .bx-perg p { color: #fff; font-size: 15px; font-weight: 600; line-height: 1.4; } .bx-perg small { display: block; margin-top: 4px; font-size: 11.5px; opacity: .78; font-weight: 400; }
+  .fc-pal { display: flex; flex-wrap: wrap; gap: 5px; } .fc-pal span { padding: 3px 9px; border-radius: 99px; background: color-mix(in srgb, var(--c) 12%, #fff); color: color-mix(in srgb, var(--c) 80%, #0A1847); font-size: 11.5px; font-weight: 600; }
+  .bx-scc { border-radius: 16px; padding: 12px; background: linear-gradient(150deg, #EAF2FF, #F6FAFF 60%, #EEFAFE); box-shadow: inset 0 0 0 1px #CFE0FA; }
+  .bx-scc h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: #16306F; font: 700 10.5px/1.2 "Poppins"; letter-spacing: .08em; text-transform: uppercase; }
+  .bx-scc h4 i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(120deg, #2C63DB, #39B3F0); color: #fff; font: 700 9px/1 "Poppins"; font-style: normal; letter-spacing: 0; }
+  .scc-it { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; padding: 9px 10px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px #E2E9F6, 0 6px 14px -12px rgba(10,24,71,.35); }
+  .scc-it + .scc-it { margin-top: 6px; }
+  .scc-ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb, var(--c) 12%, #fff); font-size: 17px; }
+  .scc-it b { display: block; color: #0A1847; font-size: 13px; line-height: 1.25; }
+  .scc-tp { display: inline-block; margin: 3px 0 3px; padding: 1px 7px; border-radius: 99px; font: 600 10px/1.5 "Poppins"; color: var(--tc); background: color-mix(in srgb, var(--tc) 12%, #fff); }
+  .scc-it p { margin: 0; font-size: 12.3px; line-height: 1.45; color: #33405A; }
+  .scc-frase { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #fff; border-left: 3px solid #39B3F0; font-size: 12.5px; line-height: 1.45; color: #16306F; font-weight: 600; }
+  .scc-frase small { display: block; font: 600 10px/1.3 "Poppins"; letter-spacing: .08em; text-transform: uppercase; color: #8A94A8; margin-bottom: 2px; }
+  .fc-corpo > *:nth-child(6) { animation-delay: .3s; } .fc-corpo > *:nth-child(7) { animation-delay: .36s; }
+  .fc-intro { justify-content: center; padding: 34px; background: linear-gradient(150deg, #fff, #F2F7FF); }
+  .fc-intro h3 { margin: 0 0 10px; color: var(--azul-escuro); font: 700 26px/1.15 "Poppins"; }
+  .fc-intro p { margin: 0 0 18px; color: var(--fraco); font-size: 14.5px; line-height: 1.6; }
+  .indice { display: grid; gap: 4px; }
+  .indice button { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 5px 6px; border-radius: 10px; font: 500 13.5px/1.2 "Poppins"; color: #33405A; text-align: left; cursor: pointer; }
+  .indice button:hover { background: #fff; box-shadow: 0 0 0 1px var(--linha); }
+  .indice i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--c); color: #fff; font: 700 11px/1 "Poppins"; font-style: normal; }
+
+  /* prédio */
+  .palco { position: relative; height: 100vh; }
+  .fit { position: absolute; left: 50%; top: 50%; width: 640px; height: 640px; margin: -320px 0 0 -320px; transform: scale(var(--fit, 1)); perspective: 2200px; perspective-origin: 50% 35%; }
+  .stack { position: absolute; left: 190px; top: 190px; width: 260px; height: 260px; transform-style: preserve-3d; will-change: transform; }
+  .andar { position: absolute; inset: 0; transform-style: preserve-3d; cursor: pointer; will-change: transform; }
+  .andar > *:not(.placa) { opacity: var(--op, 1); transition: none; }
+  .laje { position: absolute; inset: 0; border-radius: 6px; background: linear-gradient(135deg, color-mix(in srgb, var(--c) 10%, #fff), color-mix(in srgb, var(--c) 24%, #fff)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 55%, #fff); }
+  .borda { position: absolute; transform-origin: top; }
+  .borda.b1 { left: 0; top: 100%; width: 100%; height: 10px; transform: rotateX(-90deg); background: color-mix(in srgb, var(--c) 70%, #0A1847); }
+  .borda.b2 { left: 100%; top: 0; width: 10px; height: 100%; transform-origin: left; transform: rotateY(90deg); background: color-mix(in srgb, var(--c) 55%, #0A1847); }
+  .parede { position: absolute; transform-origin: top; background: linear-gradient(180deg, rgba(255,255,255,.95), color-mix(in srgb, var(--c) 18%, #fff)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 35%, #fff); }
+  .parede.p1 { left: 0; top: 0; width: 100%; height: 46px; transform: rotateX(90deg); }
+  .parede.p2 { left: 0; top: 0; width: 46px; height: 100%; transform-origin: left; transform: rotateY(-90deg); }
+  .janela { position: absolute; top: 9px; width: 30px; height: 18px; border-radius: 3px; background: linear-gradient(160deg, #CFEFFF, #8FD3F6); opacity: .85; }
+  .nome { position: absolute; left: 14px; bottom: 12px; color: color-mix(in srgb, var(--c) 80%, #0A1847); font: 700 15px/1 "Poppins"; }
+  .num { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--c); color: #fff; font: 700 11px/1 "Poppins"; }
+  .andar span.m { position: absolute; display: block; }
+  .m.mesa { width: 46px; height: 26px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px rgba(10,24,71,.12), 2px 3px 0 rgba(10,24,71,.08); }
+  .m.mesa::before { content: ""; position: absolute; left: 14px; top: 3px; width: 18px; height: 3px; border-radius: 2px; background: #1B2333; }
+  .m.pess { width: 16px; height: 16px; border-radius: 50%; background: var(--c); box-shadow: inset 0 -5px 0 rgba(0,0,0,.18), 0 0 0 2px #fff; }
+  .m.balcao { height: 22px; border-radius: 11px; background: #fff; box-shadow: 0 0 0 1px rgba(10,24,71,.12), 2px 3px 0 rgba(10,24,71,.08); }
+  .m.cad { width: 14px; height: 14px; border-radius: 4px; background: color-mix(in srgb, var(--c) 45%, #fff); }
+  .m.armario { width: 22px; height: 60px; border-radius: 3px; background: repeating-linear-gradient(180deg, #fff 0 13px, rgba(10,24,71,.15) 13px 15px); box-shadow: 0 0 0 1px rgba(10,24,71,.12); }
+  .m.mreuniao { width: 90px; height: 44px; border-radius: 22px; background: #fff; box-shadow: 0 0 0 1px rgba(10,24,71,.12), 2px 3px 0 rgba(10,24,71,.08); }
+  .m.planta { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #7DDB8C, #2E9B57); }
+  .m.cofre { width: 26px; height: 26px; border-radius: 5px; background: #8A94A8; box-shadow: inset 0 0 0 4px #B8C1D3; }
+  .m.balanca { width: 30px; height: 30px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(10,24,71,.12); }
+  .m.balanca::before { content: "⚖"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 16px; }
+  .m.papel { width: 18px; height: 22px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(10,24,71,.15), 3px 3px 0 #fff, 3px 3px 0 1px rgba(10,24,71,.12); }
+  .m.icone { width: 34px; height: 34px; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px rgba(10,24,71,.1); display: grid !important; place-items: center; font-size: 18px; }
+  .teto .laje { background: linear-gradient(135deg, #16306F, #2C63DB 60%, #39B3F0); box-shadow: none; }
+  .teto .borda.b1 { background: #0A1847; } .teto .borda.b2 { background: #10245a; }
+  .logo { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; text-align: center; font: 700 22px/1.1 "Poppins"; }
+  .logo small { display: block; font: 500 11px/1.4 "Poppins"; letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
+  /* placa do andar atual, presa ao andar */
+  .placa { position: absolute; left: 100%; top: 70%; width: 0; height: 0; transform-style: preserve-3d; pointer-events: none; }
+  .placa::before { content: ""; position: absolute; left: 0; top: 0; width: 40px; height: 2px; background: var(--c); opacity: var(--pl, 0); }
+  .placa b { position: absolute; left: 40px; top: 0; display: block; padding: 7px 12px; border-radius: 10px; background: var(--c); color: #fff; font: 600 13px/1 "Poppins"; white-space: nowrap; transform-origin: 0 0; transform: rotateZ(calc(var(--rz) * -1deg)) rotateX(calc(var(--rx) * -1deg)) translateY(-50%); box-shadow: 0 10px 22px -10px var(--c); opacity: var(--pl, 0); }
+
+  /* elevador */
+  .elev { position: relative; height: min(580px, 80vh); display: flex; flex-direction: column; align-items: center; gap: 22px; }
+  .elev-num { display: grid; place-items: center; width: 64px; height: 56px; border-radius: 14px; background: #0A1847; color: #6FE4FF; font: 700 24px/1 "Poppins"; font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 2px #16306F, 0 12px 24px -14px #0A1847; }
+  .elev-num small { display: block; font: 600 9px/1 "Poppins"; letter-spacing: .12em; color: #8FA3CF; margin-top: 4px; }
+  .trilho { position: relative; flex: 1; width: 10px; margin: 6px 0; border-radius: 99px; background: linear-gradient(180deg, #E2E7F0, #F2F4F8); box-shadow: inset 0 0 0 1px #D5DCE8; }
+  .parada { position: absolute; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 0 0 2px var(--c); cursor: pointer; display: grid; place-items: center; font: 700 9px/1 "Poppins"; color: var(--c); }
+  .parada.on { background: var(--c); color: #fff; }
+  .cabine { position: absolute; left: 50%; width: 34px; height: 30px; margin: -15px 0 0 -17px; border-radius: 9px; background: linear-gradient(160deg, #2C63DB, #39B3F0); box-shadow: 0 8px 18px -8px #2C63DB, inset 0 0 0 2px rgba(255,255,255,.5); pointer-events: none; }
+  .cabine::before, .cabine::after { content: ""; position: absolute; top: 6px; bottom: 6px; width: 1px; background: rgba(255,255,255,.7); left: 50%; }
+  .seta-sobe { margin-top: 4px; font: 600 10px/1.2 "Poppins"; color: var(--fraco); text-align: center; letter-spacing: .06em; text-transform: uppercase; }
+
+  /* resumo no fim */
+  .resumo { max-width: 1200px; margin: 0 auto; padding: 80px 28px 120px; }
+  .resumo h2 { margin: 0 0 8px; text-align: center; color: var(--azul-escuro); font: 700 clamp(26px, 3vw, 40px)/1.1 "Poppins"; letter-spacing: -.02em; }
+  .resumo > p { margin: 0 auto 30px; max-width: 56ch; text-align: center; color: var(--fraco); }
+  .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .card { border-radius: 18px; padding: 16px; background: #fff; box-shadow: 0 0 0 1px var(--linha), 0 18px 36px -28px var(--c); position: relative; overflow: hidden; }
+  .card::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 5px; background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 40%, #fff)); }
+  .card b { display: flex; align-items: center; gap: 8px; color: var(--azul-escuro); font-size: 14px; margin-bottom: 8px; }
+  .card b i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--c); color: #fff; font: 700 11px/1 "Poppins"; font-style: normal; }
+  .card p { margin: 0; font-size: 13.5px; line-height: 1.5; color: #33405A; font-weight: 500; }
+  .etiq { position: fixed; right: 16px; bottom: 16px; z-index: 9; background: #0A1847; color: #fff; font-size: 12px; padding: 8px 12px; border-radius: 10px; }
+  @media (max-width: 700px) {
+    .cena { grid-template-columns: 1fr; grid-template-rows: 46vh 1fr; gap: 8px; padding: 10px 14px; }
+    .palco { height: 46vh; grid-row: 1; } .ficha { grid-row: 2; height: calc(54vh - 26px); } .elev { display: none; }
+    .cards { grid-template-columns: 1fr 1fr; } .fc-duo { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { .fc, .fc-corpo > * { transition: none !important; animation: none !important; opacity: 1 !important; transform: none !important; } }
+</style>
+</head>
+<body>
+<div class="fundo" aria-hidden="true"></div>
+<header class="abre">
+  <div>
+    <p class="pill"><i></i>Guia do SDR · anatomia de uma administradora</p>
+    <h1>Suba pela <span>administradora</span>,<br>andar por andar.</h1>
+    <p>Role a página e o elevador te leva por cada departamento: o que faz, onde dói, quem atende a sua ligação e a pergunta certa pra abrir a conversa.</p>
+    <span class="rolar"><i></i>Role para subir</span>
+  </div>
+</header>
+
+<section class="passeio" id="passeio">
+  <div class="cena">
+    <div class="ficha" id="ficha"></div>
+    <div class="palco" id="palco"><div class="fit" id="fit"><div class="stack" id="stack"></div></div></div>
+    <div class="elev" aria-label="Elevador">
+      <div class="elev-num" id="elev-num">T<small>ANDAR</small></div>
+      <div class="trilho" id="trilho"><span class="cabine" id="cabine"></span></div>
+      <div class="seta-sobe">role ↓<br>pra subir</div>
+    </div>
+  </div>
+</section>
+
+<section class="resumo">
+  <h2>As 8 perguntas que abrem a conversa</h2>
+  <p>Uma por departamento. Salve essa lista do lado do telefone.</p>
+  <div class="cards" id="cards"></div>
+</section>
+
+<script>
+(function () {
+  const D = [
+    { k: "atend", nome: "Atendimento", sub: "a porta de entrada", ic: "☎️", c: "#2C63DB",
+      faz: "Recebe todo mundo que procura a administradora: síndicos, moradores, fornecedores e corretores. Atende telefone, WhatsApp e e-mail, resolve o que é simples e encaminha o resto para o setor certo.",
+      dia: ["2ª via de boleto e declaração de “nada consta”", "Dúvidas sobre taxa, multa e reserva de áreas", "Abre chamados e passa para o gerente do condomínio"],
+      dor: "Gasta o dia respondendo as mesmas perguntas. Quanto mais o morador consegue fazer sozinho (app ou portal), mais tempo sobra.",
+      quem: "É quem mais atende a sua ligação. Raramente decide, mas sabe o nome do responsável e o melhor horário. Trate como aliado.",
+      sis: "Busca rápida do condomínio e do morador, 2ª via na hora e histórico de chamados.",
+      perg: "Hoje o morador tira a 2ª via sozinho ou liga pra vocês?", porque: "Mostra quanto do dia vai embora em pedido repetido.",
+      palavras: ["2ª via", "nada consta", "chamado", "protocolo"],
+      m: [["balcao", 30, 40, 150], ["pess", 60, 20], ["pess", 110, 20], ["cad", 40, 120], ["cad", 64, 120], ["cad", 88, 120], ["planta", 210, 30], ["icone", 196, 90, "💬"]] },
+    { k: "cobr", nome: "Cobrança", sub: "contas a receber", ic: "🧾", c: "#E5484D",
+      faz: "Cuida do dinheiro que entra. Gera os boletos da taxa condominial de todos os condomínios, dá baixa nos pagamentos que o banco devolve e corre atrás de quem está devendo.",
+      dia: ["Emissão mensal dos boletos (e boletos extras, como obra e fundo)", "Baixa dos pagamentos pelo arquivo de retorno do banco", "Avisos de atraso, acordos e parcelamentos", "Manda os casos antigos para o jurídico"],
+      dor: "Inadimplência alta e conciliação de pagamento feita na mão. Boleto que não baixa vira ligação de morador bravo.",
+      quem: "Analista ou supervisor de cobrança. Sente na pele quando o sistema erra uma baixa.",
+      sis: "Boletos e baixa automática pelo banco, régua de cobrança e acordos que geram as parcelas sozinhos.",
+      perg: "Como vocês controlam a inadimplência hoje?", porque: "Inadimplência é dor de todo síndico e abre espaço pra falar de automação.",
+      palavras: ["boleto", "retorno bancário", "inadimplência", "acordo"],
+      m: [["mesa", 30, 30], ["pess", 42, 62], ["mesa", 100, 30], ["pess", 112, 62], ["papel", 180, 34], ["papel", 204, 40], ["icone", 190, 96, "💳"], ["cofre", 40, 110]] },
+    { k: "fin", nome: "Financeiro", sub: "contas a pagar", ic: "💸", c: "#F59E0B",
+      faz: "Cuida do dinheiro que sai. Paga as contas de cada condomínio (água, luz, gás, salários, fornecedores, impostos) e controla o saldo de cada conta bancária.",
+      dia: ["Lança e agenda os pagamentos de cada condomínio", "Pede a aprovação do síndico antes de pagar", "Concilia o extrato e acompanha o fundo de reserva"],
+      dor: "Muitos condomínios, cada um com a sua conta e o seu síndico aprovando por WhatsApp. Um pagamento errado vira problema de confiança.",
+      quem: "Coordenador financeiro. Costuma ser muito próximo dos donos e pesa na escolha do sistema.",
+      sis: "Contas a pagar por condomínio, aprovação do síndico pelo sistema e conciliação bancária.",
+      perg: "O síndico aprova os pagamentos pelo sistema ou por WhatsApp?", porque: "Revela retrabalho e risco que o sistema atual não resolve.",
+      palavras: ["contas a pagar", "conciliação", "fundo de reserva", "aprovação"],
+      m: [["mesa", 30, 30], ["pess", 42, 62], ["mesa", 100, 30], ["pess", 112, 62], ["cofre", 196, 40], ["icone", 190, 100, "🏦"], ["armario", 30, 110]] },
+    { k: "cont", nome: "Contabilidade", sub: "prestação de contas", ic: "📊", c: "#12A3B8",
+      faz: "Transforma o movimento do mês em números que o síndico e o conselho entendem. Monta o balancete e a pasta de prestação de contas, faz a previsão orçamentária e cuida das obrigações fiscais do condomínio.",
+      dia: ["Balancete e pasta mensal de prestação de contas", "Previsão orçamentária para a assembleia", "Retenções de impostos de prestadores e declarações"],
+      dor: "Montar a pasta de cada condomínio à mão todo mês. Atraso na prestação de contas gera desconfiança do conselho.",
+      quem: "Contador ou analista contábil. Técnico, gosta de saber se o relatório sai pronto.",
+      sis: "Balancete e pasta de prestação de contas gerados direto dos lançamentos.",
+      perg: "A prestação de contas sai pronta do sistema ou alguém monta no Excel?", porque: "Excel no meio do caminho é sinal claro de sistema que não atende.",
+      palavras: ["balancete", "prestação de contas", "previsão orçamentária", "conselho fiscal"],
+      m: [["mesa", 30, 30], ["pess", 42, 62], ["armario", 120, 26], ["armario", 146, 26], ["papel", 200, 30], ["icone", 190, 96, "📈"], ["mesa", 30, 110]] },
+    { k: "dp", nome: "Departamento Pessoal", sub: "funcionários dos condomínios", ic: "👷", c: "#22A35A",
+      faz: "Cuida dos funcionários contratados pelos condomínios, como porteiros, zeladores e faxineiros. Faz a folha de pagamento, admissões, férias, 13º, rescisões e envia tudo ao eSocial.",
+      dia: ["Folha de pagamento de cada condomínio", "Férias, 13º, rescisões e cartão de ponto", "Envio ao eSocial, FGTS e guias"],
+      dor: "Prazos do eSocial e regras da convenção coletiva. Muita administradora terceiriza esse setor ou usa um sistema separado.",
+      quem: "Analista de DP. Se a folha for terceirizada, ninguém de dentro responde por ela.",
+      sis: "Folha e eSocial conversando com o financeiro do condomínio (a PRG tem o SFP e eSocial para isso).",
+      perg: "Vocês fazem a folha dos condomínios aqui dentro ou terceirizam?", porque: "Abre porta para mais de um produto da PRG.",
+      palavras: ["folha", "eSocial", "porteiro e zelador", "convenção coletiva"],
+      m: [["mesa", 30, 30], ["pess", 42, 62], ["mesa", 100, 30], ["pess", 112, 62], ["icone", 196, 34, "🪪"], ["icone", 196, 90, "⏱"], ["armario", 30, 110]] },
+    { k: "jur", nome: "Jurídico", sub: "cobrança e regras", ic: "⚖️", c: "#7B45B0",
+      faz: "Entra quando a conversa não resolve. Cobra na Justiça quem deve há muito tempo, orienta sobre convenção e regimento interno, notificações e multas, e dá apoio em assembleias e processos trabalhistas.",
+      dia: ["Cobrança judicial dos inadimplentes antigos", "Notificações e multas por descumprir o regimento", "Revisão de convenção e apoio em assembleias"],
+      dor: "Depende das informações da cobrança chegarem certinhas. Muitas vezes é um escritório parceiro, fora da administradora.",
+      quem: "Advogado interno ou escritório parceiro. Raramente é quem você procura na prospecção.",
+      sis: "Histórico de débitos e acordos de cada unidade pronto para o advogado.",
+      perg: "A cobrança judicial é com advogado próprio ou parceiro?", porque: "Ajuda a entender o tamanho e a estrutura da administradora.",
+      palavras: ["cobrança judicial", "convenção", "regimento", "notificação"],
+      m: [["mesa", 30, 30], ["pess", 42, 62], ["balanca", 120, 34], ["armario", 190, 26], ["papel", 60, 120], ["papel", 86, 124]] },
+    { k: "gest", nome: "Gestão de condomínios", sub: "gerentes e assistentes", ic: "🏢", c: "#0B8FA3",
+      faz: "O coração da operação. Cada gerente cuida de uma carteira de condomínios e é a ponte com o síndico: organiza assembleias (edital e ata), acompanha manutenções, seguros, contratos e ocorrências.",
+      dia: ["Reuniões e mensagens com síndicos", "Convocação de assembleia, ata e registro", "Manutenções, orçamentos, seguro e vistorias"],
+      dor: "Carteira grande demais por gerente e tudo pelo WhatsApp. Quando o síndico reclama, é aqui que estoura.",
+      quem: "Gerente de condomínios. Usa o sistema todo dia e influencia muito a decisão.",
+      sis: "Visão de cada condomínio num lugar só e um app para o síndico acompanhar tudo (o Omeupredio).",
+      perg: "Quantos condomínios cada gerente cuida hoje?", porque: "Mostra o tamanho da operação e onde o tempo aperta.",
+      palavras: ["síndico", "assembleia", "ata", "manutenção"],
+      m: [["mesa", 30, 30], ["pess", 42, 62], ["mesa", 100, 30], ["pess", 112, 62], ["mesa", 170, 30], ["pess", 182, 62], ["mreuniao", 60, 120]] },
+    { k: "dir", nome: "Diretoria e Comercial", sub: "quem decide", ic: "👑", c: "#E8742C",
+      faz: "Os donos e sócios. Definem preço, contratos e investimentos, e decidem trocar de sistema. O comercial capta condomínios novos, fazendo propostas para síndicos e conselhos.",
+      dia: ["Captação de condomínios e propostas", "Relação com os maiores clientes", "Decisões de custo, equipe e tecnologia"],
+      dor: "Crescer sem contratar na mesma proporção. Sistema que trava o crescimento ou gera reclamação de síndico vira assunto de diretoria.",
+      quem: "Dono ou sócio. É o decisor: o objetivo da sua ligação é chegar até aqui.",
+      sis: "Um sistema que deixa a equipe atender mais condomínios com a mesma gente.",
+      perg: "Quem decide sobre o sistema aí? Consigo 20 minutos com ele(a)?", porque: "Sem o decisor, a demonstração não vira proposta.",
+      palavras: ["dono", "sócio", "decisor", "crescimento"],
+      m: [["mreuniao", 40, 40], ["pess", 52, 26], ["pess", 100, 26], ["pess", 52, 90], ["pess", 100, 90], ["icone", 196, 40, "🎯"], ["planta", 210, 120], ["mesa", 150, 130]] },
+  ];
+  // diferenciais do SCC Online por setor (fonte: Guia do SDR do sistema). t: scc | app | parte | grupo | prg
+  const SCC = {
+    atend: { frase: "Com o Omeupredio, o morador resolve sozinho o que hoje vira ligação pra vocês.", itens: [
+      ["📱", "App Omeupredio", "app", "O morador tira a 2ª via e o demonstrativo, reserva espaços e acompanha encomendas sozinho, no celular. Menos ligação repetida."],
+      ["💬", "Boleto no WhatsApp", "parte", "O boleto chega sozinho no WhatsApp do morador. Acaba boa parte dos pedidos de 2ª via por telefone e e-mail."],
+      ["🏦", "DDA e boleto com QR Code", "scc", "O boleto aparece no app do banco do morador mesmo se ele perder o PDF."],
+      ["🤖", "Alex, a IA da PRG", "scc", "Pergunte à ata ou à convenção (\"quais as regras da academia?\") e ele responde na hora."]] },
+    cobr: { frase: "No SCC, a baixa dos boletos é automática e o dinheiro cai direto na conta do condomínio.", itens: [
+      ["🔗", "Integração bancária direta", "scc", "Com todos os bancos tradicionais e com as cooperativas Sicredi e Sicoob, sem trocar de banco. Registro, remessa, retorno e baixa automática dentro do sistema, e o dinheiro cai na conta do próprio condomínio, sem intermediário."],
+      ["📋", "Aba Devedores", "scc", "Calcula multa, juros e correção pela convenção, junta vários boletos vencidos num só e faz acordos em que cada parcela paga dá baixa nos boletos originais."],
+      ["📣", "Régua de cobrança", "scc", "Avisos automáticos de atraso com o assistente virtual."],
+      ["💳", "CondoConta", "prg", "Conta digital do condomínio integrada por API: baixa em tempo real, e cada boleto emitido gera margem para a administradora."],
+      ["🖨️", "Bureau de impressão", "prg", "A PRG imprime, envelopa e entrega os boletos. Sem gráfica e sem buscar pacote."]] },
+    fin: { frase: "Com o CheckPay, ninguém mais digita boleto: o fornecedor manda por e-mail e o sistema lança sozinho.", itens: [
+      ["📥", "CheckPay", "prg", "Fornecedores mandam boletos e notas para um e-mail. O sistema lê valor, vencimento e código de barras e lança no condomínio certo, com o documento anexado."],
+      ["✅", "Aprovação do síndico no app", "app", "O síndico aprova os pagamentos pelo Omeupredio. Sai do WhatsApp e fica registrado."],
+      ["🔗", "Pagamento pela integração bancária", "scc", "Paga o fornecedor direto da conta do condomínio, com o comprovante anexado no lançamento, e importa o extrato para a conciliação."],
+      ["🛒", "Central de Compras", "scc", "Cota com os fornecedores cadastrados e mostra o melhor preço por item. A administradora ainda pode ganhar uma porcentagem."]] },
+    cont: { frase: "A prestação de contas sai pronta, com gráficos, e o síndico aprova pelo sistema.", itens: [
+      ["📊", "Pasta Digital Interativa", "scc", "Prestação de contas com gráficos e indicadores, cada comprovante ligado ao lançamento. Síndico e conselho aprovam, reprovam e comentam ali mesmo. O PDF tradicional continua existindo."],
+      ["📐", "Previsão orçamentária automática", "scc", "O SCC projeta os valores para a AGO e depois mostra o previsto x realizado de cada condomínio."],
+      ["🏛️", "Impostos automáticos", "scc", "Gera e transmite a EFD-Reinf (retenções de INSS sobre serviços) direto ao governo, sem entrar em portal."],
+      ["🧾", "Nota fiscal automática", "scc", "Fatura honorários e taxas da administradora e envia a nota direto à prefeitura. Atenção: só nos municípios atendidos, confirme a cidade antes de prometer."]] },
+    dp: { frase: "Folha e eSocial integrados ao SCC: o dado entra uma vez só.", itens: [
+      ["👷", "SFP, folha de pagamento", "grupo", "Sistema de folha da PRG, integrado ao SCC. Porteiro, zelador e faxineira de cada condomínio num lugar só."],
+      ["📤", "eSocial automático", "scc", "O SCC gera e transmite o eSocial dos funcionários direto ao governo. Menos risco de multa por prazo."],
+      ["🔁", "Folha ligada ao fiscal", "scc", "A folha conversa com o módulo fiscal, então ninguém digita os mesmos dados duas vezes."]] },
+    jur: { frase: "O SCC tem um controle da cobrança judicial, como um CRM dos processos.", itens: [
+      ["⚖️", "Controle jurídico (aba Devedores)", "scc", "Andamento dos processos e histórico de cada unidade, como um CRM da cobrança judicial. Os acordos já ficam ligados aos boletos."],
+      ["🤖", "Alex: cartas e consulta", "scc", "Gera cartas de advertência e de multa prontas e responde perguntas sobre a convenção e o regimento guardados no GED."],
+      ["📌", "Notificações por unidade (aba Controle)", "scc", "Advertências e multas registradas por unidade, com controle de reincidência."]] },
+    gest: { frase: "O SCC tira o gerente das planilhas: lembretes, manutenção, seguro e assembleia num lugar só.", itens: [
+      ["🗓️", "Aba Home: gestão preventiva", "scc", "Calendário com lembretes recorrentes de manutenções obrigatórias (elevador, caixa d'água), assembleias, vistorias, vencimento de apólice e de mandato do síndico."],
+      ["🧰", "Aba Controle", "scc", "Apólices, manutenções preventivas e corretivas e um painel de indicadores. Fim das planilhas paralelas."],
+      ["🗳️", "Assembleia virtual no app", "app", "Convocação por e-mail, aviso no celular, chat, votação em tempo real e relatório do resultado no Omeupredio. Também tem enquetes e livro de ocorrências."],
+      ["🔐", "Acesso por carteira", "scc", "Cada gerente vê só os condomínios da carteira dele, com restrição por horário e IP."],
+      ["🛡️", "PRG Corretora", "grupo", "Seguro condominial do próprio grupo, para quando a apólice vencer."]] },
+    dir: { frase: "O SCC Online não é só um sistema, é uma central de gestão automatizada para a administradora.", itens: [
+      ["💰", "Novas receitas", "prg", "Margem em cada boleto da CondoConta e porcentagem nas contratações da Central de Compras."],
+      ["🎨", "App com a marca da administradora", "parte", "O Omeupredio com o nome e a identidade visual dela. Fortalece a marca e ajuda a fidelizar os condomínios."],
+      ["☁️", "100% em nuvem e seguro", "scc", "Acessado pelo navegador, hospedado na Microsoft Azure, com senhas criptografadas e políticas de LGPD."],
+      ["🔄", "Troca facilitada", "prg", "Vem da Superlógica? A PRG converte os dados. De outros sistemas, a proposta inclui um estudo de conversão."]] },
+  };
+  const TIPO = { scc: ["no SCC Online", "#2C63DB"], app: ["no app Omeupredio", "#0B8FA3"], parte: ["vendido à parte", "#E8742C"], grupo: ["do grupo PRG", "#7B45B0"], prg: ["solução PRG", "#16306F"] };
+
+  const N = D.length, H = 46, GAP = 26;
+  const stack = document.getElementById("stack"), fitEl = document.getElementById("fit"), palco = document.getElementById("palco");
+  const passeio = document.getElementById("passeio"), fichaEl = document.getElementById("ficha");
+  const trilho = document.getElementById("trilho"), cabine = document.getElementById("cabine"), elevNum = document.getElementById("elev-num");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const n2 = (i) => String(i + 1).padStart(2, "0");
+
+  // andares + teto
+  D.forEach((d, i) => {
+    const el = document.createElement("div"); el.className = "andar"; el.style.setProperty("--c", d.c); el.dataset.i = i;
+    el.innerHTML = `<span class="laje"></span><span class="borda b1"></span><span class="borda b2"></span>
+      <span class="parede p1"><i class="janela" style="left:40px"></i><i class="janela" style="left:110px"></i><i class="janela" style="left:180px"></i></span><span class="parede p2"></span>
+      ${d.m.map(([t, l, tp, w, ex]) => `<span class="m ${t}" style="left:${l}px;top:${tp}px;${typeof w === "number" ? `width:${w}px;` : ""}">${t === "icone" ? ex || w : ""}</span>`).join("")}
+      <span class="nome">${d.nome}</span><span class="num">${n2(i)}</span>
+      <span class="placa" aria-hidden="true"><b>${n2(i)} · ${d.nome}</b></span>`;
+    stack.appendChild(el);
+  });
+  const teto = document.createElement("div"); teto.className = "andar teto"; teto.style.setProperty("--c", "#16306F");
+  teto.innerHTML = `<span class="laje"></span><span class="borda b1"></span><span class="borda b2"></span><span class="logo"><span><small>Administradora</small>Condomínios<br>&amp; Cia.</span></span>`;
+  stack.appendChild(teto);
+  const andares = [...stack.children];
+
+  // elevador: paradas
+  D.forEach((d, i) => { const b = document.createElement("button"); b.type = "button"; b.className = "parada"; b.style.setProperty("--c", d.c); b.style.top = `${100 - (i / (N - 1)) * 100}%`; b.textContent = n2(i); b.dataset.i = i; b.setAttribute("aria-label", d.nome); trilho.appendChild(b); });
+  const paradas = [...trilho.querySelectorAll(".parada")];
+
+  // resumo
+  document.getElementById("cards").innerHTML = D.map((d, i) => `<div class="card" style="--c:${d.c}"><b><i>${n2(i)}</i>${d.nome}</b><p>“${d.perg}”</p></div>`).join("");
+
+  // ficha (troca suave)
+  let fichaAtual = null;
+  function htmlFicha(i) {
+    if (i < 0) return `<div class="fc fc-intro">${i === -2 ? "<h3>Você chegou ao topo! 🎉</h3><p>Conheceu os 8 departamentos. Role mais um pouco pra ver as 8 perguntas juntas, ou volte a um andar:</p>" : "<h3>Bem-vindo à administradora.</h3><p>São 8 departamentos. Role pra subir de elevador, ou escolha um andar:</p>"}
+      <div class="indice">${D.map((d, k) => `<button type="button" data-ir="${k}" style="--c:${d.c}"><i>${n2(k)}</i>${d.nome}</button>`).join("")}</div></div>`;
+    const d = D[i];
+    return `<div class="fc" style="--c:${d.c}">
+      <div class="fc-cab"><span class="fc-ic">${d.ic}</span><div><small>${n2(i)}º andar · ${d.sub}</small><h3>${d.nome}</h3></div></div>
+      <div class="fc-corpo">
+        <p class="fc-faz">${d.faz}</p>
+        <ul class="fc-dia">${d.dia.map((x) => `<li>${x}</li>`).join("")}</ul>
+        <div class="fc-duo"><div class="bx bx-dor"><h4>Onde dói</h4><p>${d.dor}</p></div><div class="bx bx-quem"><h4>Quem atende sua ligação</h4><p>${d.quem}</p></div></div>
+        ${(() => { const x = SCC[d.k]; return x ? `<div class="bx-scc"><h4><i>SCC</i>Como o SCC Online ajuda esse setor</h4>${x.itens.map(([ic, nm, tp, tx]) => `<div class="scc-it"><span class="scc-ic">${ic}</span><div><b>${nm}</b><span class="scc-tp" style="--tc:${TIPO[tp][1]}">${TIPO[tp][0]}</span><p>${tx}</p></div></div>`).join("")}<p class="scc-frase"><small>Fale assim na ligação</small>“${x.frase}”</p></div>` : ""; })()}
+        <div class="bx bx-perg"><h4>Pergunta pra fazer na ligação</h4><p>“${d.perg}”<small>${d.porque}</small></p></div>
+        <div class="fc-pal">${d.palavras.map((x) => `<span>${x}</span>`).join("")}</div>
+      </div></div>`;
+  }
+  function trocaFicha(i) {
+    if (i === fichaAtual) return; const ord = (x) => x === -2 ? 99 : x; const sobe = fichaAtual == null || ord(i) > ord(fichaAtual); fichaAtual = i;
+    const velhas = [...fichaEl.querySelectorAll(".fc:not(.sai)")];
+    velhas.forEach((v) => { v.style.setProperty("transform", `translateY(${sobe ? -26 : 26}px) scale(.98)`); v.classList.add("sai"); setTimeout(() => v.remove(), 600); });
+    const w = document.createElement("div"); w.innerHTML = htmlFicha(i); const nova = w.firstElementChild;
+    nova.classList.add("entra"); if (!sobe) nova.style.transform = "translateY(-26px) scale(.98)";
+    fichaEl.appendChild(nova); requestAnimationFrame(() => requestAnimationFrame(() => { nova.classList.remove("entra"); nova.style.transform = ""; }));
+  }
+
+  // rolagem -> progresso (suavizado)
+  // 0 a 1: o prédio abre · 1 a N: sobe andar por andar · N a N+0,7: fecha
+  const TOTAL = N + 1.7;
+  function ajustaAltura() { passeio.style.height = `${TOTAL * 70 + 100}vh`; }
+  function alvo() { const r = passeio.getBoundingClientRect(), vh = innerHeight; const lim = r.height - vh; return Math.max(0, Math.min(1, -r.top / lim)) * TOTAL; }
+  function irPara(i) { const r = passeio.getBoundingClientRect(), lim = r.height - innerHeight, y = scrollY + r.top + ((1 + i + .5) / TOTAL) * lim; scrollTo({ top: y, behavior: "smooth" }); }
+  document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-ir], .parada, .andar[data-i]"); if (!b) return; irPara(+(b.dataset.ir ?? b.dataset.i)); });
+
+  const sm = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  let p = 0, hover = 0, hv = 0, t0 = performance.now();
+  function fit() { const w = palco.clientWidth, h = palco.clientHeight; fitEl.style.setProperty("--fit", Math.max(.4, Math.min(1.02, w / 470, h / 620)).toFixed(3)); }
+  palco.addEventListener("pointermove", (ev) => { const r = palco.getBoundingClientRect(); hover = ((ev.clientX - r.left) / r.width - .5) * 2; });
+  palco.addEventListener("pointerleave", () => { hover = 0; });
+
+  function quadro(t) {
+    const a = alvo(); p += (a - p) * (reduce ? 1 : .085); if (Math.abs(a - p) < .0005) p = a;
+    hv += (hover - hv) * .06;
+    const aberto = sm(p) * (1 - sm((p - N - .2) / .9));            // abre no começo, fecha no fim
+    const f = Math.max(0, Math.min(N - 1, p - 1));                    // andar atual (contínuo)
+    const ativo = p >= .55 && p <= N + .45;
+    const rx = 58, rz = -40 + hv * 10 + Math.sin(t / 2600) * 2.5;
+    const passo = H + GAP * aberto;
+    // câmera: acompanha o andar atual (desce o prédio enquanto sobe)
+    const camera = ativo ? f * passo * .82 : (p > N ? (N - 1) * passo * .82 * (1 - sm((p - N - .45) / .8)) : 0);
+    const escala = 1 - .18 * aberto;
+    stack.style.setProperty("--rx", rx); stack.style.setProperty("--rz", rz.toFixed(2));
+    stack.style.transform = `translateY(${(60 + 40 * aberto + camera * escala).toFixed(1)}px) scale(${escala.toFixed(3)}) rotateX(${rx}deg) rotateZ(${rz.toFixed(2)}deg)`;
+    andares.forEach((el, k) => {
+      const ehTeto = k === N;
+      const perto = ativo && !ehTeto ? Math.max(0, 1 - Math.abs(f - k)) : 0;   // 1 no andar atual
+      const acima = ativo ? sm(k - f) * 70 * aberto : 0;                      // os de cima sobem e abrem espaço
+      const gaveta = sm(perto) * 46 * aberto;                                    // o atual desliza pra fora
+      const z = k * passo + acima;
+      el.style.transform = `translate3d(${gaveta.toFixed(1)}px, ${gaveta.toFixed(1)}px, ${z.toFixed(1)}px)`;
+      el.style.setProperty("--op", !ativo || ehTeto ? (ehTeto && ativo ? ".55" : "1") : (.34 + .66 * sm(perto)).toFixed(3));
+      el.style.setProperty("--pl", sm((perto - .55) / .45).toFixed(3));
+    });
+    // elevador e ficha
+    const atual = ativo ? Math.round(f) : p > N ? -2 : -1;
+    cabine.style.top = `${100 - (Math.max(0, Math.min(N - 1, f)) / (N - 1)) * 100}%`;
+    cabine.style.opacity = p > .4 ? 1 : 0;
+    paradas.forEach((b, k) => b.classList.toggle("on", k === atual));
+    const nAt = atual;
+    elevNum.innerHTML = `${atual === -2 ? "↑" : atual < 0 ? "T" : n2(atual)}<small>${atual === -2 ? "TOPO" : atual < 0 ? "TÉRREO" : "ANDAR"}</small>`;
+    trocaFicha(atual);
+    requestAnimationFrame(quadro);
+  }
+  addEventListener("resize", () => { ajustaAltura(); fit(); });
+  ajustaAltura(); fit(); trocaFicha(-1); requestAnimationFrame(quadro);
+})();
+</script>
+</body>
+</html>
