@@ -2639,7 +2639,7 @@
       tambem: ["App com a marca da administradora", "IA que lê documentos", "CRM de cobrança no app", "Integração bancária", "Boleto no WhatsApp", "EFD-Reinf", "Acordos", "Conciliação", "Assembleia online", "Visitas com QR Code", "Aprovação de pagamento no app"],
       confirmar: ["Funciona com Sicredi e Sicoob?", "Nota fiscal automática?", "eSocial?", "Boleto com PIX?", "O aviso de atraso sai sozinho?"],
       guia: "Concorrentes › Systemar", pergunta: "Systemar (SGC Online): o que preciso saber?" },
-    "Superlógica": {
+    "Superlógica": { art: "a",
       abre: "Quando vocês abrem um chamado na Superlógica, em quanto tempo resolve?",
       onde: { itens: [["Gestão do condomínio, financeiro e prestação de contas", "Superlógica Condomínios, na nuvem (planos por faixa de condomínios)"],
           ["Boletos, Pix, cartão e conta digital", "Conta Superlógica (antigo PJBank). A automação completa só existe nela"],
@@ -2720,12 +2720,13 @@
       <div class="at-abre-corpo">${a.det.map(([k, v]) => `<div class="at-det"><b>${esc(k)}</b>${par(v)}</div>`).join("")}
         <div class="at-perg"><b>Pergunte</b><p>"${esc(a.perg)}"</p>${a.seguir ? `<p class="at-seguir">${esc(a.seguir[0])}: <q>${esc(a.seguir[1])}</q></p>` : ""}</div></div></details>`).join("");
     const chips = (l) => l.map((x) => `<span class="at-chip">${esc(x)}</span>`).join("");
-    return `<section class="at${atRecolhido() ? " recolhido" : ""}" aria-label="Como ganhar do ${esc(nome)}">
-      <div class="at-cab"><div class="at-cab-txt"><p class="at-olho">Na ligação</p><h3 class="at-tit">Como ganhar do <b>${esc(nome)}</b></h3></div>
+    const d = A.art === "a" ? "da" : "do", n2 = A.art === "a" ? "na" : "no";
+    return `<section class="at${atRecolhido() ? " recolhido" : ""}" aria-label="Como ganhar ${d} ${esc(nome)}">
+      <div class="at-cab"><div class="at-cab-txt"><p class="at-olho">Na ligação</p><h3 class="at-tit">Como ganhar ${d} <b>${esc(nome)}</b></h3></div>
         <div class="linha-flex"><span class="at-origem"><i></i>Sistema da ficha: ${esc(nome)}</span><button type="button" class="at-recolher" data-acao="at-recolher">${atRecolhido() ? "Mostrar argumentos" : "Recolher"}</button></div></div>
       <div class="at-corpo">
         <div class="at-abre"><span>Abra com</span><p>"${esc(A.abre)}"</p></div>
-        ${A.onde ? `<div class="at-onde"><b class="at-onde-tit">O que fica onde no ${esc(nome)}</b><ul>${A.onde.itens.map(([k, v]) => `<li><span>${esc(k)}</span><em>${esc(v)}</em></li>`).join("")}</ul>
+        ${A.onde ? `<div class="at-onde"><b class="at-onde-tit">O que fica onde ${n2} ${esc(nome)}</b><ul>${A.onde.itens.map(([k, v]) => `<li><span>${esc(k)}</span><em>${esc(v)}</em></li>`).join("")}</ul>
           <div class="at-perg"><b>Descubra na ligação</b><p>"${esc(A.onde.perg)}"</p>${A.onde.seguir ? `<p class="at-seguir">${esc(A.onde.seguir[0])}: <q>${esc(A.onde.seguir[1])}</q></p>` : ""}</div></div>` : ""}
         <div class="at-grade">${cards}</div>
         <div class="at-rodape">
