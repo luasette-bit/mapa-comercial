@@ -22,7 +22,7 @@
   const chaveSis = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const APELIDOS = { cond21: "Group Software (Condomínio21)", condominio21: "Group Software (Condomínio21)", group: "Group Software (Condomínio21)", groupsoftware: "Group Software (Condomínio21)", groupcondominios: "Group Software (Condomínio21)", com21: "Group Software (Condomínio21)",
     almah: "Almah Condos", almahcondos: "Almah Condos", almahcondo: "Almah Condos", superlogicacondominios: "Superlógica", omeupredio: NOSSO, omeupredioplus: NOSSO, scc: NOSSO, scconline: NOSSO, prg: NOSSO, prgsoftware: NOSSO, sccprg: NOSSO,
-    sgconline: "Systemar", sgconlinesystemar: "Systemar", systemarinformatica: "Systemar", brcondominios: "BR Condomínios", brcondos: "BR Condomínios", alterdataimmobile: "Alterdata", immobile: "Alterdata", condominioup: "Alterdata", semsistema: "Sem sistema", nenhum: "Sem sistema" };
+    sgconline: "Systemar", sgconlinesystemar: "Systemar", systemarinformatica: "Systemar", brcondominios: "BR Condomínios", brcondominio: "BR Condomínios", brpagamento: "BR Condomínios", brcondos: "BR Condomínios", alterdataimmobile: "Alterdata", immobile: "Alterdata", condominioup: "Alterdata", semsistema: "Sem sistema", nenhum: "Sem sistema" };
   function sistemasConhecidos() {
     const extra = (S.lg?.fichas || []).map((f) => f.sistema).filter(Boolean);
     const m = new Map();
@@ -2596,7 +2596,7 @@
   const diasEntre = (a, b) => Math.round((isoData(b) - isoData(a)) / 864e5);
   /* ---- Como ganhar do sistema: argumentos contra o sistema que a administradora usa, direto na ficha (cartões que abrem com o detalhe) */
   const ATAQUE = {
-    "Systemar": {
+    "Systemar": { contrato: "Preço não é público. Oferecem demonstração grátis. Folha, manutenção preventiva e app são produtos separados, cada um cobrado à parte.",
       abre: "Hoje vocês conseguem acessar o sistema de casa ou da rua, sem depender do computador do escritório?",
       onde: { itens: [["Boleto, financeiro, contabilidade e prestação de contas", "Condomínio Auto-Gestão (as funções básicas ficam num sistema só)"],
           ["Folha de pagamento", "outro produto: Folha de Pagamento"], ["Manutenção preventiva", "outro produto: Preventivo Predial"],
@@ -2639,7 +2639,7 @@
       tambem: ["App com a marca da administradora", "IA que lê documentos", "CRM de cobrança no app", "Integração bancária", "Boleto no WhatsApp", "EFD-Reinf", "Acordos", "Conciliação", "Assembleia online", "Visitas com QR Code", "Aprovação de pagamento no app"],
       confirmar: ["Funciona com Sicredi e Sicoob?", "Nota fiscal automática?", "eSocial?", "Boleto com PIX?", "O aviso de atraso sai sozinho?"],
       guia: "Concorrentes › Systemar", pergunta: "Systemar (SGC Online): o que preciso saber?" },
-    "Superlógica": { art: "a",
+    "Superlógica": { art: "a", contrato: "Preço não é público; planos por faixa de condomínios (Econômico até 10, Essencial até 50, Enterprise de 100 a 400). Teste grátis de 15 dias. A Conta Superlógica cobra tarifa por boleto pago.",
       abre: "Quando vocês abrem um chamado na Superlógica, em quanto tempo resolve?",
       onde: { itens: [["Gestão do condomínio, financeiro e prestação de contas", "Superlógica Condomínios, na nuvem (planos por faixa de condomínios)"],
           ["Boletos, Pix, cartão e conta digital", "Conta Superlógica (antigo PJBank). A automação completa só existe nela"],
@@ -2682,7 +2682,7 @@
       tambem: ["100% na nuvem", "IA (Nexus e leitura de documentos)", "Conta digital com Pix e cartão", "Receita garantida (Inadimplência Zero)", "Crédito e seguro", "App Gruvi", "Chatbot no WhatsApp (Atende)", "Impressão e postagem de boletos", "Nota fiscal automática", "Mais de 70 relatórios", "Folha (produto separado)", "Bancos e cooperativas homologados"],
       confirmar: ["Reinf e eSocial pelo sistema?", "Quanto pagam por plano?", "Em quanto tempo o dinheiro cai?", "Usam o Inadimplência Zero?", "O gerente de contas resolve?"],
       guia: "Concorrentes › Superlógica", pergunta: "Superlógica: o que preciso saber?" },
-    "Group Software (Condomínio21)": { art: "a", nomeCurto: "Group Software",
+    "Group Software (Condomínio21)": { art: "a", nomeCurto: "Group Software", contrato: "Preço não é público. Há relato no Reclame Aqui de contrato com fidelidade e multa para sair, que o cliente diz não ter sido informada na venda.",
       abre: "Vocês usam o Condomínio21 instalado aí na administradora ou já foram para o Group Condomínios, na nuvem?",
       onde: { itens: [["Gestão financeira do condomínio (o tradicional)", "Condomínio21, instalado na administradora"],
           ["Gestão financeira na nuvem (o novo)", "Group Condomínios, outro sistema"], ["Síndico profissional (até 150 unidades)", "Condomínio21 One"],
@@ -2718,7 +2718,7 @@
       tambem: ["Remessa e retorno com 28 bancos", "Conciliação bancária automática", "DARF, GPS, DIRF e EFD-Reinf", "Folha (Group Folha, integrada)", "Pasta digital de prestação de contas", "Mais de 300 relatórios", "App COM21 / Group Com", "Ligação automática e WhatsApp para o morador", "Assembleia virtual", "Atendimento com IA", "Conta pool", "Leitura de água e gás pelo app", "Group Pay (lê boletos e notas sozinho, como o CheckPay)", "Assinatura digital na pasta", "Aprovação por alçada"],
       confirmar: ["Condomínio21 ou Group Condomínios?", "O app conversa com o sistema?", "A remessa e o retorno vão sozinhos para o banco?", "Quanto pagam por mês?", "Usam o Group Folha?"],
       guia: "Concorrentes › Group Software", pergunta: "Group Software (Condomínio21): o que preciso saber?" },
-    "Seu Condomínio": {
+    "Seu Condomínio": { contrato: "Preço não é público (só por demonstração). A receita garantida, com um parceiro, é avaliada caso a caso.",
       abre: "Hoje a folha e o eSocial dos funcionários dos condomínios de vocês saem de onde?",
       onde: { itens: [["Financeiro, boletos, PIX, conciliação e acordos", "Seu Condomínio, na nuvem"],
           ["Conta digital", "não são banco; condomínio novo abre conta no BTG pelo sistema"], ["Bancos", "só o BTG é citado; cada banco funciona de um jeito"],
@@ -2753,7 +2753,7 @@
       tambem: ["100% na nuvem", "Câmeras com IA na portaria", "Interfone no celular", "Chatbot no WhatsApp", "Assembleia online com ata pela IA", "E-mail com IA que separa boletos e notas", "EFD-Reinf", "Conciliação e acordos", "Ponto eletrônico", "Obras NBR 16280", "Importação de dados com IA", "Conta no BTG pelo sistema"],
       confirmar: ["Folha e eSocial com quem?", "Qual banco usam?", "Usam para portaria também?", "O app tem a marca de vocês?", "Quanto pagam por mês?"],
       guia: "Concorrentes › Seu Condomínio", pergunta: "Seu Condomínio: o que preciso saber?" },
-    "Alterdata": { art: "a",
+    "Alterdata": { art: "a", contrato: "Immobile Condomínio a partir de R$ 259,90 por mês na loja deles. O acesso de fora do escritório (nuvem) é cobrado à parte. Há reclamações de cobrança de valores excedentes sem aviso de reajuste.",
       abre: "Vocês conseguem acessar o Immobile de fora do escritório, ou só no computador daí?",
       onde: { itens: [["Gestão do condomínio (financeiro, boletos, acordos, prestação de contas)", "Immobile Condomínio, instalado no computador (desktop)"],
           ["Acesso de fora do escritório", "serviço de nuvem opcional, à parte"], ["Portal do síndico e do condômino", "Immobile Web / Condomínio Up, outro produto, integrado ao desktop"],
@@ -2785,7 +2785,39 @@
       tambem: ["Folha, eSocial e Reinf (pelos sistemas de DP e Contábil da Alterdata)", "Boleto com PIX", "Remessa e retorno", "Conciliação bancária", "Acordos e inadimplência", "Previsão orçamentária", "Assembleia virtual", "Cobrança por medidores", "Portal do síndico e do condômino", "App do morador", "Relatórios personalizados"],
       confirmar: ["Desktop ou nuvem?", "Pagam a nuvem à parte?", "Usam o DP e o Contábil da Alterdata?", "O app atende os moradores?", "Quanto pagam por mês?"],
       guia: "Concorrentes › Alterdata", pergunta: "Alterdata (Immobile): o que preciso saber?" },
-    "Almah Condos": {
+    "BR Condomínios": { nomeCurto: "BRCondomínio", contrato: "SEM taxa de adesão e SEM fidelidade (cancelam com 30 dias de aviso). Preço por número de unidades. Quem vem da BRCondomínio está acostumado a não pagar adesão: alinhe isso com o Matheus antes da proposta.",
+      abre: "Hoje a folha e o eSocial dos funcionários dos condomínios de vocês saem de onde?",
+      onde: { itens: [["Gestão do condomínio, contabilidade e prestação de contas", "BRCondomínio, na nuvem (desde 2003)"],
+          ["Cobrança dos boletos", "BRPagamento (à parte): boleto sai em nome da BRWEB, dinheiro na conta em D+1, R$ 2 por boleto, cashback para a administradora"],
+          ["Banco do próprio condomínio", "Caixa, Santander, Itaú, Inter, Sicredi e Sicoob (por API ou remessa e retorno)"],
+          ["Folha, eSocial e Reinf", "não aparecem no material deles"], ["App do morador e portaria", "dentro do sistema"],
+          ["IA", "lê a foto do medidor de água, gás e luz"], ["Preço", "por número de unidades, sem taxa de adesão nem fidelidade"]],
+        perg: "Hoje a folha e o eSocial dos funcionários dos condomínios saem de onde?",
+        seguir: ["Se for com o contador ou em outro sistema", "No SCC isso sai do mesmo sistema: a folha (SFP, da PRG) é integrada e o eSocial e a Reinf vão direto para o governo."] },
+      args: [
+        { c: "#5B2A86", t: "Fiscal e DP no mesmo sistema", forca: "Forte",
+          mao: "No material da BRCondomínio não aparece folha de pagamento, eSocial nem EFD-Reinf. A contabilidade deles fala de lançamentos, balancetes e retenções. Pergunte de onde sai a folha e o eSocial.",
+          fale: "No SCC, a folha (SFP, da PRG) é integrada e o eSocial e a Reinf saem do próprio sistema, direto para o governo.",
+          det: [["Cuidado", "Não afirme que eles não fazem: o site não fala. Pergunte, e se disserem que é com o contador ou em outro sistema, aí vira argumento."]],
+          perg: "Hoje a folha e o eSocial dos funcionários dos condomínios saem de onde?" },
+        { c: "#2C63DB", t: "Banco do condomínio, sem intermediário", forca: "Médio", fale: "No SCC, o boleto sai em nome do condomínio, no banco dele (todos os bancos tradicionais, Sicredi e Sicoob), e o dinheiro cai direto na conta dele.",
+          det: [["Na BRCondomínio", "Eles têm duas formas. O BRPagamento (vendido à parte): o boleto sai com a BRWEB como recebedora, o dinheiro vai para a conta do condomínio no dia seguinte (D+1), custa R$ 2 por boleto pago e devolve um cashback de R$ 0,30 a R$ 1,20 por boleto para a administradora. Ou a integração com o banco do condomínio: citam Caixa, Santander, Itaú, Inter, Sicredi e Sicoob, por API ou por remessa e retorno."],
+            ["Como usar", "Quem tem medo de dinheiro passando por terceiro sente a diferença. Mas o cashback agrada a administradora: aí mostre a CondoConta, em que a administradora define a tarifa e fica com a diferença."],
+            ["Cuidado", "Não diga que só funciona com o BRPagamento."]],
+          perg: "Os boletos de vocês saem em nome do condomínio ou da BRWEB?" },
+        { c: "#1E7A46", t: "Automação da rotina da administradora", forca: "Médio", fale: "No SCC, o fornecedor manda o boleto por e-mail e o sistema lança sozinho (CheckPay), a prestação de contas é interativa e a PRG ainda imprime e entrega os boletos.",
+          det: [["Na BRCondomínio", "Têm pasta digital de prestação de contas montada sozinha, GED, patrimônio, estoque, assembleia, app e IA que lê a foto do medidor. Não aparece no material deles: leitura automática de boletos de fornecedor, Central de Compras, bureau de impressão nem IA sobre atas e convenção."],
+            ["Cuidado", "Pergunte como chegam os boletos dos fornecedores antes de falar do CheckPay."]],
+          perg: "Como chegam os boletos dos fornecedores até o sistema? Alguém lança na mão?" },
+        { c: "#E5484D", t: "Atendimento que resolve", forca: "Médio", fale: "Na PRG, quem atende conhece condomínio e acompanha até resolver, com a administradora e com o síndico.",
+          det: [["Como é o suporte deles", "Telefone (SP, RJ e DF), chat e e-mail, de segunda a sexta, das 8h às 12h e das 14h às 18h (fecha no almoço). Dizem ser ilimitado e grátis."],
+            ["Reclame Aqui", "Poucas reclamações, a maioria de morador. Relatos: 2025, nome do dono no boleto trocado sem autorização e demora para corrigir; 2023, morador sem conseguir acesso e telefone que cai; 2023, alguém com acesso de administrador trocou o e-mail do síndico e ninguém resolveu. A BRCondomínio costuma responder que é só o sistema e manda falar com a administradora."],
+            ["Cuidado", "Eles dizem ter selo de qualidade do Reclame Aqui. Não fale em suporte ruim: pergunte."]],
+          perg: "Quando o morador ou o síndico tem problema no app, quem resolve: vocês ou a BRCondomínio?" }],
+      tambem: ["100% na nuvem", "App do morador", "Portaria e encomendas", "Assembleia com voto digital", "Pasta digital automática", "GED, patrimônio e estoque", "Boleto com PIX", "Integração por API com alguns bancos", "Cashback por boleto (BRPagamento)", "IA na leitura de medidores", "Sem taxa de adesão e sem fidelidade"],
+      confirmar: ["Folha e eSocial com quem?", "BRPagamento ou banco do condomínio?", "Quanto recebem de cashback?", "Como lançam as despesas?", "Quanto pagam por mês?"],
+      guia: "Concorrentes › BRCondomínio", pergunta: "BRCondomínio: o que preciso saber?" },
+    "Almah Condos": { contrato: "A partir de R$ 99 por mês (segundo o B2B Stack). A Almah Conta é anunciada como gratuita.",
       abre: "Hoje a folha e o eSocial dos funcionários dos condomínios de vocês saem de onde?",
       onde: { itens: [["Gestão do condomínio, financeiro, cobrança e prestação de contas", "Almah Condos, na nuvem"],
           ["Conta digital do condomínio", "Almah Conta (opcional, não é obrigatória para ter integração)"], ["IA", "a Mah, dentro do sistema"],
@@ -2836,6 +2868,7 @@
         <div class="linha-flex"><span class="at-origem"><i></i>Sistema da ficha: ${esc(nome)}</span><button type="button" class="at-recolher" data-acao="at-recolher">${atRecolhido() ? "Mostrar argumentos" : "Recolher"}</button></div></div>
       <div class="at-corpo">
         <div class="at-abre"><span>Abra com</span><p>"${esc(A.abre)}"</p></div>
+        ${A.contrato ? `<div class="at-contrato"><span>Preço e contrato deles</span><p>${esc(A.contrato)}</p></div>` : ""}
         ${A.onde ? `<div class="at-onde"><b class="at-onde-tit">O que fica onde ${n2} ${esc(nome)}</b><ul>${A.onde.itens.map(([k, v]) => `<li><span>${esc(k)}</span><em>${esc(v)}</em></li>`).join("")}</ul>
           <div class="at-perg"><b>Descubra na ligação</b><p>"${esc(A.onde.perg)}"</p>${A.onde.seguir ? `<p class="at-seguir">${esc(A.onde.seguir[0])}: <q>${esc(A.onde.seguir[1])}</q></p>` : ""}</div></div>` : ""}
         <div class="at-grade">${cards}</div>

@@ -430,3 +430,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v135
 - Alterdata (Immobile): "Como ganhar da Alterdata" na ficha (Suporte que entende de condomínio e Na nuvem de verdade, os dois com Tenha na mão; App completo; Feito só para condomínio). Guia do SDR com a bolha "Alterdata (Immobile): o que preciso saber?".
+
+## v136
+- BRCondomínio: "Como ganhar do BRCondomínio" na ficha (Fiscal e DP com Tenha na mão; Banco do condomínio sem intermediário; Automação da rotina; Atendimento que resolve). Guia do SDR com a bolha "BRCondomínio: o que preciso saber?". Novo quadro "Preço e contrato deles" logo abaixo do "Abra com" (BRCondomínio: sem adesão e sem fidelidade; Alterdata, Group, Superlógica e Almah com o que se sabe).

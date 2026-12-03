@@ -3161,6 +3161,10 @@ main.main-inicio { container-type: inline-size; }
 .at-corpo{display:grid;gap:16px;padding:18px 20px 20px}
 .at-abre{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:14px 16px;border-radius:12px;background:var(--azul-claro);border:1px solid #C9D6F2}
 .at-abre span{color:var(--azul);font:700 11.5px/1.2 var(--f);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.at-contrato{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:12px 16px;border-radius:12px;background:#FFF6DD;border:1px solid #F0D58A}
+.at-contrato span{color:#8A5A00;font:700 11.5px/1.2 var(--f);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.at-contrato p{margin:0;color:#3D2A00;font:600 14.5px/1.45 var(--f)}
+@media (max-width:640px){.at-contrato{grid-template-columns:1fr}}
 .at-abre p{margin:0;color:var(--azul-escuro);font:600 16px/1.45 var(--f)}
 .at-grade{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:980px){.at-grade{grid-template-columns:1fr 1fr}}@media (max-width:640px){.at-grade{grid-template-columns:1fr}}
