@@ -22,7 +22,7 @@
   const chaveSis = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const APELIDOS = { cond21: "Group Software (Condomínio21)", condominio21: "Group Software (Condomínio21)", group: "Group Software (Condomínio21)", groupsoftware: "Group Software (Condomínio21)", groupcondominios: "Group Software (Condomínio21)", com21: "Group Software (Condomínio21)",
     almah: "Almah Condos", almahcondos: "Almah Condos", almahcondo: "Almah Condos", superlogicacondominios: "Superlógica", omeupredio: NOSSO, omeupredioplus: NOSSO, scc: NOSSO, scconline: NOSSO, prg: NOSSO, prgsoftware: NOSSO, sccprg: NOSSO,
-    sgconline: "Systemar", sgconlinesystemar: "Systemar", systemarinformatica: "Systemar", brcondominios: "BR Condomínios", datadigitus: "Datadigitos", datadigitos: "Datadigitos", sin: "Icondev", sinplus: "Icondev", icondev: "Icondev", brcondominio: "BR Condomínios", brpagamento: "BR Condomínios", brcondos: "BR Condomínios", alterdataimmobile: "Alterdata", immobile: "Alterdata", condominioup: "Alterdata", semsistema: "Sem sistema", nenhum: "Sem sistema" };
+    sgconline: "Systemar", sgconlinesystemar: "Systemar", systemarinformatica: "Systemar", brcondominios: "BR Condomínios", syndkos: "Syndkos", datadigitus: "Datadigitos", datadigitos: "Datadigitos", sin: "Icondev", sinplus: "Icondev", icondev: "Icondev", brcondominio: "BR Condomínios", brpagamento: "BR Condomínios", brcondos: "BR Condomínios", alterdataimmobile: "Alterdata", immobile: "Alterdata", condominioup: "Alterdata", semsistema: "Sem sistema", nenhum: "Sem sistema" };
   function sistemasConhecidos() {
     const extra = (S.lg?.fichas || []).map((f) => f.sistema).filter(Boolean);
     const m = new Map();
@@ -2935,6 +2935,31 @@
       tambem: ["Portal do condômino na nuvem (Unycs)", "Contas a pagar e controle bancário", "Troca de arquivos com o banco (CNAB)", "Jurídico", "Vários modelos de prestação de contas", "Folha (programa à parte)", "Sistema vendido completo, sem módulo à parte"],
       confirmar: ["Instalado ou nuvem?", "eSocial com quem?", "Têm app?", "Quanto pagam?", "Há quanto tempo usam?"],
       guia: "Concorrentes › Data Digitus", pergunta: "Data Digitus (Datadigitos): o que preciso saber?" },
+    "Syndkos": { contrato: "Preço não é público: dizem ser acessível e cobrado pela quantidade de clientes (condomínios). Demonstração grátis. Adesão e fidelidade não informadas.",
+      abre: "Vocês usam o Syndkos junto com os sistemas contábeis da SCI, ou só ele?",
+      onde: { itens: [["Gestão dos condomínios (boletos, fluxo de caixa, prestação de contas, documentos)", "Syndkos, 100% web"],
+          ["Folha, eSocial e contabilidade", "sistemas contábeis da SCI, separados (o Syndkos não fala disso)"],
+          ["Bancos", "integração por API com várias instituições; parceria com a CondoConta"], ["App", "do morador (boletos, reservas, comunicados, documentos)"],
+          ["Assembleia", "virtual, com votação online"], ["Quem faz", "SCI Sistemas Contábeis, de Blumenau (SC)"]],
+        perg: "Hoje a folha e o eSocial dos condomínios saem do Syndkos ou de outro sistema da SCI?",
+        seguir: ["Se for de outro sistema", "No SCC é um sistema só: a folha (SFP, da PRG) é integrada e o eSocial e a Reinf saem direto para o governo, sem passar dado de um sistema para outro."] },
+      args: [
+        { c: "#5B2A86", t: "Folha e eSocial no mesmo sistema", forca: "Forte",
+          mao: "O Syndkos é da SCI Sistemas Contábeis (Blumenau, SC), empresa que faz sistemas para escritórios de contabilidade. A página do Syndkos não fala de folha, eSocial nem Reinf: isso costuma ficar nos sistemas contábeis da SCI, que são outros sistemas. Pergunte de onde sai a folha.",
+          fale: "No SCC é um sistema só: a folha (SFP, da PRG) é integrada e o eSocial e a Reinf saem do próprio sistema, direto para o governo. Sem levar dado de um sistema para outro.",
+          det: [["Cuidado", "Se a administradora é também contabilidade e usa a SCI para tudo, a integração com a SCI é um ponto forte deles. Aí fale de rotina e app."]],
+          perg: "Hoje a folha e o eSocial dos condomínios saem do Syndkos ou de outro sistema da SCI?" },
+        { c: "#2C63DB", t: "Feito só para administradora de condomínio", forca: "Médio", fale: "A PRG está há mais de 30 anos só com sistema para administradora de condomínio. Na SCI, o condomínio é um produto novo de uma empresa de sistemas contábeis.",
+          det: [["No Syndkos", "A SCI diz trabalhar exclusivamente para o mercado contábil. O Syndkos é recente: o app é de 2022 e a versão 100% web foi lançada em live em 2023. Dizem ter mais de 500 clientes e 10 mil condomínios."]],
+          perg: "Há quanto tempo vocês usam o Syndkos? O que ainda falta nele?" },
+        { c: "#1E7A46", t: "Rotina da administradora no automático", forca: "Médio", fale: "No SCC, o fornecedor manda o boleto por e-mail e o sistema lança sozinho (CheckPay), a régua de cobrança avisa o inadimplente, o síndico aprova a prestação de contas na pasta digital, e a PRG imprime e entrega os boletos.",
+          det: [["No Syndkos", "A página fala de boletos automáticos, fluxo de caixa, prestação de contas com envio automático de balancetes, documentos, reservas e app. Não aparece leitura automática de boletos de fornecedor, bureau de impressão, Central de Compras nem pasta interativa com aprovação do síndico."],
+            ["Também tem lá", "100% web, app, integração bancária por API, assembleia virtual com votação e parceria com a CondoConta. Não use esses como diferencial."],
+            ["Reclame Aqui", "Não aparece no Reclame Aqui."]],
+          perg: "Como chegam os boletos dos fornecedores até o Syndkos? Alguém lança na mão?" }],
+      tambem: ["100% web", "App do morador", "Integração bancária por API", "Parceria com a CondoConta", "Assembleia virtual com votação", "Boletos automáticos", "Prestação de contas e balancetes", "Documentos", "Suporte por telefone, chat e WhatsApp"],
+      confirmar: ["Folha e eSocial: Syndkos ou SCI?", "Usam a CondoConta?", "Quanto pagam?", "Como lançam as despesas?", "Há quanto tempo usam?"],
+      guia: "Concorrentes › Syndkos", pergunta: "Syndkos (SCI): o que preciso saber?" },
     "Almah Condos": { contrato: "A partir de R$ 99 por mês (segundo o B2B Stack). A Almah Conta é anunciada como gratuita.",
       abre: "Hoje a folha e o eSocial dos funcionários dos condomínios de vocês saem de onde?",
       onde: { itens: [["Gestão do condomínio, financeiro, cobrança e prestação de contas", "Almah Condos, na nuvem"],
