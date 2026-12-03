@@ -525,7 +525,7 @@
   function htmlLogado() {
     if (S.view !== "concorrencia") S.cc.abertura = false; // ao voltar para a Concorrência, a abertura toca de novo
     if (S.view === "clientes" && !ehPos()) S.view = "inicio";
-    const tela = S.view === "inicio" ? telaInicio() : S.view === "mapeamento" ? telaMapeamento() : S.view === "raiox" ? telaRaioX() : S.view === "guia" ? telaGuia() : S.view === "ligacao" ? telaLigacao() : S.view === "pordentro" ? telaPorDentro() : S.view === "regiao" ? telaRegiao() : S.view === "listas" ? telaListas() : S.view === "adms" ? telaAdms() : S.view === "vendas" ? telaVendas() : S.view === "oportunidades" ? telaOportunidades() : S.view === "propostas" ? telaPropostas() : S.view === "termos" ? telaTermos() : S.view === "clientes" ? telaClientes() : S.view === "agenda" ? telaAgenda() : S.view === "relatorios" ? telaRelatorios() : S.view === "indicadores" ? telaIndicadores() : S.view === "concorrencia" ? telaConcorrencia() : telaEquipe();
+    const tela = S.view === "inicio" ? telaInicio() : S.view === "mapeamento" ? telaMapeamento() : S.view === "raiox" ? telaRaioX() : S.view === "guia" ? telaGuia() : S.view === "pordentro" ? telaPorDentro() : S.view === "regiao" ? telaRegiao() : S.view === "listas" ? telaListas() : S.view === "adms" ? telaAdms() : S.view === "vendas" ? telaVendas() : S.view === "oportunidades" ? telaOportunidades() : S.view === "propostas" ? telaPropostas() : S.view === "termos" ? telaTermos() : S.view === "clientes" ? telaClientes() : S.view === "agenda" ? telaAgenda() : S.view === "relatorios" ? telaRelatorios() : S.view === "indicadores" ? telaIndicadores() : S.view === "concorrencia" ? telaConcorrencia() : telaEquipe();
     return `<div data-pedaco="topo" class="pedaco">${topo()}</div><main class="${S.view === "inicio" ? "main-inicio" : ""}">${S.view === "inicio" ? tela : `<div data-pedaco="faixa" class="pedaco">${faixaAgenda()}</div><div data-pedaco="tela" class="pedaco">${S.voltarAtivo && !(S.view === "adms" && S.lg.sel) ? '<div class="voltar-barra"><button type="button" class="fc-voltar" data-acao="voltar">← Voltar</button></div>' : ""}${tela}</div>`}</main>`;
   }
   const PEDACOS = new Map();
@@ -568,7 +568,6 @@
     agenda: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     mapeamento: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
     pordentro: '<path d="M4 21V5l8-2 8 2v16"/><path d="M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2"/>',
-    ligacao: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
     guia: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5zM9 7h7M9 10.5h5"/>',
     raiox: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6M11 8v6"/>',
     regiao: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
@@ -584,17 +583,17 @@
     indicadores: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     equipe: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
   };
-  const NAV_GRUPOS = [["Geral", ["inicio", "agenda"]], ["Prospecção", ["mapeamento", "raiox", "regiao", "listas", "concorrencia", "ligacao", "guia", "pordentro"]], ["Carteira", ["adms", "clientes"]], ["Comercial", ["vendas", "oportunidades", "propostas", "termos"]], ["Análises", ["relatorios", "indicadores"]]];
+  const NAV_GRUPOS = [["Geral", ["inicio", "agenda"]], ["Prospecção", ["mapeamento", "raiox", "regiao", "listas", "concorrencia", "guia", "pordentro"]], ["Carteira", ["adms", "clientes"]], ["Comercial", ["vendas", "oportunidades", "propostas", "termos"]], ["Análises", ["relatorios", "indicadores"]]];
   const navIco = (k) => `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONE[k] || NAV_ICONE.inicio}</svg>`;
   function topo() {
     const nAg = S.ag?.carregado ? pendentesAgenda() : 0;
     if (!S.op.lista && !S.op.carregando && !S.op.erro && S.perfil?.aprovado) setTimeout(() => carregarOportunidades(true), 0);
     const nCc = S.cc.carregado ? S.cc.eventos.filter(brechaAtiva).length : 0;
     // [chave, nome, contador]
-    let nav = [["inicio", "Início"], ["agenda", "Agenda", nAg], ["mapeamento", "Mapeamento"], ["raiox", "Raio-X"], ["regiao", "Região"], ["listas", "Listas"], ["concorrencia", "Concorrência", nCc], ["ligacao", "Na ligação"], ["guia", "Guia do SDR"], ["pordentro", "Por dentro da Adm"], ["adms", "Administradoras"], ["vendas", "Vendas"], ["oportunidades", rotuloNavOp()], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
+    let nav = [["inicio", "Início"], ["agenda", "Agenda", nAg], ["mapeamento", "Mapeamento"], ["raiox", "Raio-X"], ["regiao", "Região"], ["listas", "Listas"], ["concorrencia", "Concorrência", nCc], ["guia", "Guia do SDR"], ["pordentro", "Por dentro da Adm"], ["adms", "Administradoras"], ["vendas", "Vendas"], ["oportunidades", rotuloNavOp()], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
     if (ehVendedor()) nav = nav.filter(([k]) => !["mapeamento", "regiao", "listas"].includes(k));
-    if (ehPos()) { nav.push(["clientes", "Clientes"]); nav = nav.filter(([k]) => ["inicio", "agenda", "clientes", "vendas", "adms", "ligacao", "guia", "pordentro"].includes(k)); }
-    if (ehGestor()) nav = [["inicio", "Início"], ["agenda", "Agenda do time", nAg], ["oportunidades", "Oportunidades"], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"], ["ligacao", "Na ligação"], ["guia", "Guia do SDR"], ["pordentro", "Por dentro da Adm"]];
+    if (ehPos()) { nav.push(["clientes", "Clientes"]); nav = nav.filter(([k]) => ["inicio", "agenda", "clientes", "vendas", "adms", "guia", "pordentro"].includes(k)); }
+    if (ehGestor()) nav = [["inicio", "Início"], ["agenda", "Agenda do time", nAg], ["oportunidades", "Oportunidades"], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"], ["guia", "Guia do SDR"], ["pordentro", "Por dentro da Adm"]];
     const item = ([k, l, n]) => `<button type="button" class="nav-item" data-acao="ir" data-view="${k}" data-nome="${esc(l)}" ${k === "agenda" ? 'id="nav-agenda"' : ""} ${S.view === k ? 'aria-current="page"' : ""}>${navIco(k)}<span class="nav-rot">${l}</span>${n ? `<span class="contador"${n > 99 ? ' data-mini="99+"' : ""}>${fmtN(n)}</span>` : ""}</button>`;
     const grupos = NAV_GRUPOS.map(([g, ks]) => { const its = ks.map((k) => nav.find((x) => x[0] === k)).filter(Boolean); return its.length ? `<div class="nav-grupo"><span class="nav-gtit">${g}</span>${its.map(item).join("")}</div>` : ""; }).join("");
     const equipe = S.perfil?.papel === "admin" ? item(["equipe", "Equipe", S.pendentes]) : "";
@@ -7055,83 +7054,6 @@
       ${comCat ? `<span class="gd-cat-selo">${esc(gdNomeCat(i.categoria))}</span>` : ""}<h3>${esc(i.pergunta)}</h3><div>${gdHtml(i.resposta)}</div>${ed}</li>`;
   }
   // Por dentro da Adm: o prédio da administradora, andar por andar (página própria em por-dentro.html)
-  // ---- Na ligação: roteiro didático para falar com o dono da administradora (conteúdo fixo, editado aqui)
-  const RL = {
-    passos: [
-      { t: "Passe pela recepção", obj: "Chegar no dono, sem virar um \"vendedor\" para a recepcionista.",
-        frase: "Bom dia! Aqui é a [seu nome], da PRG Software. Eu queria falar com o [nome do dono], ele está?",
-        dicas: ["Peça pelo nome do dono (o Raio-X traz os sócios). Quem pede pelo nome soa como alguém que já conhece.", "Se perguntarem do que se trata: \"É sobre o sistema que vocês usam nos condomínios. É rapidinho.\"", "Ele não está? Não desligue sem uma destas três: o melhor dia e horário, o WhatsApp ou o e-mail dele, ou aos cuidados de quem mandar."] },
-      { t: "Ganhe os primeiros 15 segundos", obj: "Fazer o dono aceitar continuar a conversa.",
-        frase: "[Nome], tudo bem? Aqui é a [seu nome], da PRG Software. A gente faz sistema só para administradora de condomínio, há mais de 30 anos. Vou ser rápida: posso te fazer duas perguntas?",
-        dicas: ["Pedir licença baixa a defesa. \"Duas perguntas\" é pequeno e concreto, a pessoa quase sempre deixa.", "Fale o seu nome e o da PRG devagar. Pressa soa como telemarketing.", "Sorria enquanto fala: dá para ouvir."] },
-      { t: "Ache a dor com perguntas", obj: "Descobrir o que mais incomoda hoje. Quem fala mais é o cliente.",
-        frase: "Hoje, qual é a parte que mais toma tempo da equipe de vocês no fechamento do mês?",
-        dicas: ["Depois de perguntar, fique quieta e deixe a pessoa falar.", "Use as perguntas da seção \"Perguntas que acham a dor\" e anote as respostas na ficha.", "Repita a dor com as palavras dela: \"Então hoje vocês lançam as despesas na mão, é isso?\""] },
-      { t: "Conecte a dor a um diferencial", obj: "Mostrar que a PRG resolve exatamente aquilo. Um ou dois diferenciais, não dez.",
-        frase: "Faz sentido. É justamente isso que o SCC resolve: [diferencial que bate com a dor].",
-        dicas: ["Escolha o diferencial pela dor (veja \"Diferenciais em linguagem de dono\").", "Fale do resultado, não da função: \"vocês param de digitar\" vende mais que \"temos leitura de documentos\".", "Se ela usa um concorrente, abra a ficha da administradora: o \"Como ganhar\" mostra o ataque certo."] },
-      { t: "Feche a demonstração", obj: "Sair da ligação com dia e hora marcados.",
-        frase: "Isso fica muito mais claro vendo. São 30 minutos com o Leonardo, sem compromisso. Fica melhor terça de manhã ou quinta à tarde?",
-        dicas: ["Sempre ofereça duas opções de horário. Pergunta de sim ou não vira \"vou ver e te falo\".", "Confirme o e-mail ou o WhatsApp para mandar o convite.", "Registre na hora como Demo agendada."] }],
-    ganchos: [
-      { s: "Usa a Superlógica", f: "Quando vocês abrem um chamado na Superlógica, em quanto tempo resolve?", p: "Suporte e banco (a automação completa só existe na Conta Superlógica)." },
-      { s: "Usa sistema instalado (Condomínio21, Systemar, Alterdata, Data Digitus)", f: "Vocês conseguem acessar o sistema de casa, sem depender do computador do escritório?", p: "SCC 100% online, com o app junto." },
-      { s: "Usa app ou sistema novo (uCondo, Seu Condomínio, Icondev, ap.controle, BRCondomínio)", f: "A folha e o eSocial dos condomínios saem do sistema ou do contador?", p: "Folha (SFP) integrada, eSocial e Reinf direto para o governo." },
-      { s: "É contabilidade que também administra", f: "Vocês fazem a folha dos condomínios num sistema e o financeiro em outro?", p: "Tudo num sistema só: o dado entra uma vez." },
-      { s: "Não sei o sistema", f: "Hoje, qual é a parte que mais toma tempo da equipe no fechamento do mês?", p: "Depende da resposta: banco, despesas, fiscal ou prestação de contas." },
-      { s: "Administradora crescendo", f: "Quantos condomínios vocês querem ter no ano que vem? A equipe de hoje dá conta sem contratar?", p: "Automação: CheckPay, baixa automática, fiscal automático." },
-      { s: "Gancho de dinheiro", f: "Hoje a tarifa dos boletos dos condomínios fica toda com o banco?", p: "CondoConta: a administradora define a tarifa e fica com a diferença." },
-      { s: "Gancho de dinheiro (obras)", f: "Quando o condomínio precisa de uma obra, quem ganha com a cotação?", p: "Central de Compras: compara fornecedores e a administradora pode ganhar uma porcentagem." }],
-    perguntas: [
-      ["Quantos condomínios vocês administram?", "O tamanho da operação e da proposta."],
-      ["Qual sistema vocês usam hoje?", "Qual \"Como ganhar\" usar. Anote na ficha."],
-      ["Como fazem a baixa dos boletos e a conciliação?", "Se tem trabalho manual de banco (leva e traz de arquivo)."],
-      ["Como lançam as despesas: na mão ou automático?", "Gancho para o CheckPay."],
-      ["Quem faz a folha e os impostos (eSocial, Reinf)?", "Gancho para o fiscal automático e a SFP."],
-      ["O dinheiro cai direto na conta do condomínio?", "Se passa por intermediário (conta digital, iugu, BRWEB)."],
-      ["Como o síndico aprova a prestação de contas?", "Gancho para a Pasta Digital Interativa."],
-      ["O que mais toma tempo da equipe hoje?", "A dor principal. Comece por ela."]],
-    difs: [
-      { dor: "Baixa de boleto na mão, dinheiro passando por terceiro", sol: "Integração bancária direta", txt: "Funciona com todos os bancos tradicionais e com as cooperativas Sicredi e Sicoob. O dinheiro cai direto na conta do condomínio e a baixa é automática.", f: "Aqui o condomínio fica no banco dele, até Sicredi e Sicoob, e a baixa dos boletos é automática." },
-      { dor: "Despesa digitada boleto por boleto", sol: "CheckPay", txt: "Os fornecedores mandam boletos e notas para um e-mail exclusivo. O sistema lê, identifica o condomínio pelo CNPJ e lança sozinho, com o documento anexado.", f: "Com o CheckPay, ninguém aqui cadastra boleto na mão: o sistema lê o e-mail e lança." },
-      { dor: "Medo de multa do eSocial e da Reinf", sol: "Fiscal automático + folha integrada", txt: "O eSocial e a EFD-Reinf são gerados e transmitidos direto ao governo, sem portal. A folha (SFP, da PRG) é integrada, então o dado entra uma vez só.", f: "O eSocial e a Reinf saem do próprio sistema, direto para o governo. Sem depender do contador." },
-      { dor: "Prestação de contas em PDF enorme e vai e vem com o síndico", sol: "Pasta Digital Interativa", txt: "Gráficos e indicadores, cada comprovante ligado ao lançamento, e o síndico e o conselho aprovam, reprovam e comentam ali dentro. O PDF tradicional continua existindo.", f: "O síndico aprova a prestação de contas dentro da pasta, e a conversa fica registrada." },
-      { dor: "Administradora que quer ganhar mais", sol: "CondoConta e Central de Compras", txt: "Na CondoConta, a administradora define a tarifa do boleto e fica com a margem. Na Central de Compras, o sistema compara fornecedores e a administradora pode ganhar uma porcentagem da contratação.", f: "O sistema não é só custo: ele também gera receita para vocês." },
-      { dor: "Imprimir, envelopar e entregar boletos", sol: "Bureau de impressão", txt: "A PRG tem estrutura própria, desde 2003, para imprimir, envelopar e entregar os boletos. A maioria dos concorrentes não tem.", f: "A gente imprime, envelopa e entrega os boletos para vocês." },
-      { dor: "Planilha para lembrar manutenção, apólice e mandato", sol: "Gestão preventiva (Home e Controle)", txt: "Calendário com lembretes de manutenções obrigatórias, assembleias, vistorias, vencimento de apólice e de mandato do síndico. Multas por unidade com controle de reincidência.", f: "Acabam as planilhas paralelas: o sistema avisa o que vence." },
-      { dor: "Síndico e morador ligando o dia todo", sol: "App Omeupredio", txt: "Mais de 35 funções: 2ª via, extrato do condomínio em tempo real, aprovação de pagamento pelo síndico, assembleia com votação, reservas, visitas, encomendas. Com a marca da administradora é vendido à parte.", f: "O síndico vê o extrato e aprova pagamento pelo celular, sem ligar para vocês." },
-      { dor: "Procurar regra na convenção ou escrever advertência", sol: "Alex, a IA do SCC", txt: "Responde perguntas sobre atas e convenção (\"quem é o novo síndico?\") e escreve cartas de advertência e de multa. A mesma tecnologia lê os documentos no CheckPay.", f: "O Alex acha a regra na convenção e escreve a advertência para vocês." },
-      { dor: "Sistema que só abre no escritório", sol: "100% na nuvem", txt: "O SCC é 100% online, na nuvem da Microsoft (Azure). Abre de qualquer lugar, sem servidor e sem instalar nada.", f: "Vocês acessam de casa, do celular, de onde estiverem." }],
-    objecoes: [
-      ["\"Já usamos outro sistema\"", "\"Faz sentido. Muitas administradoras que hoje estão com a gente vieram de outros sistemas. O que chamou a atenção foi a automação e o suporte mais próximo.\" Depois puxe um diferencial que bate com a dor."],
-      ["\"Estamos satisfeitos\"", "Quer dizer: não quero ter trabalho de mudar. \"Que bom! A ideia não é trocar o que funciona, é mostrar o que dá para automatizar. Hoje o sistema atende 100% do que vocês precisam?\""],
-      ["\"O nosso é mais barato\"", "\"Preço importa mesmo. O que muitos clientes percebem é que a automação economiza horas da equipe, e a CondoConta e a Central de Compras ainda geram receita.\" Não fale valor na ligação: peça os dados e leve para a proposta."],
-      ["\"Trocar dá muito trabalho\"", "\"Super entendo. Por isso a implantação é acompanhada de perto e a migração pode ser feita aos poucos.\" Da Superlógica, a PRG converte os dados automaticamente."],
-      ["\"Agora não é prioridade\"", "\"Perfeito. Posso te mostrar em 30 minutos? Muita administradora descobre algo que vira prioridade depois.\" Se não avançar, marque Follow-up semestral."],
-      ["\"Manda por e-mail\"", "\"Mando sim! Prefere no WhatsApp ou no e-mail? Aos cuidados de quem?\" E já combine: \"Posso te ligar quinta para saber o que achou?\""]],
-    nao: ["Não leia o roteiro como robô: use as frases como base e fale do seu jeito.", "Não fale mal do concorrente: pergunte e deixe o cliente contar.", "Não fale preço na ligação: peça condomínios, unidades e produtos e leve para a proposta.", "Não despeje todos os diferenciais: um ou dois que batem com a dor.", "Não desligue sem um próximo passo: demo, retorno marcado ou material enviado com data para ligar."],
-    depois: ["O resultado: Sem contato, Contato realizado, Negativa ou Demo agendada.", "Com quem falou e o que combinou.", "Sistema que usa e quantos condomínios.", "O próximo retorno, com data e com quem falar."],
-  };
-  function telaLigacao() {
-    const passos = RL.passos.map((p, i) => `<details class="rl-passo"${i === 0 ? " open" : ""}><summary><span class="rl-num">${i + 1}</span><span class="rl-pt"><b>${esc(p.t)}</b><em>${esc(p.obj)}</em></span><span class="rl-seta" aria-hidden="true"></span></summary>
-      <div class="rl-corpo"><p class="rl-frase"><span>Fale assim</span>"${esc(p.frase)}"</p><ul class="rl-dicas">${p.dicas.map((d) => `<li>${esc(d)}</li>`).join("")}</ul></div></details>`).join("");
-    const ganchos = RL.ganchos.map((g) => `<div class="rl-gancho"><span class="rl-sit">${esc(g.s)}</span><p>"${esc(g.f)}"</p><small>Puxa para: ${esc(g.p)}</small></div>`).join("");
-    const perg = RL.perguntas.map(([q, r]) => `<li><b>${esc(q)}</b><span>${esc(r)}</span></li>`).join("");
-    const difs = RL.difs.map((d) => `<details class="rl-dif"><summary><span class="rl-dor">Dor: ${esc(d.dor)}</span><b>${esc(d.sol)}</b><span class="rl-mais">Ver mais</span></summary><div class="rl-difc"><p>${esc(d.txt)}</p><p class="rl-frase rl-frase-p"><span>Fale assim</span>"${esc(d.f)}"</p></div></details>`).join("");
-    const obj = RL.objecoes.map(([o, r]) => `<details class="rl-obj"><summary>${esc(o)}</summary><p>${esc(r)}</p></details>`).join("");
-    return `<div class="rl">
-      <section class="rl-hero"><p class="rl-olho">Na ligação</p><h1>Do alô à demo.</h1><p>Como passar pela recepção, abrir a conversa com o dono da administradora, achar a dor e marcar a demonstração.</p>
-        <div class="rl-regras"><div><b>Você não vende o sistema na ligação.</b><span>Você vende os 30 minutos da demo.</span></div><div><b>Fale 30%, ouça 70%.</b><span>Quem pergunta conduz a conversa.</span></div><div><b>Uma dor, um diferencial.</b><span>Não despeje tudo o que o SCC faz.</span></div></div></section>
-      <section class="rl-sec"><h2>O caminho da ligação, em 5 passos</h2><p class="rl-leg">Clique em cada passo para ver a frase e as dicas.</p><div class="rl-passos">${passos}</div></section>
-      <section class="rl-sec"><h2>Ganchos para abrir a conversa</h2><p class="rl-leg">Escolha pela situação da administradora. A ficha mostra o sistema que ela usa.</p><div class="rl-ganchos">${ganchos}</div></section>
-      <section class="rl-sec rl-duas"><div><h2>Perguntas que acham a dor</h2><p class="rl-leg">Pergunte, fique quieta e anote. A resposta mostra qual diferencial puxar.</p><ul class="rl-perg">${perg}</ul></div>
-        <div><h2>Não faça</h2><ul class="rl-nao">${RL.nao.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
-        <h2 style="margin-top:22px">Depois de desligar, registre</h2><ul class="rl-ok">${RL.depois.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div></section>
-      <section class="rl-sec"><h2>Diferenciais em linguagem de dono</h2><p class="rl-leg">Comece pela dor que o cliente contou. Clique para ver o que o SCC faz e a frase pronta.</p><div class="rl-difs">${difs}</div></section>
-      <section class="rl-sec"><h2>Objeções mais comuns</h2><p class="rl-leg">Sempre nesta ordem: concorda ("Entendo"), valida ("Faz sentido") e mostra a vantagem ("Por isso...").</p><div class="rl-objs">${obj}</div></section>
-      <section class="rl-sec rl-fim"><b>Vai ligar para quem usa um concorrente?</b><span>Abra a ficha da administradora: no fim dela, "Como ganhar do [sistema]" traz o ataque, os preços e as frases certas para aquele sistema.</span><button type="button" class="btn" data-acao="ir" data-view="adms">Abrir Administradoras</button></section>
-    </div>`;
-  }
   function telaPorDentro() {
     return `<section class="pd-tela" aria-label="Por dentro da Adm"><iframe class="pd-frame" src="por-dentro.html?v=${VERSAO_PD}" title="Por dentro da Adm: os departamentos de uma administradora e como o SCC Online ajuda cada um" loading="eager"></iframe></section>`;
   }
@@ -7219,7 +7141,7 @@
     }, 250);
   });
 
-  const VIEWS = ["inicio", "raiox", "ligacao", "guia", "pordentro", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "termos", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
+  const VIEWS = ["inicio", "raiox", "guia", "pordentro", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "termos", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
   const ROTA = {
     mapeamento: { emp: [() => S.sel, (v) => { S.rotaEmp = v; }] },
     adms: {
