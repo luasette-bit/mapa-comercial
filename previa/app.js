@@ -2138,7 +2138,7 @@
     const still = cxQuieto(); let raf = 0, run = false, seen = true, last = 0, t = 0, alvo = 0, tilt = 0, piscar = 0;
     function resize() { const w = cv.clientWidth || 1, h = cv.clientHeight || 1, a = w / h; rd.setSize(w, h, false); cam.aspect = a;
       // tela larga: o condomínio fica à direita do título; estreita: no meio, embaixo do título
-      const dx = a > 1.6 ? Math.min(.2, (a - 1.6) * .08 + .1) : 0, dy = a > 1.6 ? 0 : -.17; cam.zoom = a > 1.6 ? 1 : a > 1.1 ? .85 : .72;
+      const dx = a > 1.6 ? Math.min(.2, (a - 1.6) * .08 + .1) : 0, dy = a > 1.6 ? 0 : .2; cam.zoom = a > 1.6 ? 1 : a > 1.1 ? .85 : .72;
       cam.setViewOffset(w, h, -w * dx, -h * dy, w, h); cam.updateProjectionMatrix(); desenha(); }
     function desenha() { rd.render(cena, cam); }
     function quadro(now) { raf = requestAnimationFrame(quadro); if (!root.isConnected) { cancelAnimationFrame(raf); run = false; return; }
