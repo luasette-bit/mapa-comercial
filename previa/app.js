@@ -983,6 +983,92 @@
     L.push("", `Rota completa no Google Maps: ${rotaMapsLink()}`);
     return L.join("\n");
   }
+  // Desenho do roteiro (imagem para mandar ao consultor): cabeçalho, mapinha com o trajeto e os números, e a lista com horários
+  const rotaCorta = (t, n) => (t = String(t || "")).length > n ? t.slice(0, n - 1).trim() + "…" : t;
+  function rotaSvg() {
+    const A = rotaAgenda(), ini = RT.inicio; if (!A || !ini) return "";
+    const W = 1080, PAD = 56, cab = 250, mapaH = 600, linhaH = 118, n = A.linhas.length;
+    const H = cab + mapaH + 40 + n * linhaH + 150;
+    const pts = [ini, ...RT.paradas];
+    const geo = RT.calc && RT.calc.geo ? RT.calc.geo.coordinates.map(([lo, la]) => ({ lat: la, lon: lo })) : [];
+    const todos = pts.concat(geo);
+    const la0 = Math.min(...todos.map((p) => p.lat)), la1 = Math.max(...todos.map((p) => p.lat)), lo0 = Math.min(...todos.map((p) => p.lon)), lo1 = Math.max(...todos.map((p) => p.lon));
+    const k = Math.cos(((la0 + la1) / 2) * Math.PI / 180);
+    const bx = PAD + 50, by = cab + 60, bw = W - 2 * (PAD + 50), bh = mapaH - 120;
+    const sx = (lo1 - lo0) * k || 1e-4, sy = (la1 - la0) || 1e-4, esc_ = Math.min(bw / sx, bh / sy);
+    const ox = bx + (bw - sx * esc_) / 2, oy = by + (bh - sy * esc_) / 2;
+    const P = (p) => [ox + (p.lon - lo0) * k * esc_, oy + (la1 - p.lat) * esc_];
+    // posições dos marcadores, afastando os que caem no mesmo lugar
+    const xy = pts.map(P);
+    for (let it = 0; it < 60; it++) for (let i = 0; i < xy.length; i++) for (let j = i + 1; j < xy.length; j++) {
+      let dx = xy[j][0] - xy[i][0], dy = xy[j][1] - xy[i][1], d = Math.hypot(dx, dy);
+      if (d < 58) { if (d < .01) { dx = Math.cos(j * 2.4); dy = Math.sin(j * 2.4); d = 1; } const m = (58 - d) / 2; xy[i][0] -= dx / d * m; xy[i][1] -= dy / d * m; xy[j][0] += dx / d * m; xy[j][1] += dy / d * m; }
+    }
+    xy.forEach((q) => { q[0] = Math.min(W - PAD - 40, Math.max(PAD + 40, q[0])); q[1] = Math.min(cab + mapaH - 40, Math.max(cab + 50, q[1])); });
+    const caminho = geo.length > 1 ? "M" + geo.map((p) => P(p).map((v) => v.toFixed(1)).join(",")).join("L") : "M" + xy.map((q) => q.map((v) => v.toFixed(1)).join(",")).join("L");
+    const ligas = xy.slice(1).map((q, i) => `M${xy[i][0].toFixed(1)},${xy[i][1].toFixed(1)}L${q[0].toFixed(1)},${q[1].toFixed(1)}`).join("");
+    const pilulas = A.linhas.map(({ leg }, i) => {
+      const [x0, y0] = xy[i], [x1, y1] = xy[i + 1]; const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, d = Math.hypot(x1 - x0, y1 - y0) || 1;
+      const nx = -(y1 - y0) / d * 26, ny = (x1 - x0) / d * 26, txt = rotaMin(RT.modo === "pe" ? leg.pe.min : leg.carro.min);
+      const w = txt.length * 11 + 26;
+      return d < 70 ? "" : `<g transform="translate(${(mx + nx).toFixed(1)},${(my + ny).toFixed(1)})"><rect x="${-w / 2}" y="-15" width="${w}" height="30" rx="15" fill="#fff" stroke="#D5DEEE"/><text y="6" text-anchor="middle" font-size="16" font-weight="700" fill="#16306F">${esc(txt)}</text></g>`;
+    }).join("");
+    const marcas = xy.map(([x, y], i) => i === 0
+      ? `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="30" fill="#FFC83D" opacity=".25"/><circle r="17" fill="#FFC83D" stroke="#fff" stroke-width="5"/><circle r="22" fill="none" stroke="#16306F" stroke-width="2.5"/></g>`
+      : `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="23" fill="#16306F" stroke="#fff" stroke-width="5"/><text y="8" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">${i}</text></g>`).join("");
+    // ruas de enfeite ao fundo (grade leve) e a "água" do canto, só para dar cara de mapa
+    let ruas = ""; for (let x = 0; x <= W; x += 54) ruas += `M${x},${cab}V${cab + mapaH}`; for (let y = cab; y <= cab + mapaH; y += 54) ruas += `M0,${y}H${W}`;
+    const lista = A.linhas.map(({ p, leg, chega, sai }, i) => { const y = cab + mapaH + 40 + i * linhaH; return `<g transform="translate(${PAD},${y})">
+      <rect width="${W - 2 * PAD}" height="${linhaH - 16}" rx="22" fill="#fff" stroke="#E3E9F4"/>
+      <circle cx="52" cy="${(linhaH - 16) / 2}" r="25" fill="#16306F"/><text x="52" y="${(linhaH - 16) / 2 + 8}" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">${i + 1}</text>
+      <text x="96" y="40" font-size="23" font-weight="700" fill="#0A1847">${esc(rotaCorta(p.nome, 40))}</text>
+      <text x="96" y="70" font-size="16" fill="#5B6475">${esc(rotaCorta(p.end, 62))}</text>
+      ${p.tel ? `<text x="96" y="92" font-size="15" fill="#2C63DB" font-weight="600">${esc(rotaCorta(p.tel + (p.contato ? " · " + p.contato : ""), 60))}</text>` : ""}
+      <text x="${W - 2 * PAD - 28}" y="42" text-anchor="end" font-size="27" font-weight="800" fill="#0A1847">${rotaHora(chega)}</text>
+      <text x="${W - 2 * PAD - 28}" y="68" text-anchor="end" font-size="15" fill="#5B6475">até ${rotaHora(sai)}</text>
+      <text x="${W - 2 * PAD - 28}" y="90" text-anchor="end" font-size="14" fill="#16306F" font-weight="600">${esc(rotaMin(leg.carro.min))} de carro · ${esc(rotaMin(leg.pe.min))} a pé</text></g>`; }).join("");
+    const yTot = cab + mapaH + 40 + n * linhaH + 10;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Poppins, 'Segoe UI', Arial, sans-serif">
+      <defs><linearGradient id="rtc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16306F"/><stop offset="1" stop-color="#0A1847"/></linearGradient>
+        <radialGradient id="rtm" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#EEF4FF"/><stop offset="1" stop-color="#DCE6F7"/></radialGradient>
+        <linearGradient id="rtl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#39B3F0"/><stop offset="1" stop-color="#2C63DB"/></linearGradient></defs>
+      <rect width="${W}" height="${H}" fill="#F4F7FD"/>
+      <rect width="${W}" height="${cab}" fill="url(#rtc)"/>
+      <circle cx="${W - 90}" cy="40" r="160" fill="#39B3F0" opacity=".12"/><circle cx="${W - 40}" cy="200" r="90" fill="#39B3F0" opacity=".08"/>
+      <text x="${PAD}" y="78" font-size="20" font-weight="700" fill="#7FD3FF" letter-spacing="3">ROTEIRO DE VISITAS</text>
+      <text x="${PAD}" y="128" font-size="40" font-weight="800" fill="#fff">${esc(RT.dia ? rotaDiaTxt().replace(/^./, (c) => c.toUpperCase()) : "Visitas do dia")}</text>
+      <text x="${PAD}" y="176" font-size="20" fill="#C9D6F2">Saída: ${esc(rotaCorta(ini.nome + (ini.detalhe ? " · " + ini.detalhe : ""), 64))}</text>
+      <text x="${PAD}" y="212" font-size="20" fill="#C9D6F2">${esc(RT.hora)} · ${n} ${n === 1 ? "visita" : "visitas"} · ${RT.modo === "pe" ? "a pé" : "de carro"} · ${esc(String(RT.visita))} min em cada</text>
+      <rect y="${cab}" width="${W}" height="${mapaH}" fill="url(#rtm)"/>
+      <path d="${ruas}" stroke="#fff" stroke-width="3" opacity=".55"/>
+      <path d="${ruas}" stroke="#C8D5EC" stroke-width="1" opacity=".5"/>
+      ${geo.length > 1 ? `<path d="${ligas}" stroke="#16306F" stroke-width="2" stroke-dasharray="4 8" opacity=".25" fill="none"/>` : ""}
+      <path d="${caminho}" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${caminho}" stroke="url(#rtl)" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      ${pilulas}${marcas}
+      <g transform="translate(${PAD},${cab + mapaH - 54})"><rect width="230" height="36" rx="18" fill="#fff" opacity=".92"/><circle cx="22" cy="18" r="9" fill="#FFC83D" stroke="#16306F" stroke-width="2"/><text x="40" y="24" font-size="15" font-weight="600" fill="#16306F">Saída</text><circle cx="110" cy="18" r="10" fill="#16306F"/><text x="110" y="23" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">1</text><text x="128" y="24" font-size="15" font-weight="600" fill="#16306F">Visitas</text></g>
+      ${lista}
+      <g transform="translate(${PAD},${yTot})"><rect width="${W - 2 * PAD}" height="96" rx="24" fill="#0A1847"/>
+        <text x="32" y="42" font-size="18" fill="#9FB6E2">Total do dia</text>
+        <text x="32" y="74" font-size="24" font-weight="800" fill="#fff">${esc(rotaKmTxt(A.kmCarro))} · ${esc(rotaMin(A.minCarro))} de carro</text>
+        <text x="${W - 2 * PAD - 32}" y="42" text-anchor="end" font-size="18" fill="#9FB6E2">Termina por volta de</text>
+        <text x="${W - 2 * PAD - 32}" y="76" text-anchor="end" font-size="30" font-weight="800" fill="#FFC83D">${rotaHora(A.fim)}</text></g>
+    </svg>`;
+  }
+  async function rotaPng() {
+    const svg = rotaSvg(); if (!svg) return;
+    const img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+    try {
+      await new Promise((ok, erro) => { img.onload = ok; img.onerror = erro; img.src = url; });
+      const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+      c.getContext("2d").drawImage(img, 0, 0);
+      const blob = await new Promise((ok) => c.toBlob(ok, "image/png"));
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Roteiro de visitas${RT.dia ? " " + RT.dia.split("-").reverse().join("-") : ""}.png`; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast("Imagem baixada. É só anexar no WhatsApp do consultor.");
+    } catch (e) { console.warn(e); toast("Não deu para gerar a imagem."); }
+    finally { URL.revokeObjectURL(url); }
+  }
   function rotaPdf() {
     const A = rotaAgenda(); if (!A) return;
     const ini = RT.inicio, w = window.open("", "_blank");
@@ -992,10 +1078,12 @@
       body{font:14px/1.45 Poppins,Segoe UI,Arial,sans-serif;color:#0A1847;margin:32px}h1{font-size:22px;margin:0 0 4px}p{margin:0 0 4px;color:#4A5675}
       table{width:100%;border-collapse:collapse;margin-top:18px}td,th{text-align:left;padding:10px 8px;border-bottom:1px solid #E3E8F2;vertical-align:top}th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6B7488}
       td span{color:#5B6475;font-size:12.5px}.n{width:28px;font-weight:700;font-size:16px;color:#16306F}.h{white-space:nowrap;font-weight:700}.tot{margin-top:16px;font-weight:600}.mapa{margin-top:8px;font-size:12px;word-break:break-all}
-      @media print{body{margin:14mm}}</style></head><body>
+      .des svg{width:100%;height:auto;max-width:560px;display:block;margin:16px auto 0;border-radius:16px;box-shadow:0 6px 24px rgba(10,24,71,.12)}table{page-break-before:always}
+      @media print{body{margin:14mm}.des svg{box-shadow:none}}</style></head><body>
       <h1>Roteiro de visitas${RT.dia ? " · " + esc(rotaDiaTxt()) : ""}</h1>
       <p><b>Saída:</b> ${esc(ini.nome)}${ini.detalhe ? " · " + esc(ini.detalhe) : ""} · ${esc(RT.hora)}</p>
       <p>Indo ${RT.modo === "pe" ? "a pé" : "de carro"} · ${esc(String(RT.visita))} min em cada visita</p>
+      <div class="des">${rotaSvg()}</div>
       <table><thead><tr><th>#</th><th>Administradora</th><th>Horário</th><th>Trajeto até lá</th></tr></thead><tbody>${linhas}</tbody></table>
       <p class="tot">Total: ${A.linhas.length} ${A.linhas.length === 1 ? "visita" : "visitas"} · ${rotaKmTxt(A.kmCarro)} · ${rotaMin(A.minCarro)} de carro · termina por volta de ${rotaHora(A.fim)}</p>
       <p class="mapa">Rota no Google Maps: <a href="${esc(rotaMapsLink())}">${esc(rotaMapsLink())}</a></p>
@@ -1018,7 +1106,7 @@
     return `<section class="cartao rota">
       <div class="rota-cab"><div><h2>Roteiro de visitas <span class="fraco t13">· ${ps.length} ${ps.length === 1 ? "parada" : "paradas"}</span></h2>
         <p class="fraco t13">${RT.auto ? "Ordem montada pelo caminho mais curto." : "Ordem escolhida por você."} ${c && c.estimado && !c.carregando ? "Tempos estimados (o serviço de rotas não respondeu)." : c && c.carregando ? "Calculando o trajeto pelas ruas…" : "Tempo de carro já conta trânsito normal e estacionar."}</p></div>
-        <div class="rota-exp"><button type="button" class="btn btn-primario" data-acao="rota-wpp">Enviar no WhatsApp</button><button type="button" class="btn btn-sec" data-acao="rota-copiar">Copiar texto</button><button type="button" class="btn btn-sec" data-acao="rota-pdf">Baixar PDF</button><a class="btn btn-sec" href="${esc(rotaMapsLink())}" target="_blank" rel="noopener">Abrir no Google Maps</a></div></div>
+        <div class="rota-exp"><button type="button" class="btn btn-primario" data-acao="rota-wpp">Enviar no WhatsApp</button><button type="button" class="btn btn-sec" data-acao="rota-copiar">Copiar texto</button><button type="button" class="btn btn-sec" data-acao="rota-png">Baixar mapinha</button><button type="button" class="btn btn-sec" data-acao="rota-pdf">Baixar PDF</button><a class="btn btn-sec" href="${esc(rotaMapsLink())}" target="_blank" rel="noopener">Abrir no Google Maps</a></div></div>
       <div class="rota-campos">
         <label class="campo"><span class="rotulo">Dia</span><input type="date" class="input" id="rota-dia" value="${esc(RT.dia || "")}"></label>
         <label class="campo"><span class="rotulo">Saída às</span><input type="time" class="input" id="rota-hora" value="${esc(RT.hora)}"></label>
@@ -1029,6 +1117,7 @@
         <li class="rota-p rota-ini"><div class="rota-linha"><span class="rota-n rota-n-ini" aria-hidden="true"></span><div class="rota-info"><span class="t11 fraco rota-et">Saída</span><b>${esc(ini.nome)}</b><span class="t12 fraco">${esc(ini.detalhe)}</span>${outroLugar ? `<button type="button" class="rota-link" data-acao="rota-saida-aqui">Sair de ${esc(R.lugar.nome)}</button>` : ""}</div><div class="rota-hora"><b>${esc(RT.hora)}</b></div></div></li>
         ${paradas}
       </ol>
+      ${A ? `<details class="rota-des"><summary>Ver o mapinha que vai para o consultor</summary><div class="rota-des-img">${rotaSvg()}</div><p class="t12 fraco">Use <b>Baixar mapinha</b> para salvar como imagem e mandar no WhatsApp junto com o texto.</p></details>` : ""}
       ${A ? `<div class="rota-total"><span><b>${rotaKmTxt(A.kmCarro)}</b> no total</span><span><b>${rotaMin(A.minCarro)}</b> de carro</span><span><b>${rotaMin(A.minPe)}</b> a pé</span><span>Termina por volta de <b>${rotaHora(A.fim)}</b></span></div>` : ""}
       <div class="rota-rodape">${RT.auto ? "" : `<button type="button" class="rota-link" data-acao="rota-auto">Organizar pelo caminho mais curto</button>`}<button type="button" class="rota-link rota-limpa" data-acao="rota-limpar">Limpar roteiro</button></div>
     </section>`;
@@ -1055,6 +1144,7 @@
     if (a === "rota-copiar") { try { await navigator.clipboard.writeText(rotaTexto()); toast("Roteiro copiado. É só colar no WhatsApp."); } catch { toast("Não deu para copiar."); } return; }
     if (a === "rota-wpp") { window.open("https://wa.me/?text=" + encodeURIComponent(rotaTexto()), "_blank", "noopener"); return; }
     if (a === "rota-pdf") { rotaPdf(); return; }
+    if (a === "rota-png") { rotaPng(); return; }
   });
   app.addEventListener("change", (ev) => {
     const t = ev.target; if (S.view !== "regiao" || !t.id || !t.id.startsWith("rota-")) return;
@@ -1081,7 +1171,8 @@
       <div class="campo"><span class="rotulo">Sistema atual (concorrente)</span><div class="chips">${botoesSistema(R.rows, R.tipo)}</div></div>` : ""}
     </section>
     <p id="geo-status" class="selo s-ident t13" style="margin:0;display:block;padding:10px 14px" ${S.geo ? "" : "hidden"}>${esc(textoGeo())}</p>`;
-    if (!R.lugar) return html + `<div class="cartao vazio">Comece digitando o endereço do lugar que a equipe vai visitar. Só aparecem empresas de cidades que já foram mapeadas na aba <b>Mapeamento</b>.</div>`;
+    if (!R.lugar) return html + `<div class="cartao vazio">Comece digitando o endereço do lugar que a equipe vai visitar. Se a cidade ainda não estiver no sistema, ele busca todas as administradoras dela sozinho.</div>`;
+    html += regiaoCobreHtml();
     html += `<div id="mapa" class="mapa" role="img" aria-label="Mapa com as empresas em volta do local escolhido"></div>`;
     html += `<p class="t12 fraco" style="margin:-8px 0 0">${R.carregando ? "Procurando empresas em volta…" : `${fmtN(lista.length)} ${lista.length === 1 ? "empresa" : "empresas"} até ${R.raio < 1 ? R.raio * 1000 + " m" : R.raio + " km"}. A posição vem do endereço da Receita: quando a rua é longa, o ponto pode ficar algumas quadras deslocado.`}</p>`;
     html += rotaHtml();
@@ -1174,7 +1265,8 @@
       }
       const vistos = new Set();
       for (const f of await photon(q)) {
-        const [lon, lat] = f.geometry.coordinates, l = { ...rotuloLugar(f.properties), lat, lon };
+        const [lon, lat] = f.geometry.coordinates, pr = f.properties;
+        const l = { ...rotuloLugar(pr), lat, lon, cidade: pr.city || pr.county || "", uf: (UFS.find(([, n]) => norm(n) === norm(pr.state || "")) || [])[0] || "", cep: String(pr.postcode || "").replace(/\D/g, ""), bairro: pr.district || pr.locality || "" };
         const k = l.nome + l.detalhe; if (vistos.has(k)) continue; vistos.add(k); lugares.push(l);
       }
     } catch (e) { console.warn(e); }
@@ -1212,11 +1304,17 @@
 
   // Coloca no mapa as empresas que ainda não têm ponto, uma por segundo, em segundo plano
   let geoRodando = false;
-  async function localizarPendentes(uf) {
+  async function localizarPendentes(uf, perto = null) {
     if (geoRodando || !uf) return;
     geoRodando = true;
     try {
-      const { data: fila, error } = await sb.rpc("sem_local", { p_uf: uf, p_limite: 400 });
+      let fila, error;
+      if (perto) {
+        // Região: só a cidade pesquisada, começando pelos CEPs mais próximos do local da visita (CEP perto = rua perto)
+        ({ data: fila, error } = await sb.from("mapa").select("cnpj,logradouro,numero,bairro,municipio,uf,cep").eq("uf", uf).eq("municipio_ibge", perto.ibge).is("lat", null).is("geo_precisao", null).limit(3000));
+        const alvo = +perto.cep || 0, bai = norm(perto.bairro || "");
+        if (fila) fila.sort((a, b) => (norm(b.bairro) === bai) - (norm(a.bairro) === bai) || (alvo ? Math.abs((+String(a.cep).replace(/\D/g, "") || 0) - alvo) - Math.abs((+String(b.cep).replace(/\D/g, "") || 0) - alvo) : 0));
+      } else ({ data: fila, error } = await sb.rpc("sem_local", { p_uf: uf, p_limite: 400 }));
       if (error || !fila?.length) return;
       S.geo = { feitas: 0, total: fila.length }; mostrarGeo();
       const memo = new Map();
@@ -1250,6 +1348,8 @@
           : { p_cnpj: e.cnpj, p_lat: null, p_lon: null, p_precisao: "nao_encontrado" });
         S.geo.feitas++;
         mostrarGeo();
+        // na Região, as empresas vão aparecendo no mapa enquanto o resto é localizado
+        if (perto && S.view === "regiao" && S.reg.lugar && S.geo.feitas % 12 === 0) carregarRegiao(true);
       }
     } catch (e) { console.warn(e); }
     finally {
@@ -1259,10 +1359,43 @@
   }
   function focarLocal() { const i = $("#r-local"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
 
-  async function carregarRegiao() {
+  // A cidade pesquisada ainda não foi mapeada? Mapeia sozinha e coloca no mapa, começando pelo que está mais perto do local
+  async function regiaoCobrir() {
+    const R = S.reg, l = R.lugar; if (!l || !l.cidade || !l.uf) { R.cobre = null; return; }
+    const ibge = (await cidadesIbge(l.uf).catch(() => [])).find((m) => norm(m.nome) === norm(l.cidade));
+    const nome = ibge ? ibge.nome : l.cidade;
+    const { data: bus } = await sb.from("cidades_buscadas").select("nome,qtd").eq("uf", l.uf);
+    const mapeada = (bus || []).some((c) => norm(c.nome) === norm(nome));
+    if (R.lugar !== l) return;
+    R.cobre = { cidade: nome, uf: l.uf, ibge: ibge ? ibge.id : null, fase: mapeada ? "pronta" : "mapeando" };
+    const perto = { ibge: R.cobre.ibge, cep: l.cep, bairro: l.bairro };
+    if (mapeada) { if (perto.ibge) localizarPendentes(l.uf, perto); render(); return; }
+    if (S.mapeando) { R.cobre.fase = "ocupado"; render(); return; }
+    render();
+    try {
+      const tot = await mapearCidade(nome, true, l.uf);
+      S.mapeando = null;
+      R.cobre.fase = tot && tot.falhou ? "falhou" : tot && !tot.gravadas ? "vazia" : "localizando";
+      R.cobre.gravadas = tot ? tot.gravadas : 0;
+      render();
+      if (R.cobre.fase === "localizando" && perto.ibge) { while (geoRodando) await new Promise((r) => setTimeout(r, 3000)); await localizarPendentes(l.uf, perto); R.cobre.fase = "pronta"; }
+      if (S.view === "regiao" && R.lugar === l) carregarRegiao();
+    } catch (e) { S.mapeando = null; R.cobre.fase = "falhou"; render(); }
+  }
+  function regiaoCobreHtml() {
+    const c = S.reg.cobre; if (!c || c.fase === "pronta") return "";
+    const m = S.mapeando;
+    const txt = c.fase === "mapeando" ? `<b>${esc(c.cidade)}/${esc(c.uf)}</b> ainda não estava no sistema. Estou buscando agora todas as administradoras da cidade na Receita para aparecerem aqui. ${m ? `<br><span class="t12">${esc(m.etapa || "")} ${esc(m.detalhe || "")}</span>` : ""}`
+      : c.fase === "localizando" ? `<b>${esc(c.cidade)}</b> entrou no sistema (${fmtN(c.gravadas || 0)} empresas). Agora estou colocando no mapa, começando pelas mais perto deste endereço. Elas vão aparecendo sozinhas.`
+      : c.fase === "ocupado" ? `<b>${esc(c.cidade)}/${esc(c.uf)}</b> ainda não está no sistema e já tem outro mapeamento rodando. Assim que ele terminar, pesquise este endereço de novo.`
+      : c.fase === "vazia" ? `Não achei administradoras registradas em <b>${esc(c.cidade)}/${esc(c.uf)}</b> na fonte da Receita.`
+      : `Não consegui buscar as administradoras de <b>${esc(c.cidade)}</b> agora. <button type="button" class="rota-link" data-acao="r-cobrir">Tentar de novo</button>`;
+    return `<div class="reg-cobre ${c.fase === "falhou" || c.fase === "vazia" ? "aviso" : ""}">${c.fase === "mapeando" || c.fase === "localizando" ? '<span class="reg-gira" aria-hidden="true"></span>' : ""}<p>${txt}<br><span class="t12 fraco">Deixe esta aba aberta. Depois disso a cidade fica no sistema para sempre.</span></p></div>`;
+  }
+  async function carregarRegiao(quieto = false) {
     const R = S.reg;
     if (!R.lugar) return;
-    R.carregando = true; render();
+    if (!quieto) { R.carregando = true; render(); }
     try {
       const { data, error } = await sb.rpc("empresas_proximas", { p_lat: R.lugar.lat, p_lon: R.lugar.lon, p_raio_km: R.raio });
       if (error) throw error;
@@ -1500,11 +1633,11 @@
     await sb.from("cidades_buscadas").upsert(linha, { onConflict: "uf,nome" });
   }
 
-  async function mapearCidade(cidade, lote = false) {
+  async function mapearCidade(cidade, lote = false, ufArg = null) {
     cidade = cidade.trim().replace(/\s+/g, " ");
     if (cidade.length < 2) { toast("Digite o nome da cidade."); return; }
     if (!lote && S.mapeando) { toast("Espere o mapeamento atual terminar."); return; }
-    const uf = S.uf;
+    const uf = ufArg || S.uf;
     S.mapeando = { etapa: `Procurando administradoras em ${cidade}/${uf}…`, feitas: 0, total: 0, detalhe: "", cidade }; S.msg = ""; S.erro = ""; render();
     try {
       const cnpjs = []; let pagina = 1;
@@ -5489,9 +5622,10 @@
       case "copiar": copiar(); break;
       case "exportar": exportar(filtrados(S.rows), S.cidade ? `${S.cidade}/${S.uf}` : ufNome(S.uf)); break;
       case "exportar-regiao": exportar(filtrados(S.reg.rows, S.reg.tipo).sort((x, y) => S.reg.dist.get(x.cnpj) - S.reg.dist.get(y.cnpj)), `Região ${S.reg.lugar?.nome || ""} ${S.reg.raio} km`); break;
-      case "lugar": { const l = S.reg.lugares[+b.dataset.i]; S.reg.lugar = l; S.reg.texto = l.nome + (l.detalhe ? ", " + l.detalhe : ""); S.reg.lugares = []; S.sel = null; S.selRow = null; carregarRegiao(); break; }
+      case "lugar": { const l = S.reg.lugares[+b.dataset.i]; S.reg.lugar = l; S.reg.texto = l.nome + (l.detalhe ? ", " + l.detalhe : ""); S.reg.lugares = []; S.sel = null; S.selRow = null; carregarRegiao(); regiaoCobrir(); break; }
       case "raio": S.reg.raio = +b.dataset.v; carregarRegiao(); break;
       case "r-tipo": S.reg.tipo = b.dataset.v; render(); break;
+      case "r-cobrir": regiaoCobrir(); break;
       case "usuario": {
         if (b.dataset.op === "recusar" && !b.dataset.certeza) { b.dataset.certeza = "1"; b.textContent = "Clique de novo para recusar"; break; }
         b.disabled = true;
