@@ -1980,18 +1980,20 @@
       ${th("nome", "Administradora")}${th("sis", "Sistema")}${th("et", "Etapa")}${th("ult", "Último contato")}${th("ret", "Retorno")}${th("cond", "Cond.", "cx-num")}</tr></thead><tbody>${linhas}</tbody></table>${vazio}</div>
       ${lista.length > max ? `<button type="button" class="ax-mais" data-acao="lg-mais">Mostrar mais (${fmtN(lista.length - max)})</button>` : ""}`;
   }
+  const CX_IC = { tel: '<svg class="cx-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+    cal: '<svg class="cx-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16M11 15h1v3"/></svg>' };
   function cxBarra() {
     const L = S.lg, C = cxEstado(), lista = cxLista(), n = C.sel.length;
     if (!n) return `<div class="cx-info"><b>${fmtN(lista.length)}</b> de ${fmtN(L.fichas.filter((f) => !ehSemInteresse(f)).length)} administradoras · marque várias para agir de uma vez</div>`;
     return `<div class="cx-acoes"><b>${fmtN(n)} ${n === 1 ? "marcada" : "marcadas"}</b>
       ${C.ret ? `<form class="cx-ret" data-acao="cx-ret"><label>Ligar de novo em <input type="date" name="dia" min="${hojeISO()}" value="${somaDias(hojeISO(), 1)}" required></label><input type="time" name="hora" value="09:00" aria-label="Hora"><input type="text" name="nota" placeholder="Anotação (opcional)" maxlength="200"><button type="submit" class="btn btn-primario">Salvar retorno</button><button type="button" class="mini" data-acao="cx-ret-x">Cancelar</button></form>`
-        : `<button type="button" class="cx-bt" data-acao="cx-ret-abrir">📅 Agendar retorno</button><button type="button" class="cx-bt" data-acao="cx-fila" data-v="sel">☎ Ligar só para estas</button>`}
+        : `<button type="button" class="cx-bt" data-acao="cx-ret-abrir">${CX_IC.cal}Agendar retorno</button><button type="button" class="cx-bt" data-acao="cx-fila" data-v="sel">${CX_IC.tel}Ligar só para estas</button>`}
       <span class="cx-esp"></span><button type="button" class="mini" data-acao="cx-desmarcar">Desmarcar</button></div>`;
   }
   function cxFilaBarra() { // fila de ligação: em cima da ficha aberta e, com a ficha fechada, em cima da tabela
     const L = S.lg, Q = L.fila; if (!Q || !Q.ids.length) return "";
     const f = L.fichaPorId.get(Q.ids[Q.i]);
-    return `<div class="cx-fila"><span class="cx-fila-n">☎ Fila de ligação · <b>${Q.i + 1} de ${Q.ids.length}</b></span><span class="cx-fila-nome">${esc(f?.nome || "")}</span><span class="cx-esp"></span>
+    return `<div class="cx-fila"><span class="cx-fila-n">${CX_IC.tel}Fila de ligação · <b>${Q.i + 1} de ${Q.ids.length}</b></span><span class="cx-fila-nome">${esc(f?.nome || "")}</span><span class="cx-esp"></span>
       ${Q.i > 0 ? '<button type="button" class="mini" data-acao="cx-fila-ir" data-v="-1">← Anterior</button>' : ""}
       ${L.sel ? "" : '<button type="button" class="mini" data-acao="cx-fila-ir" data-v="0">Abrir a atual</button>'}
       ${Q.i < Q.ids.length - 1 ? '<button type="button" class="btn btn-primario cx-fila-prox" data-acao="cx-fila-ir" data-v="1">Próxima →</button>' : '<button type="button" class="btn btn-primario" data-acao="cx-fila-sair">Terminar a fila ✓</button>'}
@@ -2086,7 +2088,7 @@
     const cv = root.querySelector(".cxm-3d");
     let THREE; try { THREE = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"); } catch (e) { console.warn("3D indisponível", e); cv.remove(); return; }
     let rd; try { rd = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: "low-power" }); } catch { cv.remove(); return; }
-    rd.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); rd.outputColorSpace = THREE.SRGBColorSpace; rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = 1.1;
+    rd.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25)); rd.outputColorSpace = THREE.SRGBColorSpace; rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = 1.1;
     const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, .1, 200); cam.position.set(9.5, 6.4, 12.5); cam.lookAt(0, 1.8, 0);
     cena.add(new THREE.HemisphereLight(0xdfeaff, 0x16306f, 1.5));
     const sol = new THREE.DirectionalLight(0xffffff, 2.4); sol.position.set(5, 10, 7); cena.add(sol);
@@ -2203,7 +2205,7 @@
     return cab + `<div class="cx">
       <div class="cxm-hero"><div class="cxm-tx"><span class="cxm-olho">Sua carteira</span><h2 class="cxm-tit">Cada administradora,<br>no mapa e na mão.</h2><p class="cxm-sub">Procure, filtre e comece a ligar. Clique no condomínio ou no mapa para ver o que acontece.</p></div><div id="cx-mundo-ancora" class="cxm-ancora"></div></div>
       <div id="cx-filtros" class="cx-filtros2">${cxFiltros()}</div>
-      <div class="cx-barra-topo"><div id="cx-barra">${cxBarra()}</div><button type="button" class="btn btn-primario cx-ligar" data-acao="cx-fila" data-v="${C.sel.length ? "sel" : "lista"}" ${n ? "" : "disabled"}>☎ Começar a ligar (${fmtN(n)})</button></div>
+      <div class="cx-barra-topo"><div id="cx-barra">${cxBarra()}</div><button type="button" class="btn btn-primario cx-ligar" data-acao="cx-fila" data-v="${C.sel.length ? "sel" : "lista"}" ${n ? "" : "disabled"}>${CX_IC.tel}Começar a ligar (${fmtN(n)})</button></div>
       ${L.sel ? "" : cxFilaBarra()}
       <div id="lg-lista">${cxTabela()}</div></div>
       ${L.sel || L.novo ? gaveta((L.sel ? cxFilaBarra() : "") + painelFicha(), "lg-fechar") : ""}`;
@@ -2232,6 +2234,7 @@
     else if (a === "cx-fila-ir") { const v = +b.dataset.v; cxAbrirFila((L.fila?.i || 0) + v); }
     else if (a === "cx-fila-sair") { const fim = L.fila && L.fila.i >= L.fila.ids.length - 1; L.fila = null; L.sel = null; L.registrar = null; L.passo = null; render(); if (fim) toast("Fila terminada. 🎉"); }
   });
+  app.addEventListener("click", (ev) => { const td = ev.target.closest?.("td.cx-ck, th.cx-ck"); if (!td || ev.target.tagName === "INPUT" || S.view !== "adms") return; const cb = td.querySelector("input"); if (cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event("change", { bubbles: true })); } });
   app.addEventListener("change", (ev) => {
     const t = ev.target; if (S.view !== "adms") return;
     const C = cxEstado();
@@ -2266,7 +2269,7 @@
     cxHeroAtualizar();
     const br = $("#cx-barra"); if (br) br.innerHTML = cxBarra();
     t.innerHTML = cxTabela();
-    const lg = $(".cx-ligar"); if (lg) { lg.dataset.v = C.sel.length ? "sel" : "lista"; lg.disabled = !n; lg.textContent = `☎ Começar a ligar (${fmtN(n)})`; }
+    const lg = $(".cx-ligar"); if (lg) { lg.dataset.v = C.sel.length ? "sel" : "lista"; lg.disabled = !n; lg.innerHTML = `${CX_IC.tel}Começar a ligar (${fmtN(n)})`; }
   }
   async function axSalvarTemp(id, v) {
     const f = S.lg.fichaPorId.get(id); if (!f) return;
