@@ -3721,3 +3721,21 @@ main > .pedaco > .lista, main > .lista { flex: none; }
 .rota-vazio-ic { flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--azul); color: #fff; }
 .rota-vazio-ic svg { width: 26px; height: 26px; }
 .rota-vazia { padding: 26px; }
+/* Traçar rota: lista de ligação com a resposta de cada adm */
+.rf-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rf-item { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 14px; background: #F6F8FC; border: 1px solid transparent; }
+.rf-item.retornar { background: #FFF8EB; border-color: #F3DDAE; }
+.rf-item.nao { opacity: .7; }
+.rf-info { display: grid; gap: 2px; min-width: 220px; flex: 1 1 280px; }
+.rf-info b { font-size: 14.5px; }
+.rf-tel { font: 600 13px var(--f); color: var(--link); text-decoration: none; }
+.rf-tel:hover { text-decoration: underline; }
+.rf-bts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rf-bt { min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--linha); background: #fff; color: #4A5675; font: 600 12.5px var(--f); cursor: pointer; }
+.rf-bt:hover { border-color: #B9C6E4; color: var(--azul); }
+.rf-aceitou { border-color: #A8D8BC; color: #17663B; }
+.rf-aceitou:hover { background: #E9F7EF; color: #17663B; border-color: #7CC59D; }
+.rf-retornar[aria-pressed="true"] { background: #F7C14B; border-color: #E8AC2A; color: #4A3300; }
+.rf-nao[aria-pressed="true"] { background: #FBE7E5; border-color: #F0BDB7; color: #8A2A1F; }
+.rf-nao summary { cursor: pointer; font: 600 13px var(--f); color: #6B7488; margin-bottom: 10px; }
+.rf .rota-cab p { max-width: 720px; }
