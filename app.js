@@ -909,23 +909,60 @@
   }
 
   let mapa = null, camada = null;
+  // Base do mapa: vetorial (OpenFreeMap, sem chave, nítido em qualquer zoom); se não carregar, cai no OpenStreetMap comum
+  const MAPA_ATRIB = '&copy; <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+  let mapaVetorP = null;
+  function mapaVetor() {
+    if (window.L && L.maplibreGL) return Promise.resolve(true);
+    if (mapaVetorP) return mapaVetorP;
+    const js = (src) => new Promise((ok, erro) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = erro; document.head.appendChild(t); });
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"; document.head.appendChild(css);
+    mapaVetorP = js("https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js").then(() => js("https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js")).then(() => !!L.maplibreGL).catch(() => false);
+    return mapaVetorP;
+  }
+  function mapaBase(m) {
+    const reserva = () => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
+    mapaVetor().then((ok) => {
+      if (mapa !== m) return;
+      if (!ok) return reserva();
+      try { L.maplibreGL({ style: "https://tiles.openfreemap.org/styles/liberty", attribution: MAPA_ATRIB }).addTo(m); }
+      catch (e) { console.warn(e); reserva(); }
+    });
+  }
   function desenharMapa() {
     const R = S.reg, el = $("#mapa");
     if (!el || !R.lugar || !window.L) return;
     if (mapa) { mapa.remove(); mapa = null; }
-    mapa = L.map(el, { scrollWheelZoom: false }).setView([R.lugar.lat, R.lugar.lon], 14);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(mapa);
+    // Mapa claro e limpo (CARTO Voyager), nítido em telas de alta resolução; a roda do mouse só dá zoom depois de clicar no mapa
+    mapa = L.map(el, { scrollWheelZoom: false, zoomControl: false, attributionControl: true }).setView([R.lugar.lat, R.lugar.lon], 14);
+    L.control.zoom({ position: "topright", zoomInTitle: "Aproximar", zoomOutTitle: "Afastar" }).addTo(mapa);
+    mapa.attributionControl.setPrefix(false);
+    mapaBase(mapa);
+    mapa.once("click", () => mapa.scrollWheelZoom.enable());
+    el.addEventListener("mouseleave", () => mapa && mapa.scrollWheelZoom.disable());
     camada = L.layerGroup().addTo(mapa);
-    const circ = L.circle([R.lugar.lat, R.lugar.lon], { radius: R.raio * 1000, color: "#2A3F72", weight: 2, fillOpacity: 0.06 }).addTo(camada);
-    L.marker([R.lugar.lat, R.lugar.lon], { icon: L.divIcon({ className: "", html: '<div class="pino-centro"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), title: "Local da visita" }).addTo(camada);
+    const raioTxt = R.raio < 1 ? R.raio * 1000 + " m" : R.raio + " km";
+    const circ = L.circle([R.lugar.lat, R.lugar.lon], { radius: R.raio * 1000, color: "#2A3F72", weight: 1.5, opacity: .55, dashArray: "6 6", fillColor: "#3B82F6", fillOpacity: 0.07, interactive: false }).addTo(camada);
+    L.marker([R.lugar.lat, R.lugar.lon], { icon: L.divIcon({ className: "pino-wrap", html: '<div class="pino-centro"><i></i></div>', iconSize: [26, 26], iconAnchor: [13, 13] }), title: "Local da visita", zIndexOffset: 1000 }).addTo(camada)
+      .bindTooltip("Local da visita", { direction: "top", offset: [0, -14], className: "mapa-dica" });
+    // Etiqueta com o raio na borda de cima do círculo
+    const norte = L.latLng(R.lugar.lat + (R.raio * 1000) / 111320, R.lugar.lon);
+    L.marker(norte, { icon: L.divIcon({ className: "pino-wrap", html: `<span class="mapa-raio">${raioTxt}</span>`, iconSize: [60, 22], iconAnchor: [30, 11] }), interactive: false, keyboard: false }).addTo(camada);
+    const usados = new Set();
     filtrados(R.rows, R.tipo).forEach((r) => {
       if (r.lat == null) return;
       const cor = COR_TIPO[r.tipo] || "#5B6475";
-      const m = L.marker([r.lat, r.lon], { icon: L.divIcon({ className: "", html: `<div class="pino" style="background:${cor};${S.sel === r.cnpj ? "transform:scale(1.5);" : ""}"></div>`, iconSize: [14, 14], iconAnchor: [7, 7] }), title: nomeEmp(r) }).addTo(camada);
-      m.bindTooltip(`${esc(nomeEmp(r))}<br>${esc(r.telefone1 || "sem telefone")}`);
+      usados.add(r.tipo);
+      const sel = S.sel === r.cnpj;
+      const m = L.marker([r.lat, r.lon], { icon: L.divIcon({ className: "pino-wrap", html: `<div class="pino${sel ? " sel" : ""}" style="--c:${cor}"></div>`, iconSize: [22, 22], iconAnchor: [11, 11] }), title: nomeEmp(r), riseOnHover: true, zIndexOffset: sel ? 900 : 0 }).addTo(camada);
+      m.bindTooltip(`<b>${esc(nomeEmp(r))}</b><span>${esc(r.tipo || "")}${r.telefone1 ? " · " + esc(r.telefone1) : " · sem telefone"}</span>`, { direction: "top", offset: [0, -10], className: "mapa-dica" });
       m.on("click", () => selecionar(r.cnpj));
     });
-    mapa.fitBounds(circ.getBounds(), { padding: [20, 20] });
+    // Legenda das cores (só os tipos que aparecem)
+    const leg = L.control({ position: "topleft" });
+    leg.onAdd = () => { const d = L.DomUtil.create("div", "mapa-legenda"); d.innerHTML = Object.entries(COR_TIPO).filter(([t]) => usados.has(t)).map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("") + `<span><i class="c"></i>Local da visita</span>`; L.DomEvent.disableClickPropagation(d); return d; };
+    leg.addTo(mapa);
+    mapa.fitBounds(circ.getBounds(), { padding: [24, 24] });
   }
 
   /* Localização feita pelo navegador (o serviço de mapas bloqueia servidores) */
