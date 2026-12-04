@@ -473,3 +473,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v147 — E-mails com a mesma cara dos nomes
 - Os e-mails do termo usam a letra e o espaçamento das linhas de nome do "Contato" (antes pegavam o estilo do rótulo do modelo: negrito e colados).
+
+## v148 — Adesão à vista ou parcelada; textos do SCL
+- Entende "4x de 300 reais", "R$ 1.200,00" + "parcelado em 4x" em outra linha, "à vista", "todo dia 10" e "começa (a cobrar) em fevereiro": monta as datas das parcelas (10/02, 10/03…). Linha de pagamento sem dizer de quê vale para a adesão (ou para a mensalidade, se veio logo depois dela). Valores escritos "300 reais" também valem.
+- Texto: parcelado "(4 vezes de R$ 300,00 sendo os vencimentos nos dias …)"; à vista "(à vista, com vencimento em 10/02/2027)".
+- SCL Online: módulos "SCL Online, Emissão de NFSe e Integração Bancária", "Mensalidade da cessão de direito de uso a partir de …" antes de "Valor de adesão + Treinamento (…)", como no modelo do SCL.
