@@ -3561,3 +3561,10 @@ main.main-inicio { container-type: inline-size; }
 @media (max-width: 1100px) { .cx-funil { overflow-x: auto; } .cx-fn { min-width: 112px; } }
 @media (max-width: 860px) { .cx-tab col:nth-child(5), .cx-tab col:nth-child(7), .cx-tab tr > :nth-child(5), .cx-tab tr > :nth-child(7) { display: none; } .cx-tab { min-width: 560px; } }
 .cx-tab td.cx-ck, .cx-tab th.cx-ck { padding: 0; text-overflow: clip; text-align: center; }
+/* topo v153: o condomínio 3D é o protagonista (sem números) */
+.cx-hero-slot, .cxh { height: 320px; min-height: 320px; }
+.cxh-3d { inset: 0; width: 100%; height: 100%; right: auto; }
+.cxh-veu { background: linear-gradient(90deg, rgba(10, 24, 71, .85) 0%, rgba(10, 24, 71, .35) 30%, rgba(10, 24, 71, 0) 48%); }
+.cxh-tx { justify-content: flex-start; padding: 30px 34px; max-width: 46%; }
+.cxh-tit { font-size: 28px; }
+@media (max-width: 760px) { .cx-hero-slot, .cxh { height: 360px; min-height: 360px; } .cxh-tx { max-width: 100%; padding: 22px; } .cxh-3d { opacity: 1 !important; width: 100%; } .cxh-tit { font-size: 21px; } .cxh-veu { background: linear-gradient(180deg, rgba(10, 24, 71, .85) 0%, rgba(10, 24, 71, 0) 40%); } }

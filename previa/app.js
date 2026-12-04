@@ -2016,8 +2016,7 @@
     if (CX_HERO.el) return CX_HERO.el;
     const el = document.createElement("section"); el.className = "cxh"; el.setAttribute("aria-label", "Resumo da carteira");
     el.innerHTML = `<canvas class="cxh-topo" aria-hidden="true"></canvas><div class="cxh-veu" aria-hidden="true"></div><canvas class="cxh-3d" aria-hidden="true"></canvas>
-      <div class="cxh-tx"><span class="cxh-olho">Sua carteira</span><h2 class="cxh-tit">Cada administradora,<br>no mapa e na mão.</h2>
-        <div class="cxh-nums"><div><b data-hx="adms">0</b><span>administradoras</span></div><div><b data-hx="cond">0</b><span>condomínios atendidos</span></div><div><b data-hx="sist">0</b><span>sistemas diferentes</span></div><div class="cxh-n-ligar"><b data-hx="ligar">0</b><span>para ligar hoje</span></div></div></div>`;
+      <div class="cxh-tx"><span class="cxh-olho">Sua carteira</span><h2 class="cxh-tit">Cada administradora,<br>no mapa e na mão.</h2></div>`;
     CX_HERO.el = el; return el;
   }
   // depois de cada desenho: põe o topo no lugar e liga as animações (uma vez)
@@ -2095,7 +2094,7 @@
     let THREE; try { THREE = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"); } catch (e) { console.warn("3D indisponível", e); cv.remove(); return; }
     let rd; try { rd = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: "low-power" }); } catch { cv.remove(); return; }
     rd.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75)); rd.outputColorSpace = THREE.SRGBColorSpace; rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = 1.15;
-    const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 100); cam.position.set(8.6, 6.0, 11.4); cam.lookAt(0, 1.85, 0);
+    const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 100); cam.position.set(8.4, 5.8, 11.2); cam.lookAt(0, 1.8, 0);
     cena.add(new THREE.HemisphereLight(0xb9d4ff, 0x0a1847, 1.25));
     const sol = new THREE.DirectionalLight(0xffffff, 2.1); sol.position.set(5, 9, 6); cena.add(sol);
     const aro = new THREE.DirectionalLight(0x39b3f0, 3.2); aro.position.set(-7, 3, -5); cena.add(aro);
@@ -2137,7 +2136,10 @@
     pino.position.set(.6, 4.35, -.55); g.add(pino);
     const sombra = new THREE.Mesh(new THREE.RingGeometry(.12, .3, 32), new THREE.MeshBasicMaterial({ color: 0x6fe4ff, transparent: true, opacity: .6, side: THREE.DoubleSide })); sombra.rotation.x = -Math.PI / 2; sombra.position.set(.6, 3.92, -.55); g.add(sombra);
     const still = cxQuieto(); let raf = 0, run = false, seen = true, last = 0, t = 0, alvo = 0, tilt = 0, piscar = 0;
-    function resize() { const w = cv.clientWidth || 1, h = cv.clientHeight || 1; rd.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); desenha(); }
+    function resize() { const w = cv.clientWidth || 1, h = cv.clientHeight || 1, a = w / h; rd.setSize(w, h, false); cam.aspect = a;
+      // tela larga: o condomínio fica à direita do título; estreita: no meio, embaixo do título
+      const dx = a > 1.6 ? Math.min(.2, (a - 1.6) * .08 + .1) : 0, dy = a > 1.6 ? 0 : -.1;
+      cam.setViewOffset(w, h, -w * dx, -h * dy, w, h); cam.updateProjectionMatrix(); desenha(); }
     function desenha() { rd.render(cena, cam); }
     function quadro(now) { raf = requestAnimationFrame(quadro); if (!root.isConnected) { cancelAnimationFrame(raf); run = false; return; }
       const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; t += dt;
