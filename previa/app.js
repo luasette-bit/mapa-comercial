@@ -1899,7 +1899,7 @@
     return bt(AX_TODAS, tot) + AX_GRUPOS.filter((g) => cont.get(g[0])).map((g) => bt(g, cont.get(g[0]))).join("");
   }
   /* ---- Administradoras = carteira: filtros que se combinam, tabela ordenável, ações em várias e fila de ligação */
-  const CX_X = [["atrasado", "Retorno atrasado"], ["parado", "Sem contato há +30 dias"], ["semapr", "Nunca recebeu apresentação"], ["quente", "Quentes"], ["nunca", "Nunca contatada"], ["si", "Sem interesse"]];
+  const CX_X = [["quente", "Quentes"], ["atrasado", "Retorno atrasado"], ["parado", "Sem contato há +30 dias"], ["semapr", "Nunca recebeu apresentação"], ["nunca", "Nunca contatada"], ["si", "Sem interesse"]];
   function cxEstado() { const L = S.lg; if (!L.cx) L.cx = { sis: [], uf: [], et: [], x: [], ord: ["ult", -1], sel: [], ret: false }; return L.cx; }
   const cxSis = (f) => (f.sistema ? nomeSistema(f.sistema) : null) || "Não informado";
   const cxDias = (f) => { const u = ultimaDe(f); return u ? Math.max(0, Math.round((isoData(hojeISO()) - isoData(u.data)) / 864e5)) : null; };
@@ -1945,7 +1945,8 @@
       <div class="cx-busca2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lg-busca" type="search" value="${esc(L.busca)}" placeholder="Procurar por nome, cidade, responsável, telefone…" aria-label="Procurar administradora"></div>
       ${cxMenu("sis", "Sistema", ord(ms, C.sis).map((v) => [v, v, ms.get(v) || 0]))}
       ${cxMenu("uf", "Estado", ord(mu, C.uf).map((v) => [v, v === "—" ? "Sem estado" : v, mu.get(v) || 0]))}
-      ${cxMenu("x", "Mais", CX_X.filter(([v]) => v === "nunca" || v === "si").map(([v, t]) => { let n = 0; const sem = { ...C, x: C.x.filter((y) => y !== v).concat(v) }; for (const f of L.fichas) if (cxPassa(f, sem)) n++; return [v, t, n]; }))}
+      ${cxMenu("et", "Etapa", (() => { const me = cxContagem("et", (f) => axGrupo(f)[0]); return AX_GRUPOS.filter((g) => me.get(g[0]) || C.et.includes(g[0])).map((g) => [g[0], g[1], me.get(g[0]) || 0, g[3][1]]); })())}
+      ${cxMenu("x", "Situação", CX_X.map(([v, t]) => { let n = 0; const sem = { ...C, x: C.x.filter((y) => y !== v).concat(v) }; for (const f of L.fichas) if (cxPassa(f, sem)) n++; return [v, t, n]; }))}
     </div>
     ${tags.length ? `<div class="cx-tags">${tags.map(([g, v, t]) => `<button type="button" class="cx-tag" data-acao="cx-f" data-g="${g}" data-v="${esc(v)}" aria-label="Tirar o filtro ${esc(t)}">${esc(t)}<span aria-hidden="true">✕</span></button>`).join("")}<button type="button" class="cx-limpar" data-acao="cx-limpar">Limpar tudo</button></div>` : ""}`;
   }
@@ -2189,8 +2190,6 @@
     queueMicrotask(() => { cxHeroMontar(); cxHeroRetomar(); });
     return cab + `<div class="cx">
       <div id="cx-hero-slot" class="cx-hero-slot"></div>
-      <div id="cx-spots-w">${cxSpots()}</div>
-      <div id="cx-funil-w">${cxFunil()}</div>
       <div id="cx-filtros" class="cx-filtros2">${cxFiltros()}</div>
       <div class="cx-barra-topo"><div id="cx-barra">${cxBarra()}</div><button type="button" class="btn btn-primario cx-ligar" data-acao="cx-fila" data-v="${C.sel.length ? "sel" : "lista"}" ${n ? "" : "disabled"}>☎ Começar a ligar (${fmtN(n)})</button></div>
       ${L.sel ? "" : cxFilaBarra()}
@@ -2251,8 +2250,7 @@
     const C = cxEstado(), n = C.sel.length || cxLista().length;
     const fl = $("#cx-filtros"), foco = document.activeElement?.id, pos = document.activeElement?.selectionStart;
     if (fl) { fl.innerHTML = cxFiltros(); if (foco === "lg-busca" || foco === "cx-dd-q") { const n = $("#" + foco); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch { /* */ } } } }
-    const sp = $("#cx-spots-w"); if (sp) sp.innerHTML = cxSpots();
-    const fn = $("#cx-funil-w"); if (fn) fn.innerHTML = cxFunil();
+
     cxHeroAtualizar();
     const br = $("#cx-barra"); if (br) br.innerHTML = cxBarra();
     t.innerHTML = cxTabela();
