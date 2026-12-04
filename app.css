@@ -3602,3 +3602,14 @@ body.cx-no-mundo .ax-nova:hover { border-color: var(--link); color: var(--link);
 body.cx-no-mundo { background: var(--fundo); }
 .cxm-topo { display: none; }
 .cxm-tit, .cxm-sub, .cxm-olho, body.cx-no-mundo .ax-topo h1 { text-shadow: none; }
+
+/* Raio-X em tela cheia (v154): o fundo escuro e o campo magnético ocupam a página toda; o resto vira cartões por cima */
+body.rx-tela { background: radial-gradient(ellipse 80% 75% at 50% 40%, #20407f 0%, #13296a 38%, #0a1847 72%, #071131 100%) fixed; color-scheme: dark; }
+body.rx-tela main { max-width: none; padding: 0 0 48px; gap: 0; }
+body.rx-tela [data-pedaco="faixa"] > * { width: calc(100% - 2 * max(16px, 2vw)); max-width: 1400px; margin: 18px auto 0; }
+body.rx-tela .rx-palco { border-radius: 0; box-shadow: none; min-height: calc(100svh - 0px); margin: 0; background: transparent; }
+body.rx-tela .rx-palco.rx-js { background: transparent; }
+body.rx-tela .rx-palco::after { background: radial-gradient(120% 90% at 50% 45%, transparent 60%, rgba(3, 8, 28, .45)); }
+body.rx-tela .rx-palco.compacto { min-height: 0; padding-bottom: 72px; }
+body.rx-tela .rx-baixo { max-width: 1400px; width: 100%; margin: -40px auto 0; padding: 0 max(16px, 2vw); position: relative; z-index: 2; }
+@media (max-width: 900px) { body.rx-tela .rx-palco { min-height: calc(100svh - 60px); } }

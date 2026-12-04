@@ -467,6 +467,7 @@
     document.body.classList.toggle("com-gaveta", !!gv);
     try { animarEntrada(gv); } catch (e) { console.warn(e); }
     if (typeof cxHeroSair === "function") cxHeroSair();
+    document.body.classList.toggle("rx-tela", S.view === "raiox" && !!app.querySelector(".rx-palco")); // Raio-X: a página inteira é o palco escuro
     sincronizarRota();
   }
   // Entradas suaves: a gaveta desliza ao abrir, a ficha monta as partes em sequência (só quando abre uma administradora)

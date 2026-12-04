@@ -502,3 +502,5 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Condomínio 3D sem moldura, preso à janela atrás do conteúdo (`.cxm`, só na carteira): fica ao lado do título (âncora `#cx-mundo-ancora`), balança, gira com a rolagem, nuvens em volta, janelas que acendem, pino girando; clique nele = pulo com uma volta. Para fora da carteira, com a aba escondida e com "reduzir movimento".
 - O fundo de curvas de nível (cxTopo) ficou no código, desligado.
 - Tabela sem rolagem para o lado (cidade e responsável embaixo do nome, filete na cor da etapa); revisão UI/UX: ícones de traço no lugar de emojis, um botão principal (Começar a ligar), toque maior para marcar.
+
+- v154: Raio-X em tela cheia (fundo azul e campo magnético ocupam toda a área ao lado do menu; Últimas consultas por cima).
