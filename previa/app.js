@@ -2597,7 +2597,17 @@
   const diasEntre = (a, b) => Math.round((isoData(b) - isoData(a)) / 864e5);
   /* ---- Como ganhar do sistema: argumentos contra o sistema que a administradora usa, direto na ficha (cartões que abrem com o detalhe) */
   const ATAQUE = {
-    "Systemar": { contrato: "Preço não é público. Oferecem demonstração grátis. Folha, manutenção preventiva e app são produtos separados, cada um cobrado à parte.",
+    "Systemar": {
+      // olhar rápido na ligação: o que é separado lá x junto com a gente, e a falha deles com a nossa solução (true = confirme antes de afirmar)
+      rapido: { separado: ["Folha de pagamento", "Manutenção preventiva (Preventivo Predial)", "App e portal do condômino (opcional)"],
+        junto: ["Manutenção preventiva dentro do SCC", "Folha (SFP) integrada ao SCC", "App Omeupredio incluso"],
+        falhas: [["Instalado no computador do escritório", "100% na nuvem: acessa de qualquer lugar"],
+          ["Folha e manutenção são produtos separados", "No SCC é tudo num sistema só"],
+          ["A tarifa do boleto fica com o banco", "CondoConta: a tarifa vira dinheiro da adm"],
+          ["Alguém da equipe precisa subir os boletos dos fornecedores", "CheckPay: o fornecedor manda por e-mail e lança sozinho", true],
+          ["O app recebe os dados por um programa de envio", "App Omeupredio mostra tudo na hora", true],
+          ["O aviso de atraso precisa de alguém para disparar", "Régua de cobrança: o aviso sai sozinho", true]] },
+      contrato: "Preço não é público. Oferecem demonstração grátis. Folha, manutenção preventiva e app são produtos separados, cada um cobrado à parte.",
       abre: "Hoje vocês conseguem acessar o sistema de casa ou da rua, sem depender do computador do escritório?",
       onde: { itens: [["Boleto, financeiro, contabilidade e prestação de contas", "Condomínio Auto-Gestão (as funções básicas ficam num sistema só)"],
           ["Folha de pagamento", "outro produto: Folha de Pagamento"], ["Manutenção preventiva", "outro produto: Preventivo Predial"],
@@ -3037,6 +3047,8 @@
       <div class="at-corpo">
         ${A.alerta ? `<div class="at-alerta"><span>Atenção</span><p>${esc(A.alerta)}</p></div>` : ""}
         <div class="at-abre"><span>Abra com</span><p>"${esc(A.abre)}"</p></div>
+        ${A.rapido ? blocoRapido(A, nome, n2) : ""}
+        ${A.rapido ? `<details class="at-tudo"><summary><span class="a">Ver argumentos completos</span><span class="f">Fechar argumentos completos</span></summary><div class="at-tudo-corpo">` : ""}
         ${A.contrato ? `<div class="at-contrato"><span>Preço e contrato deles</span><p>${esc(A.contrato)}</p></div>` : ""}
         ${A.onde ? `<div class="at-onde"><b class="at-onde-tit">O que fica onde ${n2} ${esc(nome)}</b><ul>${A.onde.itens.map(([k, v]) => `<li><span>${esc(k)}</span><em>${esc(v)}</em></li>`).join("")}</ul>
           <div class="at-perg"><b>Descubra na ligação</b><p>"${esc(A.onde.perg)}"</p>${A.onde.seguir ? `<p class="at-seguir">${esc(A.onde.seguir[0])}: <q>${esc(A.onde.seguir[1])}</q></p>` : ""}</div></div>` : ""}
@@ -3045,8 +3057,19 @@
           <div class="at-caixa"><b>Eles também têm (não use como diferencial)</b><div class="at-chips">${chips(A.tambem)}</div></div>
           <div class="at-caixa at-caixa-conf"><b>Pergunte antes de afirmar</b><small>Se eles não tiverem, vira argumento forte.</small><div class="at-chips">${chips(A.confirmar)}</div></div>
         </div>
+        ${A.rapido ? "</div></details>" : ""}
         <p class="at-fonte"><a href="#" class="at-guia" data-acao="at-guia" data-pergunta="${esc(A.pergunta)}">Estudar tudo sobre ${esc(nome)} no Guia do SDR →</a></p>
       </div></section>`;
+  }
+  // olhar rápido: lá separado x aqui junto, e falha deles → nossa solução (uma linha cada)
+  function blocoRapido(A, nome, n2) {
+    const R = A.rapido, li = (xs) => xs.map((x) => `<li>${esc(x)}</li>`).join("");
+    return `<div class="at-rap">
+      ${R.separado ? `<div class="at-rap-cols"><div class="at-rap-col at-rap-la"><b>${esc(n2 === "na" ? "Na" : "No")} ${esc(nome)}: separado</b><small>cada um é outro produto, pago à parte</small><ul>${li(R.separado)}</ul></div>
+        <div class="at-rap-col at-rap-nos"><b>No SCC: junto</b><small>tudo no mesmo sistema</small><ul>${li(R.junto || [])}</ul></div></div>` : ""}
+      <div class="at-rap-fs"><div class="at-rap-fs-cab"><span>Falha deles</span><span>Nossa solução</span></div>
+        ${R.falhas.map(([f, s, conf]) => `<div class="at-rap-f"><span class="at-rap-x">${esc(f)}${conf ? ' <i class="at-rap-conf" title="Pergunte antes de afirmar">confirme</i>' : ""}</span><span class="at-rap-seta" aria-hidden="true">→</span><span class="at-rap-ok">${esc(s)}</span></div>`).join("")}</div>
+    </div>`;
   }
   // "Estudar tudo no Guia": fecha a ficha, abre o Guia em Concorrentes e abre a bolha do sistema
   document.addEventListener("click", (ev) => {
