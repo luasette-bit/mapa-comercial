@@ -360,9 +360,9 @@
     for (const x of filhos(p, "hyperlink").concat(filhos(p, "proofErr"))) p.removeChild(x);
   }
   // célula: 1º parágrafo é o nome do campo; o resto é o valor (uma linha por parágrafo)
-  function poeValor(doc, tc, linhas, semRotulo) {
+  function poeValor(doc, tc, linhas, semRotulo, baseP) {
     const ps = filhos(tc, "p"), rot = semRotulo ? null : ps[0], vals = semRotulo ? ps : ps.slice(1);
-    let modelo = vals.find((p) => textoP(p).trim()) || vals[0];
+    let modelo = baseP || vals.find((p) => textoP(p).trim()) || vals[0];
     if (!modelo) { modelo = rot.cloneNode(true); for (const sz of todos(modelo, "sz").concat(todos(modelo, "szCs"))) sz.parentNode.removeChild(sz); for (const x of todos(modelo, "pStyle")) x.parentNode.removeChild(x); tc.appendChild(modelo); }
     const base = semIds(modelo.cloneNode(true));
     for (const p of filhos(tc, "p")) if (p !== rot) tc.removeChild(p);
@@ -422,14 +422,19 @@
       const tcs = filhos(tr, "tc"); if (!tcs.some((tc) => /^telefone$/.test(rotDe(tc)))) continue;
       for (const tc of tcs) if (!rotDe(tc) || /^(responsavel|testemunha)\s*:/.test(rotDe(tc))) celEmails.add(tc);
     }
+    // os e-mails ficam com a mesma letra e o mesmo espaçamento dos nomes do "Contato"
+    const tcContato = todos(doc, "tc").find((tc) => /^contato$/.test(rotDe(tc)));
+    const pNome = tcContato ? filhos(tcContato, "p").slice(1).find((p) => textoP(p).trim()) || filhos(tcContato, "p")[1] : null;
+    const baseEmail = pNome ? pNome.cloneNode(true) : null;
+    const emails = (tc) => { poeValor(doc, tc, linhasDe("emails", d), true, baseEmail); usados.add("emails"); };
     for (const tc of todos(doc, "tc")) {
       const tr = tc.parentNode; if (pular.has(tr)) continue;
-      if (celEmails.has(tc)) { poeValor(doc, tc, linhasDe("emails", d), true); usados.add("emails"); continue; }
+      if (celEmails.has(tc)) { emails(tc); continue; }
       const ps = filhos(tc, "p"); if (!ps.length) continue;
       const rot = sa(textoP(ps[0])).replace(/\s+/g, " ").trim(), tudo = ps.map(textoP).join(" ");
       // e-mails: célula sem nome de campo, com "Responsável: …@…" (ou só "Responsável:" / "Testemunha:", no modelo em branco)
       const ehCampo = CAMPOS.some(([re]) => re.test(rot));
-      if (!ehCampo && !/^(e-?mail|endereco eletronico)/.test(rot) && (/@/.test(tudo) || ps.some((p) => /^(responsavel|testemunha)\s*:/.test(sa(textoP(p)).trim())))) { poeValor(doc, tc, linhasDe("emails", d), true); usados.add("emails"); continue; }
+      if (!ehCampo && !/^(e-?mail|endereco eletronico)/.test(rot) && (/@/.test(tudo) || ps.some((p) => /^(responsavel|testemunha)\s*:/.test(sa(textoP(p)).trim())))) { emails(tc); continue; }
       if (/^(e-?mail|endereco eletronico)/.test(rot)) { poeValor(doc, tc, linhasDe("emails", d)); usados.add("emails"); continue; }
       const c = CAMPOS.find(([re]) => re.test(rot)); if (!c) continue;
       poeValor(doc, tc, linhasDe(c[1], d)); usados.add(c[1]);

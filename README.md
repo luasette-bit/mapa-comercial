@@ -470,3 +470,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v146 — E-mails no Word com a célula vazia no modelo
 - Se a célula dos e-mails do modelo não tem texto nenhum, ela é achada por ficar na mesma linha do "Telefone" sem nome de campo.
+
+## v147 — E-mails com a mesma cara dos nomes
+- Os e-mails do termo usam a letra e o espaçamento das linhas de nome do "Contato" (antes pegavam o estilo do rótulo do modelo: negrito e colados).
