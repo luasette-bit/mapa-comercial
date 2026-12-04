@@ -466,6 +466,7 @@
     if (window.Bolhas && app.querySelector(".upw-sec-bubbles")) { window.Bolhas.ligar(app); abrirBolhaPendente(); }
     document.body.classList.toggle("com-gaveta", !!gv);
     try { animarEntrada(gv); } catch (e) { console.warn(e); }
+    if (typeof cxHeroSair === "function") cxHeroSair();
     sincronizarRota();
   }
   // Entradas suaves: a gaveta desliza ao abrir, a ficha monta as partes em sequência (só quando abre uma administradora)
@@ -1996,40 +1997,35 @@
       ${Q.i < Q.ids.length - 1 ? '<button type="button" class="btn btn-primario cx-fila-prox" data-acao="cx-fila-ir" data-v="1">Próxima →</button>' : '<button type="button" class="btn btn-primario" data-acao="cx-fila-sair">Terminar a fila ✓</button>'}
       <button type="button" class="mini" data-acao="cx-fila-sair">Sair da fila</button></div>`;
   }
-  /* ---- Carteira: topo vivo (mapa de curvas de nível + condomínio 3D) e cartões com holofote
-     O topo é criado uma vez e só muda de lugar a cada desenho da página, para o WebGL não recomeçar.
-     Fundo de curvas de nível adaptado do "Fundo Mapa Topográfico" e holofote do "Cards com Holofote"
-     (© 2026 Upward Creative Academy, uso liberado em projetos próprios e de clientes). */
-  const CX_HERO = { el: null, topo: null, tres: null, vivo: false };
+  /* ---- Carteira: a página inteira vira um mapa vivo
+     Fundo branco com curvas de nível azuis se mexendo (a página toda), e o condomínio 3D solto pela página:
+     grande ao lado do título, sobe e gira com a rolagem, inclina com o mouse e dá um pulo quando você clica nele.
+     Os dois ficam presos à janela (position: fixed) atrás do conteúdo e são criados uma vez só.
+     Curvas de nível adaptadas do "Fundo Mapa Topográfico" (© 2026 Upward Creative Academy, uso liberado em projetos próprios e de clientes);
+     o condomínio usa a mesma técnica procedural em Three.js do "Objeto animado 3D". */
+  const CX_HERO = { el: null, topo: null, tres: null, vivo: false, pulo: 0 };
   const cxQuieto = () => !!window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function cxHeroDados() {
-    const L = S.lg, hj = hojeISO(), ativas = L.fichas.filter((f) => !ehSemInteresse(f));
-    let cond = 0, ligar = 0, sist = new Set();
-    for (const f of ativas) { cond += Number(f.qtd_condominios) || 0; if (f.retorno_em && diaDe(f.retorno_em) <= hj) ligar++; if (f.sistema) sist.add(cxSis(f)); }
-    return { adms: ativas.length, cond, ligar, sist: sist.size };
-  }
-  function cxHeroAtualizar() {
-    const e = CX_HERO.el; if (!e || !S.lg.carregado) return;
-    const d = cxHeroDados(), por = (k, v) => { const x = e.querySelector(`[data-hx="${k}"]`); if (x) x.textContent = fmtN(v); };
-    por("adms", d.adms); por("cond", d.cond); por("ligar", d.ligar); por("sist", d.sist);
-  }
+  const cxNaCarteira = () => S.view === "adms" && !!document.getElementById("cx-mundo-ancora");
+  function cxHeroAtualizar() { /* o topo não mostra números */ }
   function cxHeroEl() {
     if (CX_HERO.el) return CX_HERO.el;
-    const el = document.createElement("section"); el.className = "cxh"; el.setAttribute("aria-label", "Resumo da carteira");
-    el.innerHTML = `<canvas class="cxh-topo" aria-hidden="true"></canvas><div class="cxh-veu" aria-hidden="true"></div><canvas class="cxh-3d" aria-hidden="true"></canvas>
-      <div class="cxh-tx"><span class="cxh-olho">Sua carteira</span><h2 class="cxh-tit">Cada administradora,<br>no mapa e na mão.</h2></div>`;
-    CX_HERO.el = el; return el;
+    const el = document.createElement("div"); el.className = "cxm"; el.setAttribute("aria-hidden", "true");
+    el.innerHTML = '<canvas class="cxm-topo"></canvas><canvas class="cxm-3d"></canvas>';
+    document.body.appendChild(el); CX_HERO.el = el; return el;
   }
-  // depois de cada desenho: põe o topo no lugar e liga as animações (uma vez)
+  // depois de cada desenho da página: mostra o mundo (só na carteira) e liga as animações uma vez
   function cxHeroMontar() {
-    const slot = document.getElementById("cx-hero-slot"); if (!slot) return;
-    const el = cxHeroEl(); if (slot.firstChild !== el) slot.appendChild(el);
-    cxHeroAtualizar();
+    const el = cxHeroEl(), on = cxNaCarteira();
+    el.classList.toggle("on", on); document.body.classList.toggle("cx-no-mundo", on);
+    if (!on) return;
     if (!CX_HERO.vivo) { CX_HERO.vivo = true; try { cxTopo(el); } catch (e) { console.warn(e); } cx3d(el); }
   }
-  // curvas de nível em azul-noite com a curva mestra em ciano (WebGL; sem WebGL fica o degradê do CSS)
+  function cxHeroRetomar() { CX_HERO.topo?.check(); CX_HERO.tres?.check(); }
+  // saiu da carteira: esconde e pausa (a checagem roda a cada desenho de qualquer página)
+  const cxHeroSair = () => { if (CX_HERO.el && !cxNaCarteira()) { CX_HERO.el.classList.remove("on"); document.body.classList.remove("cx-no-mundo"); cxHeroRetomar(); } };
+  // curvas de nível azuis em papel branco, na janela inteira
   function cxTopo(root) {
-    const C = { paper: "#0A1847", ink: "#A9BEE6", accent: "#39B3F0", lines: 18, scale: 1.4, speed: .7, opacity: .9, lineWidth: 1, hill: 1, hillSize: 1.1, pulse: 1, veil: 0, relief: .5, grid: 64 };
+    const C = { paper: "#FBFCFE", ink: "#16306F", accent: "#2C63DB", lines: 20, scale: 1.25, speed: .8, opacity: 1, lineWidth: 1, hill: 1.1, hillSize: 1.15, pulse: 1, veil: 0, relief: .5, grid: 96 };
     const FRAG = ["#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif",
       "uniform vec2 uR;uniform float uT,uU,uPx;uniform vec3 uPa,uIn,uAc;uniform vec4 uH,uK,uS,uP[4];",
       "vec2 hs(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.103,.0973));a+=dot(a,a.yzx+33.33);return fract((a.xx+a.yz)*a.zy)*2.-1.;}",
@@ -2044,16 +2040,15 @@
       " float k=min(pr.x,1.),w=max(length(g),1e-4),lw=uS.x*uPx*(1.+k*.6);",
       " float a1=clamp(lw*.5+.5-abs(fract(f+.5)-.5)/w,0.,1.)*(1.-smoothstep(.2,.5,w));",
       " float a5=clamp(lw*.75+.5-abs(fract(f*.2+.5)-.5)*5./w,0.,1.)*(1.-smoothstep(1.,2.5,w));",
-      " vec2 sl=g*uU/uK.x;vec3 c=mix(uPa*(1.+uK.w*clamp((sl.x-sl.y)*.05,-.16,.1)),uAc,k*.04);",
+      " vec2 sl=g*uU/uK.x;vec3 c=mix(uPa*(1.+uK.w*clamp((sl.x-sl.y)*.05,-.06,.03)),uAc,k*.04);",
       " if(uS.w>0.){vec2 m=abs(fract((c0-.5*uR)/(uS.w*uPx)+.5)-.5)*uS.w,l=clamp(1.-m*uPx,0.,1.);",
-      "  c=mix(c,uIn,(max(l.x,l.y)*.035+max(l.x*step(m.y,4.),l.y*step(m.x,4.))*.18));}",
-      " c=mix(c,mix(uIn,uAc,k),a1*(.16*uS.y+k*.4));",
-      " c=mix(c,uAc,a5*(.5*uS.y+k*.35));",
-      " c=mix(c,uAc,min(pr.y,1.)*.85);",
-      " c*=1.-.18*smoothstep(.5,1.4,length((uv-.5)*2.));",
-      " gl_FragColor=vec4(c+hs(c0).x*.008,1);}"].join("\n");
+      "  c=mix(c,uIn,(max(l.x,l.y)*.025+max(l.x*step(m.y,4.),l.y*step(m.x,4.))*.14));}",
+      " c=mix(c,mix(uIn,uAc,k),a1*(.17*uS.y+k*.4));",
+      " c=mix(c,uAc,a5*(.42*uS.y+k*.35));",
+      " c=mix(c,uAc,min(pr.y,1.)*.8);",
+      " gl_FragColor=vec4(c+hs(c0).x*.006,1);}"].join("\n");
     const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
-    const cv = root.querySelector(".cxh-topo"), gl = cv.getContext("webgl", { alpha: false, antialias: false, depth: false });
+    const cv = root.querySelector(".cxm-topo"), gl = cv.getContext("webgl", { alpha: false, antialias: false, depth: false });
     if (!gl) { cv.remove(); return; }
     const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) && o; };
     const build = (dv) => { const p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}"), f = sh(gl.FRAGMENT_SHADER, (dv ? "#extension GL_OES_standard_derivatives : enable\n#define DV\n" : "") + FRAG);
@@ -2064,101 +2059,118 @@
     "uR uT uU uPx uPa uIn uAc uH uK uS uP".split(" ").forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
     gl.uniform3fv(U.uPa, rgb(C.paper)); gl.uniform3fv(U.uIn, rgb(C.ink)); gl.uniform3fv(U.uAc, rgb(C.accent));
     gl.uniform4f(U.uK, C.lines, C.scale, C.veil, C.relief); gl.uniform4f(U.uS, C.lineWidth, C.opacity, 0, C.grid);
-    const still = cxQuieto(); let W = 1, H = 1, Sx = 1, unit = 1, clock = 0, last = 0, raf = 0, run = false, seen = true, x = 0, y = 0, mx = 0, my = 0, realAt = -1e9, next = 1.5, pi = 0, grow = still ? 1 : 0;
+    const still = cxQuieto(); let W = 1, H = 1, Sx = 1, unit = 1, clock = 0, last = 0, raf = 0, run = false, x = 0, y = 0, mx = 0, my = 0, realAt = -1e9, next = 2, pi = 0, grow = still ? 1 : 0;
     const P = new Float32Array(16), born = [-9, -9, -9, -9], A = [0, 0];
-    const auto = (t) => { const a = .6 + t * .25 + .5 * Math.sin(t * .17); A[0] = W * (.62 + .28 * Math.cos(a)); A[1] = H * (.5 + .38 * Math.sin(a)); };
+    const auto = (t) => { const a = .6 + t * .22 + .5 * Math.sin(t * .17); A[0] = W * (.5 + .36 * Math.cos(a)); A[1] = H * (.5 + .36 * Math.sin(a)); };
     const qx = (v) => (v - W / 2) * Sx / unit, qy = (v) => (H / 2 - v) * Sx / unit;
-    function resize() { const d = window.devicePixelRatio || 1; W = cv.clientWidth || 1; H = cv.clientHeight || 1; Sx = Math.min(d, 1.5) * .75; cv.width = Math.round(W * Sx) || 1; cv.height = Math.round(H * Sx) || 1;
-      unit = Math.max(480, Math.sqrt(W * H)) * Sx; gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U.uR, cv.width, cv.height); gl.uniform1f(U.uU, unit); gl.uniform1f(U.uPx, Sx); draw(); cv.style.opacity = 1; }
+    function resize() { const d = window.devicePixelRatio || 1; W = cv.clientWidth || 1; H = cv.clientHeight || 1; Sx = Math.min(d, 1.5) * .7; cv.width = Math.round(W * Sx) || 1; cv.height = Math.round(H * Sx) || 1;
+      unit = Math.max(520, Math.sqrt(W * H)) * Sx; gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U.uR, cv.width, cv.height); gl.uniform1f(U.uU, unit); gl.uniform1f(U.uPx, Sx); draw(); cv.style.opacity = 1; }
     function draw() { const e = grow * grow * (3 - 2 * grow);
-      for (let i = 0; i < 4; i++) { const age = clock - born[i], f = age < 3 ? 1 - age / 3 : 0; P[i * 4 + 2] = age * .5; P[i * 4 + 3] = C.pulse * f * Math.min(1, age * 6); }
-      gl.uniform1f(U.uT, clock * C.speed + 31); gl.uniform4f(U.uH, qx(x), qy(y), C.hill * .75 * e, C.hillSize * .15); gl.uniform4fv(U.uP, P); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-    const pulse = (px, py) => { const i = pi++ % 4; P[i * 4] = qx(px); P[i * 4 + 1] = qy(py); born[i] = clock; };
-    function frame(now) { raf = requestAnimationFrame(frame); if (!root.isConnected) { cancelAnimationFrame(raf); run = false; return; }
+      for (let i = 0; i < 4; i++) { const age = clock - born[i], f = age < 3.5 ? 1 - age / 3.5 : 0; P[i * 4 + 2] = age * .5; P[i * 4 + 3] = C.pulse * f * Math.min(1, age * 6); }
+      // a rolagem também move o relevo (parece que a página anda por cima do mapa)
+      gl.uniform1f(U.uT, clock * C.speed + 31 + window.scrollY * .004); gl.uniform4f(U.uH, qx(x), qy(y), C.hill * .75 * e, C.hillSize * .15); gl.uniform4fv(U.uP, P); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    CX_HERO.onda = (px, py) => { const r = cv.getBoundingClientRect(); const i = pi++ % 4; P[i * 4] = qx(px - r.left); P[i * 4 + 1] = qy(py - r.top); born[i] = clock; next = clock + 5; };
+    function frame(now) { raf = requestAnimationFrame(frame); if (!cxNaCarteira()) { cancelAnimationFrame(raf); run = false; return; }
       const dt = Math.min(.1, Math.max(0, now - last) / 1000), idle = performance.now() - realAt > 2500, k = 1 - Math.exp(-dt * 5); last = now; clock += dt; auto(clock);
       const tx = idle ? A[0] : mx, ty = idle ? A[1] : my; x += (tx - x) * k; y += (ty - y) * k; grow = Math.min(1, grow + dt * .8);
-      if (idle && clock > next) { pulse(x, y); next = clock + 4 + Math.random() * 3; } draw(); }
-    function check() { const on = seen && !document.hidden && root.isConnected; if (on && !run) { last = performance.now(); raf = requestAnimationFrame(frame); } if (!on) cancelAnimationFrame(raf); run = on; }
+      if (idle && clock > next) { CX_HERO.onda(x + cv.getBoundingClientRect().left, y); next = clock + 5 + Math.random() * 3; } draw(); }
+    function check() { const on = !document.hidden && cxNaCarteira(); if (on && !run) { last = performance.now(); raf = requestAnimationFrame(frame); } if (!on) cancelAnimationFrame(raf); run = on; }
     W = cv.clientWidth || 1; H = cv.clientHeight || 1; auto(0); x = mx = A[0]; y = my = A[1]; resize();
-    if (window.ResizeObserver) new ResizeObserver(resize).observe(cv);
-    CX_HERO.topo = { check };
+    window.addEventListener("resize", resize); CX_HERO.topo = { check };
     if (still) return;
-    const hit = (e) => { const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; if (px < 0 || py < 0 || px > r.width || py > r.height) return false; mx = px; my = py; realAt = performance.now(); return true; };
-    root.addEventListener("pointermove", hit, { passive: true });
-    root.addEventListener("pointerdown", (e) => { if (hit(e)) { pulse(mx, my); next = clock + 4; } }, { passive: true });
-    if (window.IntersectionObserver) new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; check(); }).observe(root);
+    window.addEventListener("pointermove", (e) => { if (!cxNaCarteira()) return; const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; realAt = performance.now(); }, { passive: true });
     document.addEventListener("visibilitychange", check); check();
   }
-  // condomínio 3D: três torres com janelas que acendem e apagam, um pino de mapa flutuando e o conjunto girando devagar
+  // condomínio 3D solto pela página
   async function cx3d(root) {
-    const cv = root.querySelector(".cxh-3d");
+    const cv = root.querySelector(".cxm-3d");
     let THREE; try { THREE = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"); } catch (e) { console.warn("3D indisponível", e); cv.remove(); return; }
     let rd; try { rd = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: "low-power" }); } catch { cv.remove(); return; }
-    rd.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75)); rd.outputColorSpace = THREE.SRGBColorSpace; rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = 1.15;
-    const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 100); cam.position.set(8.4, 5.8, 11.2); cam.lookAt(0, 1.8, 0);
-    cena.add(new THREE.HemisphereLight(0xb9d4ff, 0x0a1847, 1.25));
-    const sol = new THREE.DirectionalLight(0xffffff, 2.1); sol.position.set(5, 9, 6); cena.add(sol);
-    const aro = new THREE.DirectionalLight(0x39b3f0, 3.2); aro.position.set(-7, 3, -5); cena.add(aro);
+    rd.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); rd.outputColorSpace = THREE.SRGBColorSpace; rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = 1.1;
+    const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, .1, 200); cam.position.set(9.5, 6.4, 12.5); cam.lookAt(0, 1.8, 0);
+    cena.add(new THREE.HemisphereLight(0xdfeaff, 0x16306f, 1.5));
+    const sol = new THREE.DirectionalLight(0xffffff, 2.4); sol.position.set(5, 10, 7); cena.add(sol);
+    const aro = new THREE.DirectionalLight(0x39b3f0, 2.6); aro.position.set(-7, 3, -5); cena.add(aro);
     const g = new THREE.Group(); cena.add(g);
-    // terreno: placa redonda com borda ciano e "ruas"
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.75, .28, 64), new THREE.MeshStandardMaterial({ color: 0x13296a, roughness: .7, metalness: .1 })); base.position.y = -.14; g.add(base);
-    const borda = new THREE.Mesh(new THREE.TorusGeometry(3.68, .035, 8, 96), new THREE.MeshBasicMaterial({ color: 0x39b3f0 })); borda.rotation.x = Math.PI / 2; borda.position.y = .005; g.add(borda);
-    const rua = new THREE.MeshStandardMaterial({ color: 0x1d3a85, roughness: .9 });
-    const r1 = new THREE.Mesh(new THREE.BoxGeometry(7, .02, .38), rua); r1.position.set(0, .01, 1.25); g.add(r1);
-    const r2 = new THREE.Mesh(new THREE.BoxGeometry(.38, .02, 6.6), rua); r2.position.set(-.95, .01, 0); g.add(r2);
-    // torres
-    const corpo = new THREE.MeshStandardMaterial({ color: 0x2a4a9a, roughness: .45, metalness: .25 }), topo = new THREE.MeshStandardMaterial({ color: 0x16306f, roughness: .5 });
-    const TORRES = [[.6, -.55, 1.5, 1.3, 3.9], [2.15, .15, 1.2, 1.15, 2.7], [.35, 2.45, 1.3, 1.0, 2.1], [-2.3, -.7, 1.0, 1.1, 1.6]];
+    // terreno flutuante: ilha com borda ciano, ruas e uma "sombra" macia embaixo
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.2, .5, 64), new THREE.MeshStandardMaterial({ color: 0x2c63db, roughness: .55, metalness: .1 })); base.position.y = -.25; g.add(base);
+    const grama = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, .06, 64), new THREE.MeshStandardMaterial({ color: 0xe6ecf8, roughness: .9 })); grama.position.y = .02; g.add(grama);
+    const borda = new THREE.Mesh(new THREE.TorusGeometry(3.6, .045, 8, 96), new THREE.MeshBasicMaterial({ color: 0x39b3f0 })); borda.rotation.x = Math.PI / 2; borda.position.y = .05; g.add(borda);
+    const rua = new THREE.MeshStandardMaterial({ color: 0x9fb4dc, roughness: .9 });
+    const r1 = new THREE.Mesh(new THREE.BoxGeometry(7.1, .02, .36), rua); r1.position.set(0, .06, 1.25); g.add(r1);
+    const r2 = new THREE.Mesh(new THREE.BoxGeometry(.36, .02, 6.9), rua); r2.position.set(-.95, .06, 0); g.add(r2);
+    const corpo = new THREE.MeshStandardMaterial({ color: 0x16306f, roughness: .4, metalness: .25 }), topo = new THREE.MeshStandardMaterial({ color: 0x0a1847, roughness: .5 });
+    const vidro = new THREE.MeshStandardMaterial({ color: 0x2c63db, roughness: .25, metalness: .4 });
+    const TORRES = [[.6, -.55, 1.5, 1.3, 3.9, corpo], [2.15, .15, 1.2, 1.15, 2.7, vidro], [.35, 2.45, 1.3, 1.0, 2.1, corpo], [-2.3, -.7, 1.0, 1.1, 1.6, vidro]];
     const janGeo = new THREE.PlaneGeometry(.16, .2), janMat = new THREE.MeshBasicMaterial({ toneMapped: false });
-    const jans = []; // [mesh instanciado, quantas]
-    const ACESA = [new THREE.Color(0xffd36a), new THREE.Color(0x6fe4ff), new THREE.Color(0xfff1c2)], APAGADA = new THREE.Color(0x0d1f4f);
-    for (const [x, z, w, d, h] of TORRES) {
-      const t = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), corpo); t.position.set(x, h / 2, z); g.add(t);
-      const tp = new THREE.Mesh(new THREE.BoxGeometry(w * .55, .18, d * .55), topo); tp.position.set(x, h + .09, z); g.add(tp);
-      const cols = Math.max(2, Math.floor(w / .3)), colsD = Math.max(2, Math.floor(d / .3)), andares = Math.floor((h - .35) / .34);
-      const pos = [];
-      for (let a = 0; a < andares; a++) { const yy = .4 + a * .34;
+    const jans = [], ACESA = [new THREE.Color(0xffd36a), new THREE.Color(0x6fe4ff), new THREE.Color(0xfff1c2)], APAGADA = new THREE.Color(0x0d1f4f);
+    for (const [x, z, w, d, h, mat] of TORRES) {
+      const t = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); t.position.set(x, h / 2 + .05, z); g.add(t);
+      const tp = new THREE.Mesh(new THREE.BoxGeometry(w * .55, .18, d * .55), topo); tp.position.set(x, h + .14, z); g.add(tp);
+      const cols = Math.max(2, Math.floor(w / .3)), colsD = Math.max(2, Math.floor(d / .3)), andares = Math.floor((h - .35) / .34), pos = [];
+      for (let a = 0; a < andares; a++) { const yy = .45 + a * .34;
         for (let c = 0; c < cols; c++) { const xx = -w / 2 + (c + .5) * (w / cols); pos.push([x + xx, yy, z + d / 2 + .005, 0]); pos.push([x + xx, yy, z - d / 2 - .005, Math.PI]); }
         for (let c = 0; c < colsD; c++) { const zz = -d / 2 + (c + .5) * (d / colsD); pos.push([x + w / 2 + .005, yy, z + zz, Math.PI / 2]); pos.push([x - w / 2 - .005, yy, z + zz, -Math.PI / 2]); } }
       const im = new THREE.InstancedMesh(janGeo, janMat, pos.length), m = new THREE.Object3D();
-      pos.forEach((p, i) => { m.position.set(p[0], p[1], p[2]); m.rotation.set(0, p[3], 0); m.updateMatrix(); im.setMatrixAt(i, m.matrix); im.setColorAt(i, Math.random() < .45 ? ACESA[i % 3] : APAGADA); });
+      pos.forEach((p, i) => { m.position.set(p[0], p[1], p[2]); m.rotation.set(0, p[3], 0); m.updateMatrix(); im.setMatrixAt(i, m.matrix); im.setColorAt(i, Math.random() < .5 ? ACESA[i % 3] : APAGADA); });
       g.add(im); jans.push([im, pos.length]);
     }
-    // árvores (copas redondas) e o pino de mapa por cima da torre maior
-    const folha = new THREE.MeshStandardMaterial({ color: 0x1e7a46, roughness: .8 }), tronco = new THREE.MeshStandardMaterial({ color: 0x2a4a9a });
+    const folha = new THREE.MeshStandardMaterial({ color: 0x22a35a, roughness: .7 }), tronco = new THREE.MeshStandardMaterial({ color: 0x5b6475 });
     for (const [x, z, s] of [[-2.6, 1.9, .34], [-1.9, 2.5, .26], [2.6, 2.1, .3], [2.9, -1.6, .28], [-.2, -2.9, .3], [-3.0, -2.0, .24]]) {
-      const tr = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, .3, 6), tronco); tr.position.set(x, .15, z); g.add(tr);
-      const cp = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), folha); cp.position.set(x, .3 + s * .8, z); g.add(cp);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, .3, 6), tronco); tr.position.set(x, .2, z); g.add(tr);
+      const cp = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), folha); cp.position.set(x, .35 + s * .8, z); g.add(cp);
     }
-    const pino = new THREE.Group(), pinoMat = new THREE.MeshStandardMaterial({ color: 0x39b3f0, emissive: 0x39b3f0, emissiveIntensity: .55, roughness: .3, metalness: .2 });
+    const pino = new THREE.Group(), pinoMat = new THREE.MeshStandardMaterial({ color: 0x39b3f0, emissive: 0x39b3f0, emissiveIntensity: .45, roughness: .3, metalness: .2 });
     const cab = new THREE.Mesh(new THREE.SphereGeometry(.36, 32, 24), pinoMat); cab.position.y = .62; pino.add(cab);
     const ponta = new THREE.Mesh(new THREE.ConeGeometry(.3, .62, 32), pinoMat); ponta.rotation.x = Math.PI; ponta.position.y = .2; pino.add(ponta);
     const furo = new THREE.Mesh(new THREE.SphereGeometry(.14, 20, 16), new THREE.MeshBasicMaterial({ color: 0xffffff })); furo.position.set(0, .64, .27); pino.add(furo);
-    pino.position.set(.6, 4.35, -.55); g.add(pino);
-    const sombra = new THREE.Mesh(new THREE.RingGeometry(.12, .3, 32), new THREE.MeshBasicMaterial({ color: 0x6fe4ff, transparent: true, opacity: .6, side: THREE.DoubleSide })); sombra.rotation.x = -Math.PI / 2; sombra.position.set(.6, 3.92, -.55); g.add(sombra);
-    const still = cxQuieto(); let raf = 0, run = false, seen = true, last = 0, t = 0, alvo = 0, tilt = 0, piscar = 0;
-    function resize() { const w = cv.clientWidth || 1, h = cv.clientHeight || 1, a = w / h; rd.setSize(w, h, false); cam.aspect = a;
-      // tela larga: o condomínio fica à direita do título; estreita: no meio, embaixo do título
-      const dx = a > 1.6 ? Math.min(.2, (a - 1.6) * .08 + .1) : 0, dy = a > 1.6 ? 0 : .11; cam.zoom = a > 1.6 ? 1 : a > 1.1 ? .82 : .66;
-      cam.setViewOffset(w, h, -w * dx, -h * dy, w, h); cam.updateProjectionMatrix(); desenha(); }
-    function desenha() { rd.render(cena, cam); }
-    function quadro(now) { raf = requestAnimationFrame(quadro); if (!root.isConnected) { cancelAnimationFrame(raf); run = false; return; }
+    pino.position.set(.6, 4.4, -.55); g.add(pino);
+    // nuvenzinhas que passam em volta
+    const nuvMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: .92 }), nuvens = [];
+    for (const [r, h, f] of [[4.6, 3.2, 0], [5.2, 2.2, 2.1], [4.2, 4.1, 4.2]]) {
+      const n = new THREE.Group(); for (const [dx, dy, s] of [[0, 0, .42], [.42, .05, .32], [-.4, -.02, .3], [.15, .22, .3]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 12), nuvMat); b.position.set(dx, dy, 0); n.add(b); }
+      n.userData = { r, h, f }; cena.add(n); nuvens.push(n);
+    }
+    const still = cxQuieto(); let raf = 0, run = false, last = 0, t = 0, tilt = 0, alvo = 0, piscar = 0, W = 1, H = 1, anc = { x: 0, y: 0, s: 1 };
+    // onde o condomínio fica na janela: ao lado do título, subindo e diminuindo com a rolagem
+    function ancora() {
+      const a = document.getElementById("cx-mundo-ancora"); if (!a) return null;
+      const r = a.getBoundingClientRect(), cvR = cv.getBoundingClientRect();
+      return { x: r.left + r.width * .5 - cvR.left, y: r.top + r.height * .5 - cvR.top, h: r.height };
+    }
+    function resize() { W = cv.clientWidth || 1; H = cv.clientHeight || 1; rd.setSize(W, H, false); cam.aspect = W / H; desenha(); }
+    function desenha() {
+      const a = ancora(); if (!a) return;
+      const vis = a.y + a.h > -80 && a.y - a.h < H + 80; cv.style.visibility = vis ? "visible" : "hidden"; if (!vis) return;
+      // tamanho: o prédio ocupa a altura da âncora
+      cam.zoom = Math.max(.15, a.h / H * 1.02);
+      cam.setViewOffset(W, H, -(a.x - W / 2), -(a.y - H / 2), W, H); cam.updateProjectionMatrix();
+      rd.render(cena, cam);
+    }
+    function quadro(now) { raf = requestAnimationFrame(quadro); if (!cxNaCarteira()) { cancelAnimationFrame(raf); run = false; return; }
       const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; t += dt;
-      tilt += (alvo - tilt) * (1 - Math.exp(-dt * 3)); g.rotation.y = t * .12 + tilt * .5; g.rotation.x = tilt * .04;
-      pino.position.y = 4.35 + Math.sin(t * 1.6) * .14; pino.rotation.y = t * .9; sombra.scale.setScalar(1 + Math.sin(t * 1.6) * .12);
-      piscar += dt; if (piscar > .35) { piscar = 0; for (const [im, n] of jans) { for (let k = 0; k < 2; k++) im.setColorAt(Math.floor(Math.random() * n), Math.random() < .5 ? ACESA[Math.floor(Math.random() * 3)] : APAGADA); im.instanceColor.needsUpdate = true; } }
+      tilt += (alvo - tilt) * (1 - Math.exp(-dt * 3));
+      CX_HERO.pulo = Math.max(0, CX_HERO.pulo - dt * 1.4); const p = CX_HERO.pulo, salto = Math.sin(p * Math.PI) * .9;
+      g.rotation.y = t * .16 + tilt * .6 + window.scrollY * .004 + (1 - Math.cos(p * Math.PI)) * Math.PI; g.rotation.x = tilt * .05;
+      g.position.y = Math.sin(t * 1.1) * .18 + salto;
+      pino.position.y = 4.4 + Math.sin(t * 1.6) * .16; pino.rotation.y = t * 1.2;
+      for (const n of nuvens) { const { r, h, f } = n.userData, a = t * .18 + f; n.position.set(Math.cos(a) * r, h + Math.sin(t * .7 + f) * .15, Math.sin(a) * r); }
+      piscar += dt; if (piscar > .3) { piscar = 0; for (const [im, n] of jans) { for (let k = 0; k < 2; k++) im.setColorAt(Math.floor(Math.random() * n), Math.random() < .55 ? ACESA[Math.floor(Math.random() * 3)] : APAGADA); im.instanceColor.needsUpdate = true; } }
       desenha(); }
-    function check() { const on = seen && !document.hidden && root.isConnected && !still; if (on && !run) { last = performance.now(); raf = requestAnimationFrame(quadro); } if (!on) cancelAnimationFrame(raf); run = on; }
-    resize(); if (window.ResizeObserver) new ResizeObserver(resize).observe(cv);
+    function check() { const on = !document.hidden && cxNaCarteira(); if (on && !run && !still) { last = performance.now(); raf = requestAnimationFrame(quadro); } if (!on) cancelAnimationFrame(raf); run = on && !still; if (on && still) desenha(); }
+    resize(); window.addEventListener("resize", resize); window.addEventListener("scroll", () => { if (still && cxNaCarteira()) desenha(); }, { passive: true });
     cv.style.opacity = 1; CX_HERO.tres = { check };
     if (still) return;
-    root.addEventListener("pointermove", (e) => { const r = root.getBoundingClientRect(); alvo = ((e.clientX - r.left) / r.width - .5) * 2; }, { passive: true });
-    root.addEventListener("pointerleave", () => { alvo = 0; });
-    if (window.IntersectionObserver) new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; check(); }).observe(root);
+    window.addEventListener("pointermove", (e) => { const a = ancora(); if (!a) return; const r = cv.getBoundingClientRect(); alvo = Math.max(-1, Math.min(1, (e.clientX - r.left - a.x) / (W * .5))); }, { passive: true });
+    // clique perto do condomínio: ele dá um pulo e uma volta; em qualquer lugar do fundo: uma onda nas curvas
+    window.addEventListener("pointerdown", (e) => {
+      if (!cxNaCarteira() || e.target.closest?.("button, a, input, select, textarea, label, table, .cx-fbar, .gaveta, .ax-topo")) return;
+      const a = ancora(), r = cv.getBoundingClientRect();
+      if (a && Math.hypot(e.clientX - r.left - a.x, e.clientY - r.top - a.y) < a.h * .55 && CX_HERO.pulo <= 0) CX_HERO.pulo = 1;
+      CX_HERO.onda?.(e.clientX, e.clientY);
+    }, { passive: true });
     document.addEventListener("visibilitychange", check); check();
   }
-  // a página foi redesenhada com o topo de novo na tela: retoma as animações
-  function cxHeroRetomar() { CX_HERO.topo?.check(); CX_HERO.tres?.check(); }
   // cartões com holofote: a luz segue o mouse em todos os cartões ao mesmo tempo
   app.addEventListener("pointermove", (e) => {
     const grupo = e.target.closest?.(".cx-spots"); if (!grupo) return;
@@ -2189,7 +2201,7 @@
     const n = C.sel.length || cxLista().length;
     queueMicrotask(() => { cxHeroMontar(); cxHeroRetomar(); });
     return cab + `<div class="cx">
-      <div id="cx-hero-slot" class="cx-hero-slot"></div>
+      <div class="cxm-hero"><div class="cxm-tx"><span class="cxm-olho">Sua carteira</span><h2 class="cxm-tit">Cada administradora,<br>no mapa e na mão.</h2><p class="cxm-sub">Procure, filtre e comece a ligar. Clique no condomínio ou no mapa para ver o que acontece.</p></div><div id="cx-mundo-ancora" class="cxm-ancora"></div></div>
       <div id="cx-filtros" class="cx-filtros2">${cxFiltros()}</div>
       <div class="cx-barra-topo"><div id="cx-barra">${cxBarra()}</div><button type="button" class="btn btn-primario cx-ligar" data-acao="cx-fila" data-v="${C.sel.length ? "sel" : "lista"}" ${n ? "" : "disabled"}>☎ Começar a ligar (${fmtN(n)})</button></div>
       ${L.sel ? "" : cxFilaBarra()}
