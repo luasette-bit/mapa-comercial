@@ -83,7 +83,7 @@
     rows: [], carregando: false, erro: "", cidades: [], socios: new Map(), marcas: new Map(),
     sel: null, selRow: null, grupo: [], show: 60, confirmarRemocao: false, msg: "",
     mapeando: null, info: null,
-    reg: { texto: "", lugares: [], lugar: null, raio: 2, rows: [], dist: new Map(), carregando: false, tipo: "Todas", semLocal: 0 },
+    reg: { texto: "", lugares: [], lugar: null, raio: 2, rows: [], dist: new Map(), carregando: false, tipo: "Todas", semLocal: 0, aba: "busca" },
     listas: null, equipe: null, recuperando: false,
   };
 
@@ -523,7 +523,7 @@
     if (S.perfil && !S.perfil.aprovado) return renderAguardando();
     app.innerHTML = htmlLogado();
     guardarPedacos();
-    if (S.view === "regiao") desenharMapa();
+    if (S.view === "regiao") S.reg.aba === "rota" ? desenharMapaRota() : desenharMapa();
   }
   // a tela logada: o topo e cada parte que pode mudar sozinha quando chegam dados ficam num "pedaço" (data-pedaco)
   function htmlLogado() {
@@ -1091,9 +1091,9 @@
     w.document.close();
   }
   function rotaHtml() {
-    const R = S.reg; if (!R.lugar) return "";
+    const R = S.reg;
     const ps = RT.paradas, A = rotaAgenda(), c = RT.calc;
-    if (!ps.length) return `<section class="cartao rota rota-vazia"><div class="rota-cab"><div><h2>Roteiro de visitas</h2><p class="fraco t13">Ligou e conseguiu abertura? Toque em <b>+ Roteiro</b> na empresa (na lista abaixo). O sistema monta a ordem das visitas saindo de <b>${esc(R.lugar.nome)}</b>, com o tempo de carro e a pé entre cada uma, e você manda o roteiro pronto para o consultor.</p></div></div></section>`;
+    if (!ps.length) return `<section class="cartao rota rota-vazia"><div class="rota-vazio-in"><span class="rota-vazio-ic" aria-hidden="true">${ICONE.pin}</span><div><h2>Nenhuma visita no roteiro ainda</h2><p class="fraco t13">Em <b>Empresas em volta</b>, pesquise o endereço da adm que o consultor vai visitar, ligue para as que estão perto e, nas que derem abertura, toque em <b>+ Roteiro</b>. Aqui o sistema monta a ordem das visitas, o tempo de carro e a pé entre cada uma e o roteiro pronto para mandar.</p><button type="button" class="btn btn-primario" data-acao="r-aba" data-v="busca">Ir para Empresas em volta</button></div></div></section>`;
     const ini = RT.inicio || rotaLugarSnap(R.lugar);
     const outroLugar = ini && R.lugar && (Math.abs(ini.lat - R.lugar.lat) > 1e-5 || Math.abs(ini.lon - R.lugar.lon) > 1e-5);
     const paradas = (A ? A.linhas : ps.map((p) => ({ p }))).map(({ p, leg, chega, sai }, i) => `<li class="rota-p">
@@ -1117,6 +1117,7 @@
         <li class="rota-p rota-ini"><div class="rota-linha"><span class="rota-n rota-n-ini" aria-hidden="true"></span><div class="rota-info"><span class="t11 fraco rota-et">Saída</span><b>${esc(ini.nome)}</b><span class="t12 fraco">${esc(ini.detalhe)}</span>${outroLugar ? `<button type="button" class="rota-link" data-acao="rota-saida-aqui">Sair de ${esc(R.lugar.nome)}</button>` : ""}</div><div class="rota-hora"><b>${esc(RT.hora)}</b></div></div></li>
         ${paradas}
       </ol>
+      <div id="mapa-rota" class="mapa mapa-rota" role="img" aria-label="Mapa com o trajeto das visitas"></div>
       ${A ? `<details class="rota-des"><summary>Ver o mapinha que vai para o consultor</summary><div class="rota-des-img">${rotaSvg()}</div><p class="t12 fraco">Use <b>Baixar mapinha</b> para salvar como imagem e mandar no WhatsApp junto com o texto.</p></details>` : ""}
       ${A ? `<div class="rota-total"><span><b>${rotaKmTxt(A.kmCarro)}</b> no total</span><span><b>${rotaMin(A.minCarro)}</b> de carro</span><span><b>${rotaMin(A.minPe)}</b> a pé</span><span>Termina por volta de <b>${rotaHora(A.fim)}</b></span></div>` : ""}
       <div class="rota-rodape">${RT.auto ? "" : `<button type="button" class="rota-link" data-acao="rota-auto">Organizar pelo caminho mais curto</button>`}<button type="button" class="rota-link rota-limpa" data-acao="rota-limpar">Limpar roteiro</button></div>
@@ -1130,6 +1131,24 @@
     L.polyline(linha, { color: "#fff", weight: 8, opacity: .9, interactive: false }).addTo(grupo);
     L.polyline(linha, { color: "#16306F", weight: 4, opacity: .9, dashArray: c && c.geo ? null : "8 8", interactive: false }).addTo(grupo);
     RT.paradas.forEach((p, i) => L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "pino-wrap", html: `<div class="pino-num">${i + 1}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] }), zIndexOffset: 1200 }).addTo(grupo).bindTooltip(`<b>${i + 1}. ${esc(p.nome)}</b><span>${esc(p.end)}</span>`, { direction: "top", offset: [0, -14], className: "mapa-dica" }));
+  }
+  // mapa só do roteiro (aba Roteiro de visitas)
+  function desenharMapaRota() {
+    const el = $("#mapa-rota");
+    if (mapa) { mapa.remove(); mapa = null; }
+    if (!el || !window.L || !RT.inicio || !RT.paradas.length) return;
+    mapa = L.map(el, { scrollWheelZoom: false, zoomControl: false }).setView([RT.inicio.lat, RT.inicio.lon], 14);
+    L.control.zoom({ position: "topright", zoomInTitle: "Aproximar", zoomOutTitle: "Afastar" }).addTo(mapa);
+    mapa.attributionControl.setPrefix(false);
+    mapaBase(mapa);
+    mapa.once("click", () => mapa.scrollWheelZoom.enable());
+    camada = L.layerGroup().addTo(mapa);
+    L.marker([RT.inicio.lat, RT.inicio.lon], { icon: L.divIcon({ className: "pino-wrap", html: '<div class="pino-centro"><i></i></div>', iconSize: [26, 26], iconAnchor: [13, 13] }), zIndexOffset: 1000 }).addTo(camada)
+      .bindTooltip(`<b>Saída</b><span>${esc(RT.inicio.nome)}</span>`, { direction: "top", offset: [0, -14], className: "mapa-dica" });
+    rotaNoMapa(mapa, camada);
+    const pts = [RT.inicio, ...RT.paradas].map((p) => [p.lat, p.lon]);
+    if (RT.calc && RT.calc.geo) RT.calc.geo.coordinates.forEach(([lo, la]) => pts.push([la, lo]));
+    mapa.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 17 });
   }
   app.addEventListener("click", async (ev) => {
     const b = ev.target.closest("[data-acao]"); if (!b || !b.dataset.acao.startsWith("rota-") || S.view !== "regiao") return;
@@ -1154,11 +1173,19 @@
     rotaSalvar(); render();
   });
 
+  // Duas partes na Região: achar as empresas em volta e, separado, o roteiro das visitas
+  function regiaoAbas() {
+    const n = RT.paradas.length, a = S.reg.aba;
+    return `<div class="reg-abas" role="tablist"><button type="button" role="tab" class="reg-aba" data-acao="r-aba" data-v="busca" aria-selected="${a !== "rota"}">Empresas em volta</button><button type="button" role="tab" class="reg-aba" data-acao="r-aba" data-v="rota" aria-selected="${a === "rota"}">Roteiro de visitas${n ? `<b>${n}</b>` : ""}</button></div>`;
+  }
   function telaRegiao() {
     const R = S.reg;
+    if (R.aba === "rota") return `<div class="cabeca"><div class="pilha" style="gap:4px"><h1>Roteiro de visitas</h1><p class="fraco" style="margin:0">A ordem das visitas, o tempo entre cada uma e o roteiro pronto para mandar ao consultor.</p></div></div>${regiaoAbas()}${rotaHtml()}`;
     const lista = filtrados(R.rows, R.tipo).sort((a, b) => (R.dist.get(a.cnpj) ?? 99) - (R.dist.get(b.cnpj) ?? 99));
     const cont = (t) => filtrados(R.rows, t).length;
     let html = `<div class="cabeca"><div class="pilha" style="gap:4px"><h1>Prospectar por região</h1><p class="fraco" style="margin:0">Digite o local que a equipe vai visitar e veja as administradoras em volta, da mais perto para a mais longe.</p></div></div>
+    ${regiaoAbas()}
+    ${RT.paradas.length ? `<div class="reg-rota-aviso"><span><b>${RT.paradas.length}</b> ${RT.paradas.length === 1 ? "visita" : "visitas"} no roteiro</span><button type="button" class="rota-link" data-acao="r-aba" data-v="rota">Ver roteiro →</button></div>` : ""}
     <section class="cartao regiao-busca">
       <div class="linha-filtros">
         <div class="campo busca-local"><label for="r-local">Endereço, bairro ou CEP</label><input id="r-local" class="input" placeholder="Ex.: Av. Ana Costa, 300, Santos" value="${esc(R.texto)}" autocomplete="off" role="combobox" aria-expanded="${!!R.lugares.length}" aria-controls="r-sug">
@@ -1175,7 +1202,6 @@
     html += regiaoCobreHtml();
     html += `<div id="mapa" class="mapa" role="img" aria-label="Mapa com as empresas em volta do local escolhido"></div>`;
     html += `<p class="t12 fraco" style="margin:-8px 0 0">${R.carregando ? "Procurando empresas em volta…" : `${fmtN(lista.length)} ${lista.length === 1 ? "empresa" : "empresas"} até ${R.raio < 1 ? R.raio * 1000 + " m" : R.raio + " km"}. A posição vem do endereço da Receita: quando a rua é longa, o ponto pode ficar algumas quadras deslocado.`}</p>`;
-    html += rotaHtml();
     html += `<div class="linha-flex" style="justify-content:flex-end"><button type="button" class="btn btn-sec" data-acao="exportar-regiao" ${lista.length ? "" : "disabled"}>${ICONE.excel} Exportar Excel</button></div>`;
     return html + listaHtml(lista, R.dist) + (S.selRow ? gaveta(painelHtml(), "fechar-painel") : "");
   }
@@ -5625,6 +5651,7 @@
       case "lugar": { const l = S.reg.lugares[+b.dataset.i]; S.reg.lugar = l; S.reg.texto = l.nome + (l.detalhe ? ", " + l.detalhe : ""); S.reg.lugares = []; S.sel = null; S.selRow = null; carregarRegiao(); regiaoCobrir(); break; }
       case "raio": S.reg.raio = +b.dataset.v; carregarRegiao(); break;
       case "r-tipo": S.reg.tipo = b.dataset.v; render(); break;
+      case "r-aba": S.reg.aba = b.dataset.v; render(); window.scrollTo({ top: 0, behavior: "smooth" }); break;
       case "r-cobrir": regiaoCobrir(); break;
       case "usuario": {
         if (b.dataset.op === "recusar" && !b.dataset.certeza) { b.dataset.certeza = "1"; b.textContent = "Clique de novo para recusar"; break; }

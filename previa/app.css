@@ -3707,3 +3707,17 @@ main > .pedaco > .lista, main > .lista { flex: none; }
 .reg-cobre.aviso { background: #FFF7E6; border-color: #F3D9A4; color: #7A4B00; }
 .reg-gira { flex: none; width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; border: 3px solid #C9D5EE; border-top-color: var(--azul); animation: reg-gira .9s linear infinite; }
 @keyframes reg-gira { to { transform: rotate(360deg); } }
+/* Região em duas partes: empresas em volta | roteiro (v158) */
+.reg-abas { display: inline-flex; gap: 4px; padding: 5px; border-radius: 14px; background: #fff; border: 1px solid var(--linha); box-shadow: 0 2px 10px rgba(10, 24, 71, .05); align-self: flex-start; max-width: 100%; overflow-x: auto; }
+.reg-aba { border: 0; background: none; padding: 10px 18px; border-radius: 10px; font: 600 14px var(--f); color: #5B6475; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; min-height: 44px; }
+.reg-aba:hover { color: var(--azul); background: var(--azul-claro); }
+.reg-aba[aria-selected="true"] { background: var(--azul); color: #fff; }
+.reg-aba b { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--amarelo); color: var(--azul-escuro); font-size: 12px; display: inline-grid; place-items: center; }
+.reg-rota-aviso { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; padding: 10px 16px; border-radius: 12px; background: var(--azul-claro); border: 1px solid #C9D5EE; color: var(--azul); font-size: 14px; }
+.mapa-rota { height: 420px; }
+.rota-vazio-in { display: flex; gap: 18px; align-items: flex-start; }
+.rota-vazio-in h2 { margin: 0 0 6px; }
+.rota-vazio-in p { margin: 0 0 14px; max-width: 620px; line-height: 1.55; }
+.rota-vazio-ic { flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--azul); color: #fff; }
+.rota-vazio-ic svg { width: 26px; height: 26px; }
+.rota-vazia { padding: 26px; }
