@@ -456,7 +456,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v143
 - Nova página **Na ligação** (Prospecção): roteiro do alô à demo em 5 passos, ganchos por situação, perguntas que acham a dor, diferenciais em linguagem de dono, objeções, o que não fazer e o que registrar.
 
-## v144 (prévia em `previa/`) — Termos de Adesão: o termo abre por cima para revisar
+## v144 — Termos de Adesão: o termo abre por cima para revisar
 - Ao **colar** as informações, o termo abre por cima da página com a cara do documento (cabeçalho, dados do cliente, quem assina, tabela de valores). Tudo é editável ali: campos, testemunhas (+ / ✕) e cada linha da tabela de valores (texto e valor, + Linha, ✕). **Salvar e baixar Word** grava em Termos feitos e baixa o .docx; a página volta limpa para o próximo. Esc ou Voltar fecha sem perder nada; "Revisar e salvar o termo" reabre.
 - Lado esquerdo do termo: o que falta (amarelo), o que foi ajustado (ex.: ano que já passou) e as linhas da mensagem que não foram encaixadas.
 - `termos.js`: lê mensagem sem rótulos (nome da empresa na 1ª linha/negrito, endereço corrido com CEP "29.060-445", pessoas em blocos com CPF/celular/e-mail soltos: 1º bloco = responsável, seguintes = testemunhas), "WhatsApp: R$ 350,00" vira valor (não celular), várias mensalidades (período "janeiro a março/26", "a partir de abril/26", por unidade e "até 1.000 unidades"), CheckPay, WhatsApp, app personalizado (parcelas, mensalidade e nota "Importante"), fidelidade e outros valores. `montarLinhas()` monta a tabela; `preencherTermo()` refaz a tabela de valores do modelo inteira a partir de `d.linhas`.

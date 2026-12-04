@@ -1,16 +1,31 @@
-/* Termos de Adesão · lê a mensagem do cliente (e o cartão CNPJ) e preenche o termo a partir do modelo em Word (.docx).
+/* Termos de Adesão · lê as informações do cliente (do jeito que chegam) e o cartão CNPJ, monta as linhas do termo e preenche o modelo em Word (.docx).
    Usado pela página Termos de Adesão. Funciona no navegador (DOMParser/XMLSerializer nativos + JSZip) e no Node (passando @xmldom/xmldom).
    O modelo é preenchido pelo NOME de cada campo (a célula "Razão social" recebe a razão social, "CEP" o CEP…), então serve
-   tanto o modelo em branco quanto um termo já preenchido: o que estava escrito embaixo do nome é trocado. */
+   tanto o modelo em branco quanto um termo já preenchido: o que estava escrito embaixo do nome é trocado.
+   A tabela de valores é refeita inteira a partir de d.linhas ({ txt, val }), que a pessoa revisa na tela antes de salvar.
+
+   Regras dos termos (combinadas com a Lua, dez/2026):
+   - Razão social: quando vier nome de empresa, é ele. O nome do responsável só vira razão social se a empresa for registrada no nome da pessoa.
+   - A linha da adesão nunca some: sem valor, fica "Isenta".
+   - Proposta Nº: o ano atual.
+   - O app Omeupredio já vem com o SCC Online; "APP Omeupredio Personalizado" só entra nos módulos quando o app personalizado foi contratado.
+   - Testemunhas: só as que vierem nas informações (nenhuma é fixa).
+   - O que não veio fica em branco e é avisado; nada é inventado.
+   - Data com ano que já passou (mais de 2 meses atrás) é erro de digitação: vira o ano seguinte, com aviso. */
 (function (raiz) {
   const NS_W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const NS_W14 = "http://schemas.microsoft.com/office/word/2010/wordml";
   const sa = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const limpa = (s) => String(s || "").replace(/[⁠​ ]/g, " ").replace(/\s+/g, " ").trim();
+  const limpa = (s) => String(s || "").replace(/[⁠​ ]/g, " ").replace(/\s+/g, " ").trim();
   const MESES = ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const MESES_TX = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
   const dd = (n) => String(n).padStart(2, "0");
   const dataBR = (d) => (d ? `${dd(d.getDate())}/${dd(d.getMonth() + 1)}/${d.getFullYear()}` : "");
-  const reais = (n) => "R$ " + n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const reais = (n) => "R$ " + (+n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const num = (s) => +String(s).replace(/[^\d,]/g, "").replace(",", ".");
+  const juntaE = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " e " + xs[xs.length - 1] : xs[0] || "");
+  const maiuscula1 = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
   function maisMeses(d, n) { const r = new Date(d.getFullYear(), d.getMonth() + n, 1); r.setDate(Math.min(d.getDate(), new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate())); return r; }
   // "10/11" sem ano: o ano em que a data fica mais perto de hoje (até 6 meses para trás)
   function lerData(txt, hoje) {
@@ -29,88 +44,221 @@
     return limpa(s);
   }
   const fmtCep = (s) => { const n = docSo(s); return n.length === 8 ? n.slice(0, 5) + "-" + n.slice(5) : limpa(s); };
+  const foneSo = (s) => { const n = docSo(s); return n.length >= 12 && n.startsWith("55") ? n.slice(2) : n; };
+  function fmtFone(s) {
+    const n = foneSo(s);
+    if (n.length === 11) return `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}`;
+    if (n.length === 10) return `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}`;
+    return limpa(s);
+  }
+  const ehCelular = (s) => { const n = foneSo(s); return n.length === 11 && n[2] === "9"; };
 
-  /* ------------------------------------------------------------ 1. ler a mensagem */
+  const RE_CPF = /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/;
+  const RE_CNPJ = /\b\d{2}\.?\d{3}\.?\d{3}\/\d{4}-?\d{2}\b/;
+  const RE_EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
+  const RE_DINHEIRO = /R\$\s*\d/i;
+  const RE_LOGRADOURO = /^(rua|r\.|av\.?|avenida|alameda|al\.|travessa|tv\.|estrada|est\.|rodovia|rod\.|pra[çc]a|p[çc]a\.?|largo|via|viela|servid[aã]o|quadra|qd\.?|setor|conjunto|ladeira|parque|beco|vila)\s/i;
+  const RE_EMPRESA = /\b(ltda|me|eireli|epp|s\/?a|adm|adms|administra\w*|gest[aã]o|gestora|condom[ií]nios?|imobili[aá]ria|im[oó]veis|construtora|incorporadora|contabilidade|cont[aá]bil|servi[cç]os|assessoria|consultoria|empreendimentos|participa[cç][oõ]es|grupo|group|associa[cç][aã]o|s[ií]ndico profissional|sindicatura|solu[cç][oõ]es|neg[oó]cios|corretora|holding)\b/i;
+  const RE_COMPLEMENTO = /^(sala|salas|sl\.?|apto?\.?|apartamento|conj\.?|conjunto|cj\.?|bloco|bl\.?|andar|loja|lj\.?|casa|fundos|lote|lt\.?|galp[aã]o|box|torre|edif[ií]cio|ed\.?|km)\b/i;
+  const ehNomeDePessoa = (s) => /^[A-Za-zÀ-ÿ'.\s-]+$/.test(s) && s.trim().split(/\s+/).length >= 2 && s.length <= 80;
+
+  /* ------------------------------------------------------------ 1. ler as informações */
+  // "Rua Doutor Moacyr Gonçalves, nº 420, sala 10 - Jardim da Penha, Vitória- ES - CEP: 29.060-445"
   // "Avenida Vicente de Carvalho, 120 – Praia do Sonho – Itanhaém/SP Cep: 11746-040"
   function lerEndereco(v) {
     const r = {}; let s = limpa(v);
-    const cep = s.match(/(?:cep[:\s]*)?(\d{5})-?(\d{3})\b/i); if (cep) { r.cep = cep[1] + "-" + cep[2]; s = s.replace(cep[0], " "); }
-    s = s.replace(/\bcep\b[:\s]*/i, " ").trim();
-    const cu = s.match(/([A-Za-zÀ-ú' .]+?)\s*[\/-]\s*([A-Z]{2})\b(?!.*\b[A-Z]{2}\b)/); if (cu) { r.cidade = limpa(cu[1]); r.uf = cu[2]; s = s.replace(cu[0], " "); }
-    const partes = s.split(/\s+[–—-]\s+|\s*;\s*|\s*\|\s*/).map(limpa).filter(Boolean);
-    if (partes.length) {
-      let lg = partes.shift();
-      const n = lg.match(/,?\s*(?:n[ºo°.]*\s*)?(\d+[A-Za-z]?)\s*(?:,\s*(.+))?$/);
-      if (n && n.index > 3) { r.numero = n[1]; if (n[2]) r.complemento = limpa(n[2]); lg = lg.slice(0, n.index); }
-      r.logradouro = limpa(lg.replace(/,\s*$/, ""));
+    const cep = s.match(/(?:cep[:.\s]*)?\b(\d{2})\.?(\d{3})-?(\d{3})\b/i); if (cep) { r.cep = cep[1] + cep[2] + "-" + cep[3]; s = s.replace(cep[0], " "); }
+    s = limpa(s.replace(/\bcep\b[:.\s]*/gi, " ")).replace(/[\s,.;:–—-]+$/, "");
+    const cu = s.match(/(?:^|[,–—-]\s*|\s)([A-Za-zÀ-ÿ' .]+?)\s*[\/,–—-]\s*([A-Z]{2})$/);
+    if (cu && UFS.includes(cu[2])) { r.cidade = limpa(cu[1]); r.uf = cu[2]; s = s.slice(0, cu.index).replace(/[\s,;–—-]+$/, ""); }
+    else { const so = s.match(/[\s,–—-]([A-Z]{2})$/); if (so && UFS.includes(so[1])) { r.uf = so[1]; s = s.slice(0, so.index).replace(/[\s,;–—-]+$/, ""); } }
+    const partes = s.split(/\s+[–—-]\s+|\s*[;|]\s*|,\s*|\s+[–—-](?=\s*[A-Za-zÀ-ÿ])/).map(limpa).filter(Boolean);
+    if (!partes.length) return r;
+    let lg = partes.shift();
+    const fimNum = lg.match(/\s(?:n[ºo°.]*\s*)?(\d+[A-Za-z]?|s\/?n)$/i); if (fimNum && fimNum.index > 3) { r.numero = fimNum[1].toUpperCase() === "SN" ? "S/N" : fimNum[1]; lg = lg.slice(0, fimNum.index); }
+    r.logradouro = limpa(lg);
+    const resto = [];
+    for (const p of partes) {
+      const n = p.match(/^(?:n[ºo°.]*\s*|n[uú]mero\s*)?(\d+[A-Za-z]?|s\/?n)$/i);
+      if (n && !r.numero) { r.numero = /^s\/?n$/i.test(n[1]) ? "S/N" : n[1]; continue; }
+      if (RE_COMPLEMENTO.test(p) && !r.complemento) { r.complemento = maiuscula1(p); continue; }
+      resto.push(p);
     }
-    if (partes.length) r.bairro = partes.shift();
-    if (partes.length && !r.cidade) r.cidade = partes.shift();
+    if (resto.length) r.bairro = resto.shift();
+    if (resto.length && !r.cidade) r.cidade = resto.shift();
     return r;
   }
-  function lerMensagem(texto, hoje) {
-    hoje = hoje || new Date();
-    const d = { cliente: "", doc: "", cnpj: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "", cep: "", telefone: "", celular: "", inscricao: "",
-      resp: { nome: "", cpf: "", email: "" }, testemunhas: [], adesao: null, mensal: null, naoEntendi: [] };
-    const linhas = String(texto || "").split(/\r?\n/).map((l) => limpa(l.replace(/^[\s\-*•·–]+/, ""))).filter(Boolean);
-    const test = (i) => (d.testemunhas[i] = d.testemunhas[i] || { nome: "", cpf: "", email: "" });
-    for (const l of linhas) {
-      const m = l.match(/^([^:]{2,80}):\s*(.*)$/);
-      if (!m) {
-        const c = l.match(/\bcliente\s+(.+?)\s*[:.]?$/i); if (c && !d.cliente) { d.cliente = c[1]; continue; }
-        if (/parcela|mensalidade|ades[aã]o/i.test(l)) lerValores(l, d, hoje); else d.naoEntendi.push(l);
-        continue;
-      }
-      const k = sa(m[1]), v = limpa(m[2]);
-      if (/^(lua|ola|oi|bom dia|boa tarde)\b/.test(k) || /favor|preparar/.test(k)) { const c = l.match(/\bcliente\s+(.+?)\s*[:.]?$/i); if (c && !d.cliente) d.cliente = c[1]; continue; }
-      if (!v) continue;
-      const ehTest = /testemunha/.test(k);
-      if (/endereco/.test(k)) Object.assign(d, lerEndereco(v));
-      else if (/^(cep)$/.test(k)) d.cep = fmtCep(v);
-      else if (/^bairro/.test(k)) d.bairro = v;
-      else if (/^(cidade|municipio)/.test(k)) { const cu = v.match(/^(.+?)\s*[\/-]\s*([A-Z]{2})$/); if (cu) { d.cidade = cu[1]; d.uf = cu[2]; } else d.cidade = v; }
-      else if (/^(uf|estado)$/.test(k)) d.uf = v.toUpperCase().slice(0, 2);
-      else if (/^(numero|n[ºo°])$/.test(k)) d.numero = v;
-      else if (/^complemento/.test(k)) d.complemento = v;
-      else if (/razao social|nome (da|do) (empresa|cliente|administradora|imobiliaria|construtora|condominio)|^cliente$|^empresa$/.test(k)) d.cliente = v;
-      else if (/\bcnpj\b/.test(k) && !/cpf/.test(k)) { d.cnpj = fmtDoc(v); d.doc = d.cnpj; }
-      else if (/\bcpf\b/.test(k)) { if (ehTest) test(0).cpf = fmtDoc(v); else d.resp.cpf = fmtDoc(v); }
-      else if (/e-?mail/.test(k)) { if (ehTest) test(d.testemunhas.length && !test(d.testemunhas.length - 1).email ? d.testemunhas.length - 1 : 0).email = v; else d.resp.email = v; }
-      else if (/inscricao municipal/.test(k)) d.inscricao = v;
-      else if (/celular|whats/.test(k)) d.celular = v;
-      else if (/telefone|fone/.test(k)) d.telefone = v;
-      else if (ehTest) { const t = d.testemunhas.find((x) => !x.nome) || test(d.testemunhas.length); t.nome = v; }
-      else if (/proprietario|responsavel|socio|dono|sindic|representante|nome/.test(k)) d.resp.nome = v;
-      else if (/parcela|ades|mensal|vencimento|valor/.test(k)) lerValores(m[1] + " " + v, d, hoje);
-      else d.naoEntendi.push(l);
+
+  // ano que já passou há mais de 2 meses: erro de digitação, vai para o ano seguinte
+  function anoCerto(d, hoje, avisos, como) {
+    if (!d) return d;
+    if ((hoje - d) / 864e5 > 60) {
+      const n = new Date(d); n.setFullYear(n.getFullYear() + 1);
+      avisos.push(`${como || dataBR(d)}: o ano ${d.getFullYear()} já passou, então usei ${n.getFullYear()}. Confira.`);
+      return n;
     }
-    if (!d.doc) d.doc = d.cnpj || d.resp.cpf;
     return d;
   }
-  // "Vencimento da adesão primeira parcela em 10/11. 3x de R$ 280,00." / "mensalidade a partir de dezembro R$ 790,00"
-  function lerValores(l, d, hoje) {
-    const t = sa(l), valor = l.match(/R\$\s*([\d.]+,\d{2}|\d+)/i);
-    if (/mensal/.test(t)) {
-      const m = d.mensal = d.mensal || { valor: 0, inicio: null, mes: null };
-      if (valor) m.valor = num(valor[1]);
-      const data = lerData(l, hoje); if (data) m.inicio = data;
-      else { const mi = MESES.findIndex((x) => t.includes(x)); if (mi >= 0) m.mes = mi; }
+  // "janeiro a março/26", "abril/26", "a partir de dezembro", "dez/2026"
+  function lerMeses(l, hoje, avisos) {
+    const t = sa(l), achados = [];
+    const re = /\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?(?:\s*(?:\/|de)\s*(\d{4}|\d{2})\b)?/g;
+    let m;
+    while ((m = re.exec(t))) {
+      const mes = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"].indexOf(m[1]);
+      const ex = m[0].replace(/[^a-z]/g, "");
+      if (m[1] === "mai" && !/^maio/.test(ex) && ex !== "mai") continue; // "mais", "maior"
+      if (m[1] === "set" && !/^set(embro)?$/.test(ex)) continue;
+      if (m[1] === "mar" && !/^mar(co)?$/.test(ex)) continue;
+      if (m[1] === "jun" && !/^jun(ho)?$/.test(ex)) continue;
+      if (m[1] === "out" && !/^out(ubro)?$/.test(ex)) continue;
+      let ano = m[2] ? +m[2] : null; if (ano && ano < 100) ano += 2000;
+      achados.push({ mes, ano });
+    }
+    if (!achados.length) return [];
+    const comAno = achados.find((x) => x.ano);
+    for (const x of achados) if (!x.ano && comAno) x.ano = comAno.ano - (x.mes > comAno.mes ? 1 : 0);
+    for (const x of achados) if (!x.ano) x.ano = hoje.getFullYear() + (x.mes < hoje.getMonth() ? 1 : 0);
+    const fim = new Date(achados[achados.length - 1].ano, achados[achados.length - 1].mes + 1, 0);
+    if ((hoje - fim) / 864e5 > 60) {
+      const antes = achados.map((x) => `${MESES_TX[x.mes]}/${x.ano}`).join(" a ");
+      for (const x of achados) x.ano++;
+      avisos.push(`${maiuscula1(antes)}: esse período já passou, então usei ${achados[achados.length - 1].ano}. Confira.`);
+    }
+    return achados;
+  }
+  // valores em reais da linha: o principal, o "por unidade" e o que vem depois do valor ("por condomínio", "fixo")
+  function lerDinheiro(l) {
+    const xs = []; const re = /R\$\s*([\d.]+(?:,\d{1,2})?)(\s*(?:por|\/)\s*(?:unidade|unid\.?|un\.?)\b)?/gi; let m;
+    while ((m = re.exec(l))) xs.push({ v: num(m[1]), porUnid: !!m[2], fim: re.lastIndex });
+    const principal = xs.find((x) => !x.porUnid) || null, unid = xs.find((x) => x.porUnid) || null;
+    return { principal, unid, todos: xs };
+  }
+  function lerValor(l, d, hoje, rotulo) {
+    const t = sa(l), din = lerDinheiro(l), datas = (l.match(/\d{1,2}\/\d{1,2}(?:\/\d{2,4})?/g) || []);
+    const data1 = datas.length ? anoCerto(lerData(datas[0], hoje), hoje, d.avisos) : null;
+    const depois = din.principal ? sa(l.slice(din.principal.fim)) : "";
+    if (/check\s?pay/.test(t)) { d.itens.push({ tipo: "checkpay", valor: din.principal?.v || 0, porCond: /por cond/.test(t), fixo: /fixo/.test(t), comprovantes: /comprovante/.test(t), inicio: data1 }); return; }
+    if (/whats/.test(t)) { d.itens.push({ tipo: "whatsapp", valor: din.principal?.v || 0, inicio: data1 }); return; }
+    if (/personaliz/.test(t) && /\b(app|aplicativo)\b/.test(t)) {
+      d.appPersonalizado = true;
+      if (/mensal/.test(t)) d.itens.push({ tipo: "app_mensal", valor: din.principal?.v || 0, inicio: data1 });
+      else { const x = t.match(/(\d+)\s*(x|vezes)/), parc = x ? +x[1] : 1, porParc = /(\d+)\s*(x|vezes)\s*(de)?\s*r\$/.test(t);
+        const v = din.principal?.v || 0; d.itens.push({ tipo: "app", parcelas: parc, valorParcela: porParc ? v : v / parc, total: porParc ? v * parc : v, primeira: data1 }); }
       return;
     }
-    if (/ades|parcela|implant/.test(t)) {
+    if (/fidelidade|multa/.test(t)) { d.itens.push({ tipo: "fidelidade", txt: limpa(l) }); return; }
+    if (/\bades|implant|treinamento/.test(t) || (/parcela/.test(t) && !/mensal/.test(t))) {
       const a = d.adesao = d.adesao || { parcelas: 1, valor: 0, primeira: null, isento: false };
-      if (/isent|gratis|sem custo/.test(t)) a.isento = true;
+      if (/isent|gratis|sem custo|nao (tem|ha|havera) (adesao|custo)/.test(t)) a.isento = true;
       const x = t.match(/(\d+)\s*(x|vezes)/); if (x) a.parcelas = +x[1]; else if (/a vista/.test(t)) a.parcelas = 1;
-      if (valor) a.valor = num(valor[1]); // valor de cada parcela
-      const data = lerData(l, hoje); if (data) a.primeira = data;
+      if (din.principal) { const porParc = /(\d+)\s*(x|vezes)\s*(de)?\s*r\$/.test(t) || /parcela/.test(t); a.valor = porParc || a.parcelas === 1 ? din.principal.v : din.principal.v / a.parcelas; }
+      if (data1) a.primeira = data1;
+      return;
     }
+    if (/mensal/.test(t)) {
+      const meses = lerMeses(l.replace(/R\$.*$/, ""), hoje, d.avisos);
+      if (!din.principal && !din.unid) { if (data1) d.mensalVenc = data1; else if (meses.length) d.itens.push({ tipo: "mensal", valor: 0, de: meses[0] }); return; }
+      const ate = t.match(/ate\s*([\d.]+)\s*unidade/);
+      d.itens.push({ tipo: "mensal", valor: din.principal?.v || 0, unid: din.unid?.v || 0, ateUnid: ate ? ate[1] : "", minimo: /minimo/.test(t) || !!din.unid,
+        de: meses.length > 1 || /\bde\s+[a-z]+\s+a\b/.test(t) ? meses[0] : (meses[0] || null), ate: meses.length > 1 ? meses[meses.length - 1] : null, inicio: meses.length ? null : data1, depois });
+      return;
+    }
+    if (din.principal) { d.itens.push({ tipo: "outro", txt: maiuscula1(limpa(rotulo || l.replace(/R\$\s*[\d.,]+.*$/, "").replace(/[:\-–]\s*$/, ""))), valor: din.principal.v, depois: limpa(l.slice(din.principal.fim)) }); return; }
+    d.naoEntendi.push(l);
   }
-  // completa as datas: parcelas mês a mês a partir da primeira; mensalidade no mesmo dia das parcelas
+
+  function lerMensagem(texto, hoje) {
+    hoje = hoje || new Date();
+    const d = { cliente: "", fantasia: "", doc: "", cnpj: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "", cep: "", telefone: "", celular: "", inscricao: "",
+      consultor: "", resp: { nome: "", cpf: "", email: "" }, testemunhas: [], adesao: null, mensal: null, mensalVenc: null, itens: [], appPersonalizado: false, avisos: [], naoEntendi: [] };
+    let atual = null, proximo = null; // pessoa do bloco atual; papel anunciado ("Testemunha:" sozinho na linha)
+    const pessoa = (nome, papel) => {
+      papel = papel || proximo; proximo = null;
+      if (papel !== "test" && (papel === "resp" || !d.resp.nome)) { if (d.resp.nome && papel !== "resp") return pessoa(nome, "test"); d.resp.nome = nome; atual = d.resp; return atual; }
+      const t = { nome, cpf: "", email: "" }; d.testemunhas.push(t); atual = t; return t;
+    };
+    const daPessoa = (campo, v) => { // CPF ou e-mail sem dizer de quem: da pessoa do bloco; senão do responsável
+      if (atual && !atual[campo]) { atual[campo] = v; return; }
+      if (!d.resp[campo]) { d.resp[campo] = v; return; }
+      const t = d.testemunhas.find((x) => !x[campo]); if (t) t[campo] = v; else d.naoEntendi.push(v);
+    };
+    const fone = (v) => { const f = fmtFone(v); if (ehCelular(v) ? !d.celular : d.telefone) { if (!d.celular) d.celular = f; else if (!d.telefone) d.telefone = f; } else d.telefone = f; };
+    const empresa = (v) => { if (!d.cliente) d.cliente = v; };
+    let primeira = true;
+    for (const bruta of String(texto || "").split(/\r?\n/)) {
+      const negrito = /^\s*[*_].*[*_]\s*$/.test(bruta);
+      const l = limpa(bruta.replace(/^[\s\-*•·–_>]+/, "").replace(/[*_]+\s*$/, "").replace(/\*/g, ""));
+      if (!l) { atual = null; continue; }
+      const ehPrimeira = primeira; primeira = false;
+      const m = l.match(/^([^:]{2,60}?):\s*(.*)$/);
+      const k = m ? sa(m[1]) : "", v = m ? limpa(m[2]) : "";
+      // saudação / pedido ("Lua, favor preparar o termo do cliente X")
+      if (/^(lua|ola|oi|bom dia|boa tarde|boa noite|segue|seguem|favor)\b/.test(sa(l))) { const c = l.match(/\bcliente\s+(.+?)\s*[:.]?$/i); if (c) empresa(c[1]); continue; }
+      if (m && !RE_DINHEIRO.test(m[1]) && !/^https?$/i.test(m[1])) {
+        const ehTest = /testemunha/.test(k);
+        if (!v) { // cabeçalho: "Testemunha:", "Responsável:", "SCC Online:"
+          if (ehTest) proximo = "test"; else if (/responsavel|proprietario|socio|dono|sindic|representante|contratante/.test(k)) proximo = "resp";
+          atual = null; continue;
+        }
+        if (RE_DINHEIRO.test(v) || (/mensal|\bades|parcela|vencimento|valor|check|fidelidade|multa|implant|treinamento|isent/.test(k) && !/(telefone|fone|celular|cpf|cnpj|e-?mail)/.test(k))) { lerValor(l, d, hoje, m[1]); continue; }
+        if (/whats/.test(k) && docSo(v).length >= 10) { fone(v); continue; }
+        if (/endereco|logradouro/.test(k) && !/eletronico/.test(k)) { Object.assign(d, Object.fromEntries(Object.entries(lerEndereco(v)).filter(([, x]) => x))); continue; }
+        if (/^cep$/.test(k)) { d.cep = fmtCep(v); continue; }
+        if (/^bairro/.test(k)) { d.bairro = v; continue; }
+        if (/^(cidade|municipio)/.test(k)) { const cu = v.match(/^(.+?)\s*[\/-]\s*([A-Z]{2})$/); if (cu) { d.cidade = cu[1]; d.uf = cu[2]; } else d.cidade = v; continue; }
+        if (/^(uf|estado)$/.test(k)) { d.uf = v.toUpperCase().slice(0, 2); continue; }
+        if (/^(numero|n[ºo°])$/.test(k)) { d.numero = v; continue; }
+        if (/^complemento/.test(k)) { d.complemento = v; continue; }
+        if (/consultor|vendedor|agente comercial/.test(k)) { d.consultor = v; continue; }
+        if (/razao social/.test(k)) { d.cliente = v; continue; }
+        if (/nome fantasia|fantasia/.test(k)) { d.fantasia = v; continue; }
+        if (/nome (da|do) (empresa|cliente|administradora|imobiliaria|construtora|condominio)|^cliente$|^empresa$|^administradora$/.test(k)) { empresa(v); continue; }
+        if (/\bcnpj\b/.test(k) && !/cpf/.test(k)) { d.cnpj = fmtDoc(v); continue; }
+        if (/cpf ?\/ ?cnpj|cnpj ?\/ ?cpf/.test(k)) { const n = docSo(v); if (n.length === 14) d.cnpj = fmtDoc(v); else daPessoa("cpf", fmtDoc(v)); continue; }
+        if (/\bcpf\b/.test(k)) { if (ehTest) { const t = d.testemunhas.find((x) => !x.cpf) || pessoa("", "test"); t.cpf = fmtDoc(v); } else if (/responsavel|proprietario|socio/.test(k)) d.resp.cpf = fmtDoc(v); else daPessoa("cpf", fmtDoc(v)); continue; }
+        if (/e-?mail/.test(k)) { const em = (v.match(RE_EMAIL) || [v])[0]; if (ehTest) { const t = d.testemunhas.find((x) => !x.email) || pessoa("", "test"); t.email = em; } else if (/responsavel|proprietario|socio/.test(k)) d.resp.email = em; else daPessoa("email", em); continue; }
+        if (/inscricao municipal|^im$/.test(k)) { d.inscricao = v; continue; }
+        if (/celular|telefone|fone|contato tel/.test(k) && docSo(v).length >= 8) { fone(v); continue; }
+        if (ehTest || /proprietario|responsavel|socio|dono|sindic|representante|contratante|^nome( completo)?$|assinante/.test(k)) {
+          const cpf = v.match(RE_CPF), em = v.match(RE_EMAIL);
+          const nome = limpa(v.replace(RE_CPF, "").replace(RE_EMAIL, "").replace(/\bcpf\b[:\s]*/i, "").replace(/[,;|–—-]+\s*$/, "").replace(/\s[,;|–—-]\s/g, " "));
+          const p = pessoa(nome, ehTest ? "test" : /\bnome\b/.test(k) ? null : "resp"); if (cpf) p.cpf = cpf[0]; if (em) p.email = em[0];
+          continue;
+        }
+        if (/produto|sistema|^scc|^scl|^wo$|^sfp/.test(k)) continue;
+      }
+      // linha sem rótulo: reconhece pelo formato
+      const so = docSo(l);
+      if (RE_CNPJ.test(l) && so.length === 14 && l.replace(RE_CNPJ, "").replace(/\bcnpj\b[:\s]*/i, "").trim().length < 3) { d.cnpj = fmtDoc(l.match(RE_CNPJ)[0]); continue; }
+      if (/^(cpf[:\s]*)?\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/i.test(l)) { daPessoa("cpf", fmtDoc(l)); continue; }
+      if (RE_EMAIL.test(l) && l.replace(RE_EMAIL, "").replace(/e-?mail[:\s]*/i, "").trim().length < 3) { daPessoa("email", l.match(RE_EMAIL)[0]); continue; }
+      if (/^[\d\s()+.\-]+$/.test(l) && so.length >= 10 && so.length <= 13) { fone(l); continue; }
+      if (RE_DINHEIRO.test(l) || /\b(isent[ao]|mensalidade|fidelidade|multa)\b/i.test(l)) { lerValor(l, d, hoje); continue; }
+      if (RE_LOGRADOURO.test(l) || (/\b\d{2}\.?\d{3}-\d{3}\b/.test(l) && /,/.test(l))) { Object.assign(d, Object.fromEntries(Object.entries(lerEndereco(l)).filter(([, x]) => x))); continue; }
+      const c = l.match(/\bcliente\s+(.+?)\s*[:.]?$/i); if (c) { empresa(c[1]); continue; }
+      if (/^[A-Za-zÀ-ÿ0-9'.&\s\/-]+$/.test(l) && l.length <= 90) {
+        const caps = l === l.toUpperCase() && /[A-Z]/.test(l);
+        if (!d.cliente && (RE_EMPRESA.test(l) || ((negrito || caps) && ehPrimeira))) { d.cliente = l; continue; }
+        if (ehNomeDePessoa(l) && !RE_EMPRESA.test(l)) { pessoa(l); continue; }
+        if (!d.cliente && ehPrimeira) { d.cliente = l; continue; }
+      }
+      d.naoEntendi.push(l);
+    }
+    d.doc = d.cnpj || (!d.cliente || d.cliente === d.resp.nome ? d.resp.cpf : "");
+    d.testemunhas = d.testemunhas.filter((t) => t.nome || t.cpf || t.email);
+    // compatibilidade: a primeira mensalidade também fica em d.mensal
+    const m1 = d.itens.find((x) => x.tipo === "mensal");
+    if (m1) d.mensal = { valor: m1.valor, inicio: m1.inicio || d.mensalVenc || null, mes: m1.de ? m1.de.mes : null };
+    return d;
+  }
+  // completa as datas: parcelas mês a mês a partir da primeira
   function calcular(d, hoje) {
     hoje = hoje || new Date();
     const a = d.adesao, m = d.mensal;
     if (a && a.primeira) a.datas = Array.from({ length: a.parcelas || 1 }, (_, i) => maisMeses(a.primeira, i));
     if (a) a.total = a.isento ? 0 : (a.valor || 0) * (a.parcelas || 1);
+    for (const x of d.itens || []) if (x.tipo === "app" && x.primeira) x.datas = Array.from({ length: x.parcelas || 1 }, (_, i) => maisMeses(x.primeira, i));
     if (m && !m.inicio && m.mes != null) {
       const dia = a?.primeira ? a.primeira.getDate() : 10, base = a?.primeira || hoje;
       let ano = base.getFullYear(); if (m.mes < base.getMonth()) ano++;
@@ -119,7 +267,60 @@
     return d;
   }
 
-  /* ------------------------------------------------------------ 2. cartão CNPJ (texto do PDF da Receita) */
+  /* ------------------------------------------------------------ 2. as linhas da tabela de valores */
+  const MODULOS_SCC = ["SCC Online", "Emissão de NFSe", "Integração Bancária", "Boleto por e-mail", "EFD Reinf"];
+  function modulosPadrao(produto, app) {
+    if (!produto || /scc/i.test(produto)) { const xs = [...MODULOS_SCC]; if (app) xs.splice(1, 0, "APP Omeupredio Personalizado"); return xs; }
+    return [produto];
+  }
+  const mesAno = (x) => `${MESES_TX[x.mes]}/${x.ano}`;
+  function textoAdesao(d) {
+    const a = d.adesao, p = d.produto || "SCC Online";
+    if (!a || a.isento || !(a.valor > 0)) return { txt: `Valor de adesão ${p} + Treinamento`, val: "Isenta" };
+    const datas = (a.datas || []).map(dataBR);
+    const como = (a.parcelas || 1) > 1 ? `${a.parcelas} vezes de ${reais(a.valor)}` : "à vista";
+    const venc = datas.length ? (datas.length > 1 ? `, sendo os vencimentos nos dias ${juntaE(datas)}` : `, com vencimento em ${datas[0]}`) : "";
+    return { txt: `Valor de adesão ${p} + Treinamento (${como}${venc})`, val: reais((a.valor || 0) * (a.parcelas || 1)) };
+  }
+  // linhas = [{ txt, val, tipo }]: módulos, adesão (sempre), mensalidades, app personalizado, CheckPay, WhatsApp, outros, fidelidade
+  function montarLinhas(d, op = {}) {
+    const p = d.produto || "SCC Online", app = !!(d.appPersonalizado || op.appPersonalizado), L = [];
+    const mods = op.modulos || (Array.isArray(d.modulos) && d.modulos.length ? d.modulos : null) || modulosPadrao(p, app);
+    L.push({ tipo: "modulos", txt: `Módulos contratados: ${juntaE(mods)}.`, val: "" });
+    const a = textoAdesao(d); L.push({ tipo: "adesao", ...a });
+    const itens = d.itens || [];
+    // termo antigo (salvo antes das linhas): só tinha uma mensalidade em d.mensal
+    if (!d.itens && d.mensal && (d.mensal.valor || d.mensal.inicio)) itens.push({ tipo: "mensal", valor: d.mensal.valor || 0, inicio: d.mensal.inicio ? new Date(d.mensal.inicio) : null });
+    const mensais = itens.filter((x) => x.tipo === "mensal");
+    mensais.forEach((x, i) => {
+      let quando = "";
+      if (x.de && x.ate) quando = ` de ${MESES_TX[x.de.mes]} a ${mesAno(x.ate)}`;
+      else if (x.de) quando = ` a partir de ${mesAno(x.de)}`;
+      else if (x.inicio) quando = ` a partir de ${dataBR(x.inicio)}`;
+      if (i === 0 && d.mensalVenc) quando = quando ? `${quando}, com vencimento a partir de ${dataBR(d.mensalVenc)}` : ` a partir de ${dataBR(d.mensalVenc)}`;
+      let txt = `Mensalidade ${p}${quando}.`;
+      if (x.unid) txt += ` Sendo ${reais(x.unid)} por unidade${x.ateUnid ? `, valor fixo até ${x.ateUnid} unidades` : ""}.`;
+      L.push({ tipo: "mensal", txt, val: x.valor ? reais(x.valor) + (x.minimo ? " mínimo" : "") : "" });
+    });
+    for (const x of itens.filter((y) => y.tipo === "app")) {
+      const datas = (x.datas || []).map(dataBR);
+      const forma = x.parcelas > 1 ? ` - Forma de pagamento: ${x.parcelas} vezes de ${reais(x.valorParcela)}${datas.length ? `, com vencimentos mensais nas seguintes datas: ${juntaE(datas)}` : ""}.` : datas.length ? ` - Vencimento em ${datas[0]}.` : "";
+      L.push({ tipo: "app", txt: `Personalização do APP Omeuprédio Plus para iOS e Android${forma}`, val: x.total ? reais(x.total) : "" });
+    }
+    for (const x of itens.filter((y) => y.tipo === "app_mensal"))
+      L.push({ tipo: "app_mensal", txt: `Mensalidade do APP Personalizado (inclui as atualizações e melhorias desenvolvidas conforme planejamento da empresa contratada no APP Omeuprédio Plus)${x.inicio ? `. Gerar cobrança a partir de ${dataBR(x.inicio)}` : ""}.`, val: x.valor ? reais(x.valor) : "" });
+    if (app && itens.some((y) => y.tipo === "app" || y.tipo === "app_mensal"))
+      L.push({ tipo: "nota_app", txt: "Importante: O investimento não inclui a personalização do portal Omeuprédio, apenas do aplicativo (iOS e Android). Os usuários do aplicativo não precisarão colocar o código da administradora, apenas o login e senha. O logo e as cores da administradora serão utilizados no aplicativo personalizado.", val: "" });
+    for (const x of itens.filter((y) => y.tipo === "checkpay"))
+      L.push({ tipo: "checkpay", txt: `Valor mensal CheckPay${x.comprovantes ? " + Comprovantes" : ""}${x.inicio ? ` a partir de ${dataBR(x.inicio)}.` : ""}`, val: x.valor ? reais(x.valor) + (x.porCond ? " por condomínio" : x.fixo ? " fixo" : "") : "" });
+    for (const x of itens.filter((y) => y.tipo === "whatsapp"))
+      L.push({ tipo: "whatsapp", txt: `Valor mensal WhatsApp${x.inicio ? ` a partir de ${dataBR(x.inicio)}` : ""}`, val: x.valor ? reais(x.valor) : "" });
+    for (const x of itens.filter((y) => y.tipo === "outro")) L.push({ tipo: "outro", txt: x.txt, val: reais(x.valor) + (x.depois ? " " + x.depois : "") });
+    for (const x of itens.filter((y) => y.tipo === "fidelidade")) L.push({ tipo: "fidelidade", txt: x.txt, val: "" });
+    return L;
+  }
+
+  /* ------------------------------------------------------------ 3. cartão CNPJ (texto do PDF da Receita) */
   const ROTULOS_CNPJ = ["NUMERO DE INSCRICAO", "DATA DE ABERTURA", "NOME EMPRESARIAL", "TITULO DO ESTABELECIMENTO", "PORTE", "CODIGO E DESCRICAO", "CODIGO E DESCRICAO DA NATUREZA",
     "LOGRADOURO", "NUMERO", "COMPLEMENTO", "CEP", "BAIRRO/DISTRITO", "MUNICIPIO", "UF", "ENDERECO ELETRONICO", "TELEFONE", "ENTE FEDERATIVO", "SITUACAO CADASTRAL", "DATA DA SITUACAO",
     "MOTIVO DE SITUACAO", "SITUACAO ESPECIAL", "DATA DA SITUACAO ESPECIAL", "COMPROVANTE DE INSCRICAO", "REPUBLICA FEDERATIVA"];
@@ -136,15 +337,23 @@
     for (const k of Object.keys(r)) if (!r[k]) delete r[k];
     return r;
   }
+  // razão social que é só o nome de uma pessoa (empresário individual): melhor usar o nome da empresa, se houver
+  const razaoEhPessoa = (razao, fantasia) => !!razao && !RE_EMPRESA.test(razao) && /^[A-ZÀ-Ý' ]+( \d{11})?$/.test(razao.trim()) && !!fantasia && RE_EMPRESA.test(fantasia);
 
-  /* ------------------------------------------------------------ 3. preencher o modelo */
+  /* ------------------------------------------------------------ 4. preencher o modelo */
   const filhos = (el, nome) => Array.from(el.childNodes).filter((n) => n.nodeType === 1 && n.localName === nome);
   const todos = (el, nome) => Array.from(el.getElementsByTagNameNS(NS_W, nome));
   const textoP = (p) => todos(p, "t").map((t) => t.textContent).join("");
+  // tira os ids de parágrafo (copiados ficariam repetidos)
+  function semIds(el) {
+    const xs = [el, ...Array.from(el.getElementsByTagName("*"))];
+    for (const x of xs) { if (x.removeAttributeNS) { x.removeAttributeNS(NS_W14, "paraId"); x.removeAttributeNS(NS_W14, "textId"); } }
+    return el;
+  }
   // deixa o parágrafo com um texto só, mantendo a formatação do primeiro pedaço
   function poeTexto(doc, p, texto) {
     const rs = filhos(p, "r"); let r = rs.find((x) => todos(x, "t").length) || rs[0];
-    if (!r) { r = doc.createElementNS(NS_W, "w:r"); p.appendChild(r); }
+    if (!r) { r = doc.createElementNS(NS_W, "w:r"); const rp = filhos(p, "pPr")[0] && filhos(filhos(p, "pPr")[0], "rPr")[0]; if (rp) r.appendChild(rp.cloneNode(true)); p.appendChild(r); }
     for (const x of filhos(p, "r")) if (x !== r) p.removeChild(x);
     for (const x of Array.from(r.childNodes)) if (x.localName !== "rPr") r.removeChild(x);
     const t = doc.createElementNS(NS_W, "w:t"); t.setAttribute("xml:space", "preserve"); t.textContent = texto; r.appendChild(t);
@@ -154,8 +363,8 @@
   function poeValor(doc, tc, linhas, semRotulo) {
     const ps = filhos(tc, "p"), rot = semRotulo ? null : ps[0], vals = semRotulo ? ps : ps.slice(1);
     let modelo = vals.find((p) => textoP(p).trim()) || vals[0];
-    if (!modelo) { modelo = rot.cloneNode(true); for (const sz of todos(modelo, "sz").concat(todos(modelo, "szCs"))) sz.parentNode.removeChild(sz); tc.appendChild(modelo); }
-    const base = modelo.cloneNode(true);
+    if (!modelo) { modelo = rot.cloneNode(true); for (const sz of todos(modelo, "sz").concat(todos(modelo, "szCs"))) sz.parentNode.removeChild(sz); for (const x of todos(modelo, "pStyle")) x.parentNode.removeChild(x); tc.appendChild(modelo); }
+    const base = semIds(modelo.cloneNode(true));
     for (const p of filhos(tc, "p")) if (p !== rot) tc.removeChild(p);
     const lista = linhas.length ? linhas : [""];
     for (const l of lista) { const p = base.cloneNode(true); poeTexto(doc, p, l); tc.appendChild(p); }
@@ -166,42 +375,50 @@
     [/^bairro/, "bairro"], [/^cidade|^municipio/, "cidade"], [/^estado$|^uf$/, "uf"], [/^cep$/, "cep"],
     [/^contato$/, "contato"], [/^cpf$/, "cpfs"], [/^telefone celular|^celular/, "celular"], [/^telefone$/, "telefone"], [/^inscricao municipal/, "inscricao"],
   ];
-  const juntaE = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " e " + xs[xs.length - 1] : xs[0] || "");
+  // quem assina: responsável e testemunhas com nome; o CPF fica na mesma linha do nome
+  function quemAssina(d) {
+    const xs = [];
+    if (d.resp?.nome || d.resp?.cpf || d.resp?.email) xs.push({ papel: "Responsável", ...d.resp });
+    for (const t of d.testemunhas || []) if (t.nome || t.cpf || t.email) xs.push({ papel: "Testemunha", ...t });
+    return xs;
+  }
   function linhasDe(chave, d) {
-    const ts = (d.testemunhas || []).filter((t) => t.nome || t.email || t.cpf);
+    const qs = quemAssina(d);
     switch (chave) {
-      case "contato": return [d.resp?.nome ? `Responsável: ${d.resp.nome}` : "", ...ts.filter((t) => t.nome).map((t) => `Testemunha: ${t.nome}`)].filter(Boolean);
-      case "cpfs": return [d.resp?.cpf || "", ...ts.filter((t) => t.cpf).map((t) => `Testemunha: ${t.cpf}`)].filter(Boolean);
-      case "emails": return [d.resp?.email ? `Responsável: ${d.resp.email}` : "", ...ts.filter((t) => t.email).map((t) => `Testemunha: ${t.email}`)].filter(Boolean);
+      case "contato": return qs.map((q) => `${q.papel}: ${q.nome || ""}`.trim());
+      case "cpfs": { const xs = qs.map((q) => q.cpf || ""); while (xs.length && !xs[xs.length - 1]) xs.pop(); return xs; }
+      case "emails": return qs.filter((q) => q.email).map((q) => `${q.papel}: ${q.email}`);
       default: return d[chave] ? [String(d[chave])] : [];
     }
   }
-  function textoAdesao(d) {
-    const a = d.adesao, p = d.produto || "SCC Online";
-    if (!a || a.isento) return { txt: `Valor de adesão ${p} + Treinamento`, val: a?.isento ? "Isento" : "" };
-    const datas = (a.datas || []).map(dataBR);
-    const venc = datas.length ? (datas.length > 1 ? `, sendo os vencimentos nos dias ${juntaE(datas)}` : `, com vencimento em ${datas[0]}`) : "";
-    const como = (a.parcelas || 1) > 1 ? `${a.parcelas} vezes de ${reais(a.valor)}` : "à vista";
-    return { txt: `Valor de adesão ${p} + Treinamento (${como}${venc})`, val: reais(a.total || a.valor || 0) };
+  // refaz a tabela de valores (a que começa com "Módulos contratados") com as linhas revisadas
+  function refazValores(doc, tblModulos, linhas) {
+    const trs = filhos(tblModulos, "tr"), trMod = trs.find((tr) => /^modulos contratados/.test(sa(textoP(tr)).trim()));
+    const comValor = trs.filter((tr) => tr !== trMod && filhos(tr, "tc").length >= 2);
+    const modelo = comValor.find((tr) => /^mensalidade/.test(sa(textoP(filhos(tr, "tc")[0])).trim())) || comValor.find((tr) => textoP(filhos(tr, "tc")[1]).trim()) || comValor[0] || trMod;
+    const baseMod = semIds(trMod.cloneNode(true)), baseLinha = semIds(modelo.cloneNode(true));
+    for (const tr of trs) tblModulos.removeChild(tr);
+    const feitos = [];
+    for (const l of linhas) {
+      const tr = (l.tipo === "modulos" ? baseMod : baseLinha).cloneNode(true), tcs = filhos(tr, "tc");
+      poeValor(doc, tcs[0], String(l.txt || "").split(/\n/), true);
+      if (tcs[1]) poeValor(doc, tcs[1], [String(l.val || "")], true);
+      tblModulos.appendChild(tr); feitos.push(tr);
+    }
+    return new Set(feitos);
   }
   async function preencherTermo(modelo, d, op = {}) {
     const JSZip = op.JSZip || raiz.JSZip, DP = op.DOMParser || raiz.DOMParser, XS = op.XMLSerializer || raiz.XMLSerializer;
     const zip = await JSZip.loadAsync(modelo), xml = await zip.file("word/document.xml").async("string");
     const doc = new DP().parseFromString(xml, "application/xml"), avisos = [], usados = new Set();
+    const linhas = Array.isArray(d.linhas) && d.linhas.length ? d.linhas : montarLinhas(d);
+    let pular = new Set();
+    const tcMod = todos(doc, "tc").find((tc) => /^modulos contratados/.test(sa(textoP(tc)).trim()));
+    if (tcMod) { const tbl = tcMod.parentNode.parentNode; pular = refazValores(doc, tbl, linhas); usados.add("valores"); }
     for (const tc of todos(doc, "tc")) {
+      const tr = tc.parentNode; if (pular.has(tr)) continue;
       const ps = filhos(tc, "p"); if (!ps.length) continue;
       const rot = sa(textoP(ps[0])).replace(/\s+/g, " ").trim(), tudo = ps.map(textoP).join(" ");
-      // valores (tabela de baixo): a linha é reconhecida pelo começo do texto
-      const tr = tc.parentNode, cels = tr ? filhos(tr, "tc") : [], i = cels.indexOf(tc);
-      if (i === 0 && /^modulos contratados/.test(rot)) { poeValor(doc, tc, [`Módulos contratados: ${juntaE(d.modulos || [])}.`], true); usados.add("modulos"); continue; }
-      if (i === 0 && /^valor de adesao/.test(rot)) { const a = textoAdesao(d); poeValor(doc, tc, [a.txt], true); if (cels[1]) poeValor(doc, cels[1], [a.val], true); usados.add("adesao"); continue; }
-      if (i === 0 && /^mensalidade/.test(rot)) {
-        const m = d.mensal, resto = (textoP(filhos(cels[1] || tc, "p")[0] || ps[0]).match(/R\$\s*[\d.,]+\s*(.*)$/) || [])[1] || "";
-        poeValor(doc, tc, [`Mensalidade ${d.produto || "SCC Online"}${m?.inicio ? ` a partir de ${dataBR(m.inicio)}` : ""}`], true);
-        if (cels[1]) poeValor(doc, cels[1], [m?.valor ? (reais(m.valor) + (resto ? " " + resto.trim() : "")).trim() : ""], true);
-        usados.add("mensal"); continue;
-      }
-      if (i > 0 && cels[0] && /^(modulos|valor de adesao|mensalidade)/.test(sa(textoP(filhos(cels[0], "p")[0] || cels[0])))) continue;
       // e-mails: célula sem nome de campo, com "Responsável: …@…"
       if (/@/.test(tudo) && !/^(e-?mail|endereco eletronico)/.test(rot)) { poeValor(doc, tc, linhasDe("emails", d), true); usados.add("emails"); continue; }
       if (/^(e-?mail|endereco eletronico)/.test(rot)) { poeValor(doc, tc, linhasDe("emails", d)); usados.add("emails"); continue; }
@@ -209,12 +426,13 @@
       poeValor(doc, tc, linhasDe(c[1], d)); usados.add(c[1]);
     }
     if (!usados.has("cliente")) avisos.push("Não achei o campo Razão social no modelo.");
-    if (!usados.has("adesao") && d.adesao) avisos.push("Não achei a linha do valor de adesão no modelo.");
+    if (!usados.has("valores")) avisos.push("Não achei a tabela de valores (a linha Módulos contratados) no modelo.");
+    if (!usados.has("emails") && quemAssina(d).some((q) => q.email)) avisos.push("Não achei onde vão os e-mails no modelo.");
     zip.file("word/document.xml", new XS().serializeToString(doc));
     const arquivo = await zip.generateAsync({ type: op.tipo || "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     return { arquivo, avisos, nome: `Termo de adesão - ${d.produto || "SCC Online"} - ${d.cliente || "cliente"}` };
   }
 
-  const api = { lerMensagem, calcular, lerEndereco, lerCartaoCnpj, preencherTermo, dataBR, reais, fmtDoc, fmtCep, lerData, maisMeses };
+  const api = { lerMensagem, calcular, montarLinhas, modulosPadrao, lerEndereco, lerCartaoCnpj, razaoEhPessoa, preencherTermo, quemAssina, dataBR, reais, fmtDoc, fmtCep, fmtFone, lerData, maisMeses };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.Termos = api;
 })(typeof window !== "undefined" ? window : globalThis);
