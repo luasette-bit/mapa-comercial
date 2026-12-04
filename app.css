@@ -3613,3 +3613,11 @@ body.rx-tela .rx-palco::after { background: radial-gradient(120% 90% at 50% 45%,
 body.rx-tela .rx-palco.compacto { min-height: 0; padding-bottom: 72px; }
 body.rx-tela .rx-baixo { max-width: 1400px; width: 100%; margin: -40px auto 0; padding: 0 max(16px, 2vw); position: relative; z-index: 2; }
 @media (max-width: 900px) { body.rx-tela .rx-palco { min-height: calc(100svh - 60px); } }
+/* v155: em telas baixas (notebook), título e círculo encolhem pela altura para caber inteiro sem rolar */
+body.rx-tela .rx-palco:not(.compacto) { padding-top: clamp(16px, 4vh, 84px); padding-bottom: clamp(20px, 5vh, 92px); }
+body.rx-tela .rx-palco:not(.compacto) .rx-tits { font-size: min(clamp(28px, 4.6vw, 58px), 7.2vh); }
+body.rx-tela .rx-palco:not(.compacto) .rx-meio { margin-top: clamp(12px, 3vh, 44px); }
+body.rx-tela .rx-palco-botao { width: min(clamp(190px, 24vw, 280px), 30vh); }
+@media (max-height: 760px) { body.rx-tela .rx-palco-botao .rx-cta { font-size: clamp(17px, 2.6vh, 25px); } }
+body.rx-tela .rx-palco:not(.compacto) { min-height: calc(100svh - var(--rx-faixa, 0px)); }
+@media (max-width: 900px) { body.rx-tela .rx-palco:not(.compacto) { min-height: calc(100svh - 60px - var(--rx-faixa, 0px)); } }

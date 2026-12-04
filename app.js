@@ -468,6 +468,7 @@
     try { animarEntrada(gv); } catch (e) { console.warn(e); }
     if (typeof cxHeroSair === "function") cxHeroSair();
     document.body.classList.toggle("rx-tela", S.view === "raiox" && !!app.querySelector(".rx-palco")); // Raio-X: a página inteira é o palco escuro
+    if (S.view === "raiox") rxFaixaMedir();
     sincronizarRota();
   }
   // Entradas suaves: a gaveta desliza ao abrir, a ficha monta as partes em sequência (só quando abre uma administradora)
@@ -7401,6 +7402,18 @@
   function rxCorpo() {
     const res = rxResultado(), lado = rxLado();
     return res || lado ? `<div class="rx-corpo${lado ? "" : " so-res"}"><div class="rx-col">${res}</div>${lado ? `<aside class="rx-col-lado">${lado}</aside>` : ""}</div>` : "";
+  }
+  // Mede o aviso de retornos do topo para o palco do Raio-X caber inteiro logo abaixo dele (o aviso chega depois e pode ser fechado)
+  let rxFaixaObs = null;
+  function rxFaixaMedir() {
+    const pe = document.querySelector('[data-pedaco="faixa"]');
+    const f = pe && pe.firstElementChild;
+    document.body.style.setProperty("--rx-faixa", f && f.offsetHeight ? (f.offsetHeight + 18) + "px" : "0px");
+    if (!rxFaixaObs && typeof MutationObserver === "function") {
+      let pend = false;
+      rxFaixaObs = new MutationObserver(() => { if (S.view !== "raiox" || pend) return; pend = true; requestAnimationFrame(() => { pend = false; rxFaixaMedir(); }); });
+      rxFaixaObs.observe(app, { childList: true, subtree: true });
+    }
   }
   function telaRaioX() {
     const R = S.rx, compacto = R.fase === "busca" && (R.res || R.fila.length || R.buscando || R.print);

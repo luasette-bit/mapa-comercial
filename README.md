@@ -504,3 +504,4 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Tabela sem rolagem para o lado (cidade e responsável embaixo do nome, filete na cor da etapa); revisão UI/UX: ícones de traço no lugar de emojis, um botão principal (Começar a ligar), toque maior para marcar.
 
 - v154: Raio-X em tela cheia (fundo azul e campo magnético ocupam toda a área ao lado do menu; Últimas consultas por cima).
+- v155: Raio-X cabe inteiro em telas baixas (título e círculo encolhem pela altura; palco desconta o aviso de retornos).
