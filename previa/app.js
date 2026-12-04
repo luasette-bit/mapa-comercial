@@ -898,9 +898,11 @@
   function rotaParadaDe(r) {
     const end = [r.logradouro ? `${titulo(r.logradouro)}${r.numero ? ", " + r.numero : ""}` : "", r.bairro ? titulo(r.bairro) : "", r.municipio ? titulo(r.municipio) + (r.uf ? "/" + r.uf : "") : ""].filter(Boolean).join(" · ");
     const soc = (S.socios.get(r.cnpj_basico) || [])[0];
-    return { cnpj: r.cnpj, nome: nomeEmp(r), lat: +r.lat, lon: +r.lon, end, tel: r.telefone1 || "", contato: soc ? titulo(soc.nome) : "", tipo: r.tipo || "" };
+    // endereço escrito para o Google Maps achar o prédio certo (a posição do mapa vem da Receita e pode ficar na rua, não no número)
+    const q = [r.logradouro ? `${titulo(r.logradouro)}${r.numero ? ", " + r.numero : ""}` : "", r.bairro ? titulo(r.bairro) : "", r.municipio ? titulo(r.municipio) + (r.uf ? " - " + r.uf : "") : ""].filter(Boolean).join(", ");
+    return { cnpj: r.cnpj, nome: nomeEmp(r), lat: +r.lat, lon: +r.lon, end, q, tel: r.telefone1 || "", contato: soc ? titulo(soc.nome) : "", tipo: r.tipo || "" };
   }
-  const rotaLugarSnap = (l) => l ? { nome: l.nome, detalhe: l.detalhe || "", lat: +l.lat, lon: +l.lon } : null;
+  const rotaLugarSnap = (l) => l ? { nome: l.nome, detalhe: l.detalhe || "", q: [l.nome, l.detalhe].filter(Boolean).join(", ").replace(/ · /g, ", "), lat: +l.lat, lon: +l.lon } : null;
   function rotaAdd(cnpj) {
     const r = S.reg.rows.find((x) => x.cnpj === cnpj) || (S.selRow && S.selRow.cnpj === cnpj ? S.selRow : null);
     if (!r || r.lat == null) { toast("Essa empresa não tem localização no mapa."); return; }
@@ -937,18 +939,19 @@
     if (RT.auto) RT.paradas = rotaOrdenar(ini, RT.paradas);
     const pts = [ini, ...RT.paradas], seq = ++rotaSeq;
     // estimativa imediata (linha reta com desvio de rua) enquanto o serviço de rotas responde
-    const est = pts.slice(1).map((p, i) => { const km = rotaKm(pts[i], p); return { carro: { km: km * 1.35, min: km * 1.35 / 22 * 60 + 2 }, pe: { km: km * 1.25, min: km * 1.25 / 4.8 * 60 } }; });
+    const est = pts.slice(1).map((p, i) => { const km = rotaKm(pts[i], p); return { carro: { km: km * 1.35, min: km * 1.35 / 18 * 60 + 3 }, pe: { km: km * 1.25, min: km * 1.25 / 4.8 * 60 } }; });
     RT.calc = { legs: est, geo: null, estimado: true, carregando: true }; render();
     try {
       const [car, pe] = await Promise.all([rotaOsrm("car", pts), rotaOsrm("foot", pts).catch(() => null)]);
       if (seq !== rotaSeq) return;
-      const legs = car.legs.map((l, i) => ({ carro: { km: l.distance / 1000, min: l.duration / 60 }, pe: pe ? { km: pe.legs[i].distance / 1000, min: Math.max(pe.legs[i].duration / 60, pe.legs[i].distance / 1000 / 4.8 * 60) } : est[i].pe }));
+      // o serviço de rotas não conta trânsito nem estacionar: somamos 50% e 3 min por parada para ficar perto do real na cidade
+      const legs = car.legs.map((l, i) => ({ carro: { km: l.distance / 1000, min: l.duration / 60 * 1.5 + 3 }, pe: pe ? { km: pe.legs[i].distance / 1000, min: Math.max(pe.legs[i].duration / 60, pe.legs[i].distance / 1000 / 4.8 * 60) } : est[i].pe }));
       RT.calc = { legs, geo: car.geometry, estimado: false, carregando: false };
     } catch (e) { console.warn(e); if (seq !== rotaSeq) return; RT.calc = { legs: est, geo: null, estimado: true, carregando: false }; }
     render();
   }
   const rotaMin = (m) => { m = Math.max(1, Math.round(m)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? " " + String(m % 60).padStart(2, "0") : ""}`; };
-  const rotaKmTxt = (k) => k < 1 ? `${Math.round(k * 1000)} m` : `${k.toFixed(1).replace(".", ",")} km`;
+  const rotaKmTxt = (k) => k < 0.1 ? "menos de 100 m" : k < 1 ? `${Math.round(k * 1000 / 10) * 10} m` : `${k.toFixed(1).replace(".", ",")} km`;
   const rotaHora = (min) => { min = Math.round(min); return `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`; };
   // horários de chegada e saída de cada parada, pelo modo escolhido
   function rotaAgenda() {
@@ -958,12 +961,12 @@
     const tot = (k) => c.legs.reduce((s, l) => s + l[k].km, 0), totMin = (k) => c.legs.reduce((s, l) => s + l[k].min, 0);
     return { linhas, fim: linhas.length ? linhas[linhas.length - 1].sai : t, kmCarro: tot("carro"), minCarro: totMin("carro"), kmPe: tot("pe"), minPe: totMin("pe") };
   }
-  const rotaMapsPonto = (p) => `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`;
+  const rotaLoc = (p) => p.q || `${p.lat},${p.lon}`;
+  const rotaMapsPonto = (p) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(rotaLoc(p))}`;
   function rotaMapsLink() {
     const ini = RT.inicio, ps = RT.paradas; if (!ini || !ps.length) return "";
-    const ll = (p) => `${p.lat},${p.lon}`;
-    const meio = ps.slice(0, -1).slice(0, 9).map(ll).join("|");
-    return `https://www.google.com/maps/dir/?api=1&origin=${ll(ini)}&destination=${ll(ps[ps.length - 1])}${meio ? "&waypoints=" + encodeURIComponent(meio) : ""}&travelmode=${RT.modo === "pe" ? "walking" : "driving"}`;
+    const meio = ps.slice(0, -1).slice(0, 9).map(rotaLoc).join("|");
+    return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(rotaLoc(ini))}&destination=${encodeURIComponent(rotaLoc(ps[ps.length - 1]))}${meio ? "&waypoints=" + encodeURIComponent(meio) : ""}&travelmode=${RT.modo === "pe" ? "walking" : "driving"}`;
   }
   const rotaDiaTxt = () => { if (!RT.dia) return ""; const d = new Date(RT.dia + "T12:00"); return d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }); };
   function rotaTexto() {
@@ -1014,8 +1017,8 @@
         </div></li>`).join("");
     return `<section class="cartao rota">
       <div class="rota-cab"><div><h2>Roteiro de visitas <span class="fraco t13">· ${ps.length} ${ps.length === 1 ? "parada" : "paradas"}</span></h2>
-        <p class="fraco t13">${RT.auto ? "Ordem montada pelo caminho mais curto." : "Ordem escolhida por você."} ${c && c.estimado && !c.carregando ? "Tempos estimados (o serviço de rotas não respondeu)." : c && c.carregando ? "Calculando o trajeto pelas ruas…" : "Tempos pelas ruas, sem contar trânsito."}</p></div>
-        <div class="rota-exp"><button type="button" class="btn" data-acao="rota-wpp">Enviar no WhatsApp</button><button type="button" class="btn btn-sec" data-acao="rota-copiar">Copiar texto</button><button type="button" class="btn btn-sec" data-acao="rota-pdf">Baixar PDF</button><a class="btn btn-sec" href="${esc(rotaMapsLink())}" target="_blank" rel="noopener">Abrir no Google Maps</a></div></div>
+        <p class="fraco t13">${RT.auto ? "Ordem montada pelo caminho mais curto." : "Ordem escolhida por você."} ${c && c.estimado && !c.carregando ? "Tempos estimados (o serviço de rotas não respondeu)." : c && c.carregando ? "Calculando o trajeto pelas ruas…" : "Tempo de carro já conta trânsito normal e estacionar."}</p></div>
+        <div class="rota-exp"><button type="button" class="btn btn-primario" data-acao="rota-wpp">Enviar no WhatsApp</button><button type="button" class="btn btn-sec" data-acao="rota-copiar">Copiar texto</button><button type="button" class="btn btn-sec" data-acao="rota-pdf">Baixar PDF</button><a class="btn btn-sec" href="${esc(rotaMapsLink())}" target="_blank" rel="noopener">Abrir no Google Maps</a></div></div>
       <div class="rota-campos">
         <label class="campo"><span class="rotulo">Dia</span><input type="date" class="input" id="rota-dia" value="${esc(RT.dia || "")}"></label>
         <label class="campo"><span class="rotulo">Saída às</span><input type="time" class="input" id="rota-hora" value="${esc(RT.hora)}"></label>
