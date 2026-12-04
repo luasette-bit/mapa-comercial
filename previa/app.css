@@ -3650,3 +3650,51 @@ body.rx-tela .rx-palco:not(.compacto) { min-height: calc(100svh - var(--rx-faixa
 
 /* v157: a lista de resultados direto na coluna da página não pode virar uma caixa de 560px de altura (o flex da coluna cortava o resto) */
 main > .pedaco > .lista, main > .lista { flex: none; }
+
+/* Roteiro de visitas na Região (v158) */
+.t-sobre-rota { grid-column: 1; grid-row: 1; justify-self: start; align-self: end; pointer-events: auto; }
+.regiao .t-linha { padding-bottom: 46px; }
+.bt-rota { pointer-events: auto; border: 1px solid var(--linha); background: #fff; color: var(--azul); font: 600 12px/1 var(--f); padding: 7px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
+.bt-rota:hover { background: var(--azul-claro); border-color: #C9D5EE; }
+.bt-rota[aria-pressed="true"] { background: var(--azul); border-color: var(--azul); color: #fff; }
+.rota { padding: 22px; display: grid; gap: 18px; }
+.rota-vazia { padding: 18px 22px; background: linear-gradient(180deg, #fff, var(--azul-claro)); }
+.rota h2 { font-size: 18px; margin: 0 0 4px; }
+.rota-cab { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: flex-start; }
+.rota-cab p { margin: 0; max-width: 640px; }
+.rota-exp { display: flex; flex-wrap: wrap; gap: 8px; }
+.rota-exp .btn { text-decoration: none; }
+.rota-campos { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+.rota-campos .campo { min-width: 140px; }
+.rota-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.rota-p { position: relative; }
+.rota-p + .rota-p::before { content: ""; position: absolute; left: 17px; top: 0; bottom: 50%; border-left: 2px dashed #B8C6E3; }
+.rota-trecho { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 0 8px 50px; font-size: 12px; color: #5B6475; }
+.rota-trecho span:first-child { color: var(--azul); font-weight: 600; }
+.rota-linha { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 12px 14px 12px 0; border-radius: 14px; }
+.rota-p:not(.rota-ini) .rota-linha { background: #F6F8FC; padding-left: 0; }
+.rota-n { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--azul); color: #fff; font-weight: 700; font-size: 15px; box-shadow: 0 0 0 4px #fff; position: relative; z-index: 1; }
+.rota-n-ini { background: var(--amarelo); box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--azul); width: 22px; height: 22px; margin: 7px; }
+.rota-info { display: grid; gap: 2px; min-width: 0; }
+.rota-info b { font-size: 14.5px; }
+.rota-et { text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+.rota-hora { display: grid; justify-items: end; gap: 1px; font-variant-numeric: tabular-nums; }
+.rota-hora b { font-size: 16px; }
+.rota-acoes { display: flex; gap: 4px; }
+.rota-ic { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--linha); background: #fff; color: var(--azul); font-size: 15px; cursor: pointer; }
+.rota-ic:hover:not(:disabled) { background: var(--azul-claro); }
+.rota-ic:disabled { opacity: .35; cursor: default; }
+.rota-x:hover { color: #B42318; border-color: #F2C6C2; }
+.rota-total { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 14px 16px; border-radius: 14px; background: var(--azul-escuro); color: #DCE5F7; font-size: 13.5px; }
+.rota-total b { color: #fff; }
+.rota-rodape { display: flex; gap: 18px; justify-content: flex-end; }
+.rota-link { border: 0; background: none; padding: 0; color: var(--link); font: 600 13px var(--f); cursor: pointer; text-align: left; }
+.rota-link:hover { text-decoration: underline; }
+.rota-limpa { color: #8A3B32; }
+.pino-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--azul); color: #fff; font: 700 13px/1 var(--f); border: 3px solid #fff; box-shadow: 0 3px 10px rgba(10, 24, 71, .4); box-sizing: border-box; }
+@media (max-width: 700px) {
+  .rota { padding: 16px; }
+  .rota-linha { grid-template-columns: 36px minmax(0, 1fr) auto; }
+  .rota-acoes { grid-column: 2 / -1; justify-content: flex-start; }
+  .rota-exp .btn { flex: 1 1 calc(50% - 8px); justify-content: center; }
+}
