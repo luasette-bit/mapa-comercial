@@ -3598,3 +3598,7 @@ body.cx-no-mundo .ax-nova:hover { border-color: var(--link); color: var(--link);
 .cxm-sub { color: #3E4859; font-size: 16px; }
 .cx-tab td.cx-ck { cursor: pointer; } .cx-ck input { width: 18px; height: 18px; }
 @media (max-width: 520px) { .cx-barra-topo { flex-direction: column; align-items: stretch; } .cx-ligar { justify-content: center; } .cx-dd { flex: 1; } .cx-dd-bt { width: 100%; justify-content: space-between; } .cx-dd-pop { left: auto; right: 0; } }
+/* sem o fundo topográfico: fundo do sistema e o condomínio solto */
+body.cx-no-mundo { background: var(--fundo); }
+.cxm-topo { display: none; }
+.cxm-tit, .cxm-sub, .cxm-olho, body.cx-no-mundo .ax-topo h1 { text-shadow: none; }

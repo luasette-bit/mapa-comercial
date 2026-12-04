@@ -2020,7 +2020,7 @@
     const el = cxHeroEl(), on = cxNaCarteira();
     el.classList.toggle("on", on); document.body.classList.toggle("cx-no-mundo", on);
     if (!on) return;
-    if (!CX_HERO.vivo) { CX_HERO.vivo = true; try { cxTopo(el); } catch (e) { console.warn(e); } cx3d(el); }
+    if (!CX_HERO.vivo) { CX_HERO.vivo = true; cx3d(el); } // sem o fundo de curvas de nível (cxTopo fica guardado, sem uso)
   }
   function cxHeroRetomar() { CX_HERO.topo?.check(); CX_HERO.tres?.check(); }
   // saiu da carteira: esconde e pausa (a checagem roda a cada desenho de qualquer página)
@@ -2203,7 +2203,7 @@
     const n = C.sel.length || cxLista().length;
     queueMicrotask(() => { cxHeroMontar(); cxHeroRetomar(); });
     return cab + `<div class="cx">
-      <div class="cxm-hero"><div class="cxm-tx"><span class="cxm-olho">Sua carteira</span><h2 class="cxm-tit">Cada administradora,<br>no mapa e na mão.</h2><p class="cxm-sub">Procure, filtre e comece a ligar. Clique no condomínio ou no mapa para ver o que acontece.</p></div><div id="cx-mundo-ancora" class="cxm-ancora"></div></div>
+      <div class="cxm-hero"><div class="cxm-tx"><span class="cxm-olho">Sua carteira</span><h2 class="cxm-tit">Cada administradora,<br>no mapa e na mão.</h2><p class="cxm-sub">Procure, filtre e comece a ligar. Clique no condomínio para ver o que acontece.</p></div><div id="cx-mundo-ancora" class="cxm-ancora"></div></div>
       <div id="cx-filtros" class="cx-filtros2">${cxFiltros()}</div>
       <div class="cx-barra-topo"><div id="cx-barra">${cxBarra()}</div><button type="button" class="btn btn-primario cx-ligar" data-acao="cx-fila" data-v="${C.sel.length ? "sel" : "lista"}" ${n ? "" : "disabled"}>${CX_IC.tel}Começar a ligar (${fmtN(n)})</button></div>
       ${L.sel ? "" : cxFilaBarra()}
