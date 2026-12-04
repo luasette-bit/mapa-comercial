@@ -959,7 +959,7 @@
       m.on("click", () => selecionar(r.cnpj));
     });
     // Legenda das cores (só os tipos que aparecem)
-    const leg = L.control({ position: "bottomleft" });
+    const leg = L.control({ position: "topleft" });
     leg.onAdd = () => { const d = L.DomUtil.create("div", "mapa-legenda"); d.innerHTML = Object.entries(COR_TIPO).filter(([t]) => usados.has(t)).map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("") + `<span><i class="c"></i>Local da visita</span>`; L.DomEvent.disableClickPropagation(d); return d; };
     leg.addTo(mapa);
     mapa.fitBounds(circ.getBounds(), { padding: [24, 24] });

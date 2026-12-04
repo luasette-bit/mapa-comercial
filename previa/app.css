@@ -3640,7 +3640,7 @@ body.rx-tela .rx-palco:not(.compacto) { min-height: calc(100svh - var(--rx-faixa
 .mapa .leaflet-control-zoom { border: 0 !important; box-shadow: 0 4px 14px rgba(10, 24, 71, .16) !important; border-radius: 12px !important; overflow: hidden; margin: 14px 14px 0 0; }
 .mapa .leaflet-control-zoom a { width: 38px !important; height: 38px !important; line-height: 38px !important; color: var(--azul) !important; font-size: 20px !important; border-bottom-color: var(--linha) !important; }
 .mapa .leaflet-control-zoom a:hover { background: #F1F5FB !important; }
-.mapa-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 14px 14px !important; padding: 8px 12px; background: rgba(255, 255, 255, .94); border-radius: 12px; box-shadow: 0 4px 14px rgba(10, 24, 71, .14); font: 600 12px/1.2 var(--f); color: var(--azul); max-width: calc(100% - 28px); }
+.mapa-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 14px 0 0 14px !important; max-width: min(300px, calc(100% - 90px)) !important; padding: 8px 12px; background: rgba(255, 255, 255, .94); border-radius: 12px; box-shadow: 0 4px 14px rgba(10, 24, 71, .14); font: 600 12px/1.2 var(--f); color: var(--azul); max-width: calc(100% - 28px); }
 .mapa-legenda span { display: inline-flex; align-items: center; gap: 6px; }
 .mapa-legenda i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(10, 24, 71, .2); }
 .mapa-legenda i.c { background: var(--amarelo); box-shadow: 0 0 0 1.5px var(--azul); }
