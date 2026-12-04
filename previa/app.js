@@ -909,6 +909,26 @@
   }
 
   let mapa = null, camada = null;
+  // Base do mapa: vetorial (OpenFreeMap, sem chave, nítido em qualquer zoom); se não carregar, cai no OpenStreetMap comum
+  const MAPA_ATRIB = '&copy; <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+  let mapaVetorP = null;
+  function mapaVetor() {
+    if (window.L && L.maplibreGL) return Promise.resolve(true);
+    if (mapaVetorP) return mapaVetorP;
+    const js = (src) => new Promise((ok, erro) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = erro; document.head.appendChild(t); });
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"; document.head.appendChild(css);
+    mapaVetorP = js("https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js").then(() => js("https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js")).then(() => !!L.maplibreGL).catch(() => false);
+    return mapaVetorP;
+  }
+  function mapaBase(m) {
+    const reserva = () => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
+    mapaVetor().then((ok) => {
+      if (mapa !== m) return;
+      if (!ok) return reserva();
+      try { L.maplibreGL({ style: "https://tiles.openfreemap.org/styles/liberty", attribution: MAPA_ATRIB }).addTo(m); }
+      catch (e) { console.warn(e); reserva(); }
+    });
+  }
   function desenharMapa() {
     const R = S.reg, el = $("#mapa");
     if (!el || !R.lugar || !window.L) return;
@@ -917,8 +937,7 @@
     mapa = L.map(el, { scrollWheelZoom: false, zoomControl: false, attributionControl: true }).setView([R.lugar.lat, R.lugar.lon], 14);
     L.control.zoom({ position: "topright", zoomInTitle: "Aproximar", zoomOutTitle: "Afastar" }).addTo(mapa);
     mapa.attributionControl.setPrefix(false);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 20, subdomains: "abcd", detectRetina: false,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' }).addTo(mapa);
+    mapaBase(mapa);
     mapa.once("click", () => mapa.scrollWheelZoom.enable());
     el.addEventListener("mouseleave", () => mapa && mapa.scrollWheelZoom.disable());
     camada = L.layerGroup().addTo(mapa);
