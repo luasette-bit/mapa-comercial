@@ -1898,25 +1898,339 @@
     const bt = (g, n) => { const txt = `<b>${fmtN(n)}</b>${esc(g[1])}`; return `<button type="button" class="ax-eb" data-acao="lg-etapa" data-v="${g[0] ? "g:" + g[0] : "todas"}" aria-pressed="${atual === g[0]}" style="--g1:${g[3][0]};--g2:${g[3][1]};--g3:${g[3][2]};--ct:${g[4]}"><span class="ax-eb-lab"><span>${txt}</span><span aria-hidden="true">${txt}</span></span><span class="ax-eb-dot">${SETA}</span></button>`; };
     return bt(AX_TODAS, tot) + AX_GRUPOS.filter((g) => cont.get(g[0])).map((g) => bt(g, cont.get(g[0]))).join("");
   }
+  /* ---- Administradoras = carteira: filtros que se combinam, tabela ordenável, ações em várias e fila de ligação */
+  const CX_X = [["atrasado", "Retorno atrasado"], ["parado", "Sem contato há +30 dias"], ["semapr", "Nunca recebeu apresentação"], ["quente", "Quentes"], ["nunca", "Nunca contatada"], ["si", "Sem interesse"]];
+  function cxEstado() { const L = S.lg; if (!L.cx) L.cx = { sis: [], uf: [], et: [], x: [], ord: ["ult", -1], sel: [], ret: false }; return L.cx; }
+  const cxSis = (f) => (f.sistema ? nomeSistema(f.sistema) : null) || "Não informado";
+  const cxDias = (f) => { const u = ultimaDe(f); return u ? Math.max(0, Math.round((isoData(hojeISO()) - isoData(u.data)) / 864e5)) : null; };
+  function cxPassa(f, C, sem) { // sem: filtro que não entra (para contar as opções de um grupo)
+    const hj = hojeISO(), si = ehSemInteresse(f), x = C.x;
+    if (si !== x.includes("si")) return false;
+    if (sem !== "sis" && C.sis.length && !C.sis.includes(cxSis(f))) return false;
+    if (sem !== "uf" && C.uf.length && !C.uf.includes(f.uf || "—")) return false;
+    if (sem !== "et" && C.et.length && !C.et.includes(axGrupo(f)[0])) return false;
+    if (x.includes("atrasado") && !(f.retorno_em && diaDe(f.retorno_em) < hj)) return false;
+    if (x.includes("parado")) { const d = cxDias(f); if (d == null || d <= 30) return false; }
+    if (x.includes("semapr") && (axApr(f) || axFora(f))) return false;
+    if (x.includes("quente") && axTermo(f).tipo !== "q") return false;
+    if (x.includes("nunca") && ultimaDe(f)) return false;
+    const L = S.lg, palavras = norm(L.busca).split(/\s+/).filter(Boolean);
+    if (palavras.length) { const t = L.idx.get(f.id) || ""; if (!palavras.every((p) => t.includes(p))) return false; }
+    return true;
+  }
+  const CX_ORD = {
+    nome: (f) => norm(f.nome), cidade: (f) => norm(`${f.cidade || "~"} ${f.uf || ""}`), sis: (f) => norm(cxSis(f)), cond: (f) => Number(f.qtd_condominios) || -1,
+    et: (f) => AX_GRUPOS.indexOf(axGrupo(f)), ult: (f) => { const d = cxDias(f); return d == null ? -1 : -d; }, ret: (f) => (f.retorno_em ? localSP(f.retorno_em) : "9999"),
+  };
+  function cxLista() {
+    const L = S.lg, C = cxEstado(), [k, dir] = C.ord, fx = CX_ORD[k] || CX_ORD.nome;
+    return L.fichas.filter((f) => cxPassa(f, C)).map((f) => [fx(f), f]).sort((a, b) => (a[0] < b[0] ? -dir : a[0] > b[0] ? dir : COLL.compare(a[1].nome || "", b[1].nome || ""))).map((x) => x[1]);
+  }
+  function cxChips(grupo, rot, opcoes) {
+    const C = cxEstado(), ativos = C[grupo];
+    return `<div class="cx-fg"><span class="cx-fg-rot">${rot}</span><div class="cx-chips">${opcoes.map(([v, t, n, cor]) => `<button type="button" class="cx-ch" data-acao="cx-f" data-g="${grupo}" data-v="${esc(v)}" aria-pressed="${ativos.includes(v)}"${cor ? ` style="--cc:${cor}"` : ""}>${cor ? '<i class="cx-dot"></i>' : ""}${esc(t)}${n != null ? `<b>${fmtN(n)}</b>` : ""}</button>`).join("")}</div></div>`;
+  }
+  function cxFiltros() {
+    const L = S.lg, C = cxEstado(), conta = (g, chave) => { const m = new Map(); for (const f of L.fichas) if (cxPassa(f, C, g)) { const k = chave(f); m.set(k, (m.get(k) || 0) + 1); } return m; };
+    const ms = conta("sis", cxSis), mu = conta("uf", (f) => f.uf || "—"), me = conta("et", (f) => axGrupo(f)[0]);
+    const ord = (m, sel) => [...new Set([...m.keys(), ...sel])].sort((a, b) => (m.get(b) || 0) - (m.get(a) || 0) || COLL.compare(a, b));
+    const nLimp = C.sis.length + C.uf.length + C.et.length + C.x.length;
+    return `<div class="cx-filtros">
+      ${cxChips("sis", "Sistema", ord(ms, C.sis).map((s) => [s, s, ms.get(s) || 0]))}
+      ${cxChips("uf", "Estado", ord(mu, C.uf).map((u) => [u, u === "—" ? "Sem estado" : u, mu.get(u) || 0]))}
+      ${cxChips("et", "Etapa", AX_GRUPOS.filter((g) => me.get(g[0]) || C.et.includes(g[0])).map((g) => [g[0], g[1], me.get(g[0]) || 0, g[3][1]]))}
+      ${cxChips("x", "Mais", CX_X.filter(([v]) => v === "nunca" || v === "si").map(([v, t]) => [v, t]))}
+      ${nLimp ? `<button type="button" class="cx-limpar" data-acao="cx-limpar">Limpar filtros (${nLimp})</button>` : ""}</div>`;
+  }
+  function cxTabela() {
+    const L = S.lg, C = cxEstado(), lista = cxLista(), max = L.mostrar || 150, hj = hojeISO(), sel = new Set(C.sel);
+    const th = (k, t, cls = "") => `<th class="${cls}"><button type="button" class="cx-th" data-acao="cx-ord" data-v="${k}" aria-sort="${C.ord[0] === k ? (C.ord[1] > 0 ? "ascending" : "descending") : "none"}">${t}${C.ord[0] === k ? `<span aria-hidden="true">${C.ord[1] > 0 ? "↑" : "↓"}</span>` : ""}</button></th>`;
+    const todas = lista.length && lista.every((f) => sel.has(f.id));
+    const linhas = lista.slice(0, max).map((f) => {
+      const g = axGrupo(f), d = cxDias(f), atr = f.retorno_em && diaDe(f.retorno_em) < hj, hojeR = f.retorno_em && diaDe(f.retorno_em) === hj, t = axTermo(f);
+      return `<tr class="${sel.has(f.id) ? "cx-sel" : ""}">
+        <td class="cx-ck"><input type="checkbox" data-cx-sel="${f.id}" ${sel.has(f.id) ? "checked" : ""} aria-label="Marcar ${esc(f.nome)}"></td>
+        <td class="cx-nome"><button type="button" data-acao="lg-sel" data-id="${f.id}"><b>${esc(f.nome)}</b>${t.tipo === "q" ? '<span class="cx-quente" title="Quente">🔥</span>' : ""}<span>${esc([f.responsavel, L.dono === "todos" ? nomePessoa(f.usuario_id) : ""].filter(Boolean).join(" · ") || " ")}</span></button></td>
+        <td class="cx-fraco">${esc([f.cidade, f.uf].filter(Boolean).join(" - ") || "—")}</td>
+        <td><span class="cx-sis">${esc(cxSis(f))}</span></td>
+        <td class="cx-num">${f.qtd_condominios ? fmtN(f.qtd_condominios) : "—"}</td>
+        <td><span class="cx-et" style="--cc:${g[3][1]};--cb:${g[5]};--ct:${g[4]}">${esc(g[1])}</span></td>
+        <td class="${d != null && d > 30 ? "cx-velho" : "cx-fraco"}">${d == null ? "nunca" : d === 0 ? "hoje" : d === 1 ? "ontem" : `há ${fmtN(d)} dias`}</td>
+        <td class="${atr ? "cx-atr" : hojeR ? "cx-hoje" : "cx-fraco"}">${f.retorno_em ? esc(atr ? `atrasado · ${ddmm(diaDe(f.retorno_em))}` : hojeR ? "hoje" : ddmm(diaDe(f.retorno_em))) : "—"}</td></tr>`;
+    }).join("");
+    const vazio = !lista.length ? `<div class="cx-vazio">${L.fichas.length ? "Nenhuma administradora com esses filtros." : "Nenhuma administradora ainda. Clique em <b>+ Nova administradora</b>."}</div>` : "";
+    return `<div class="cx-tab-wrap"><table class="cx-tab"><thead><tr><th class="cx-ck"><input type="checkbox" data-cx-todas ${todas ? "checked" : ""} aria-label="Marcar todas da lista"></th>
+      ${th("nome", "Administradora")}${th("cidade", "Cidade")}${th("sis", "Sistema")}${th("cond", "Condomínios", "cx-num")}${th("et", "Etapa")}${th("ult", "Último contato")}${th("ret", "Retorno")}</tr></thead><tbody>${linhas}</tbody></table>${vazio}</div>
+      ${lista.length > max ? `<button type="button" class="ax-mais" data-acao="lg-mais">Mostrar mais (${fmtN(lista.length - max)})</button>` : ""}`;
+  }
+  function cxBarra() {
+    const L = S.lg, C = cxEstado(), lista = cxLista(), n = C.sel.length;
+    if (!n) return `<div class="cx-info"><b>${fmtN(lista.length)}</b> de ${fmtN(L.fichas.filter((f) => !ehSemInteresse(f)).length)} administradoras · marque várias para agir de uma vez</div>`;
+    return `<div class="cx-acoes"><b>${fmtN(n)} ${n === 1 ? "marcada" : "marcadas"}</b>
+      ${C.ret ? `<form class="cx-ret" data-acao="cx-ret"><label>Ligar de novo em <input type="date" name="dia" min="${hojeISO()}" value="${somaDias(hojeISO(), 1)}" required></label><input type="time" name="hora" value="09:00" aria-label="Hora"><input type="text" name="nota" placeholder="Anotação (opcional)" maxlength="200"><button type="submit" class="btn btn-primario">Salvar retorno</button><button type="button" class="mini" data-acao="cx-ret-x">Cancelar</button></form>`
+        : `<button type="button" class="cx-bt" data-acao="cx-ret-abrir">📅 Agendar retorno</button><button type="button" class="cx-bt" data-acao="cx-fila" data-v="sel">☎ Ligar só para estas</button>`}
+      <span class="cx-esp"></span><button type="button" class="mini" data-acao="cx-desmarcar">Desmarcar</button></div>`;
+  }
+  function cxFilaBarra() { // fila de ligação: em cima da ficha aberta e, com a ficha fechada, em cima da tabela
+    const L = S.lg, Q = L.fila; if (!Q || !Q.ids.length) return "";
+    const f = L.fichaPorId.get(Q.ids[Q.i]);
+    return `<div class="cx-fila"><span class="cx-fila-n">☎ Fila de ligação · <b>${Q.i + 1} de ${Q.ids.length}</b></span><span class="cx-fila-nome">${esc(f?.nome || "")}</span><span class="cx-esp"></span>
+      ${Q.i > 0 ? '<button type="button" class="mini" data-acao="cx-fila-ir" data-v="-1">← Anterior</button>' : ""}
+      ${L.sel ? "" : '<button type="button" class="mini" data-acao="cx-fila-ir" data-v="0">Abrir a atual</button>'}
+      ${Q.i < Q.ids.length - 1 ? '<button type="button" class="btn btn-primario cx-fila-prox" data-acao="cx-fila-ir" data-v="1">Próxima →</button>' : '<button type="button" class="btn btn-primario" data-acao="cx-fila-sair">Terminar a fila ✓</button>'}
+      <button type="button" class="mini" data-acao="cx-fila-sair">Sair da fila</button></div>`;
+  }
+  /* ---- Carteira: topo vivo (mapa de curvas de nível + condomínio 3D) e cartões com holofote
+     O topo é criado uma vez e só muda de lugar a cada desenho da página, para o WebGL não recomeçar.
+     Fundo de curvas de nível adaptado do "Fundo Mapa Topográfico" e holofote do "Cards com Holofote"
+     (© 2026 Upward Creative Academy, uso liberado em projetos próprios e de clientes). */
+  const CX_HERO = { el: null, topo: null, tres: null, vivo: false };
+  const cxQuieto = () => !!window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function cxHeroDados() {
+    const L = S.lg, hj = hojeISO(), ativas = L.fichas.filter((f) => !ehSemInteresse(f));
+    let cond = 0, ligar = 0, sist = new Set();
+    for (const f of ativas) { cond += Number(f.qtd_condominios) || 0; if (f.retorno_em && diaDe(f.retorno_em) <= hj) ligar++; if (f.sistema) sist.add(cxSis(f)); }
+    return { adms: ativas.length, cond, ligar, sist: sist.size };
+  }
+  function cxHeroAtualizar() {
+    const e = CX_HERO.el; if (!e || !S.lg.carregado) return;
+    const d = cxHeroDados(), por = (k, v) => { const x = e.querySelector(`[data-hx="${k}"]`); if (x) x.textContent = fmtN(v); };
+    por("adms", d.adms); por("cond", d.cond); por("ligar", d.ligar); por("sist", d.sist);
+  }
+  function cxHeroEl() {
+    if (CX_HERO.el) return CX_HERO.el;
+    const el = document.createElement("section"); el.className = "cxh"; el.setAttribute("aria-label", "Resumo da carteira");
+    el.innerHTML = `<canvas class="cxh-topo" aria-hidden="true"></canvas><div class="cxh-veu" aria-hidden="true"></div><canvas class="cxh-3d" aria-hidden="true"></canvas>
+      <div class="cxh-tx"><span class="cxh-olho">Sua carteira</span><h2 class="cxh-tit">Cada administradora,<br>no mapa e na mão.</h2>
+        <div class="cxh-nums"><div><b data-hx="adms">0</b><span>administradoras</span></div><div><b data-hx="cond">0</b><span>condomínios atendidos</span></div><div><b data-hx="sist">0</b><span>sistemas diferentes</span></div><div class="cxh-n-ligar"><b data-hx="ligar">0</b><span>para ligar hoje</span></div></div></div>`;
+    CX_HERO.el = el; return el;
+  }
+  // depois de cada desenho: põe o topo no lugar e liga as animações (uma vez)
+  function cxHeroMontar() {
+    const slot = document.getElementById("cx-hero-slot"); if (!slot) return;
+    const el = cxHeroEl(); if (slot.firstChild !== el) slot.appendChild(el);
+    cxHeroAtualizar();
+    if (!CX_HERO.vivo) { CX_HERO.vivo = true; try { cxTopo(el); } catch (e) { console.warn(e); } cx3d(el); }
+  }
+  // curvas de nível em azul-noite com a curva mestra em ciano (WebGL; sem WebGL fica o degradê do CSS)
+  function cxTopo(root) {
+    const C = { paper: "#0A1847", ink: "#A9BEE6", accent: "#39B3F0", lines: 18, scale: 1.4, speed: .7, opacity: .9, lineWidth: 1, hill: 1, hillSize: 1.1, pulse: 1, veil: 0, relief: .5, grid: 64 };
+    const FRAG = ["#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif",
+      "uniform vec2 uR;uniform float uT,uU,uPx;uniform vec3 uPa,uIn,uAc;uniform vec4 uH,uK,uS,uP[4];",
+      "vec2 hs(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.103,.0973));a+=dot(a,a.yzx+33.33);return fract((a.xx+a.yz)*a.zy)*2.-1.;}",
+      "float gn(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.),o=vec2(1,0);",
+      " return mix(mix(dot(hs(i),f),dot(hs(i+o),f-o),u.x),mix(dot(hs(i+o.yx),f-o.yx),dot(hs(i+1.),f-1.),u.x),u.y);}",
+      "vec2 ring(vec2 q){vec2 s=vec2(0);for(int i=0;i<4;i++)if(uP[i].w>0.){float r=length(q-uP[i].xy)-uP[i].z;",
+      " s+=uP[i].w*vec2(exp(-r*r*(r>0.?900.:45.)),clamp(uPx*.8+.5-abs(r)*uU,0.,1.)+clamp(uPx*.5+.5-abs(r+.035)*uU,0.,.35));}return s;}",
+      "float H(vec2 q,float k){vec2 p=q*uK.y,d=q-uH.xy;float t=uT;p+=.28*vec2(sin(p.y*1.3+t*.09),cos(p.x*1.1-t*.07));",
+      " return gn(p+t*vec2(.03,.012))*.7+gn(p*2.1+t*vec2(-.022,.03)+7.3)*.24+gn(p*4.3+t*vec2(.04,-.02)+2.9)*.07+uH.z*exp(-dot(d,d)/(uH.w*uH.w))+k*.16;}",
+      "void main(){vec2 c0=gl_FragCoord.xy,uv=c0/uR,q=(c0-.5*uR)/uU,g,pr=ring(q);float f=H(q,pr.x)*uK.x;",
+      "#ifdef DV", " g=vec2(dFdx(f),dFdy(f));", "#else", " vec2 e=vec2(1./uU,0);g=vec2(H(q+e,ring(q+e).x),H(q+e.yx,ring(q+e.yx).x))*uK.x-f;", "#endif",
+      " float k=min(pr.x,1.),w=max(length(g),1e-4),lw=uS.x*uPx*(1.+k*.6);",
+      " float a1=clamp(lw*.5+.5-abs(fract(f+.5)-.5)/w,0.,1.)*(1.-smoothstep(.2,.5,w));",
+      " float a5=clamp(lw*.75+.5-abs(fract(f*.2+.5)-.5)*5./w,0.,1.)*(1.-smoothstep(1.,2.5,w));",
+      " vec2 sl=g*uU/uK.x;vec3 c=mix(uPa*(1.+uK.w*clamp((sl.x-sl.y)*.05,-.16,.1)),uAc,k*.04);",
+      " if(uS.w>0.){vec2 m=abs(fract((c0-.5*uR)/(uS.w*uPx)+.5)-.5)*uS.w,l=clamp(1.-m*uPx,0.,1.);",
+      "  c=mix(c,uIn,(max(l.x,l.y)*.035+max(l.x*step(m.y,4.),l.y*step(m.x,4.))*.18));}",
+      " c=mix(c,mix(uIn,uAc,k),a1*(.16*uS.y+k*.4));",
+      " c=mix(c,uAc,a5*(.5*uS.y+k*.35));",
+      " c=mix(c,uAc,min(pr.y,1.)*.85);",
+      " c*=1.-.18*smoothstep(.5,1.4,length((uv-.5)*2.));",
+      " gl_FragColor=vec4(c+hs(c0).x*.008,1);}"].join("\n");
+    const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+    const cv = root.querySelector(".cxh-topo"), gl = cv.getContext("webgl", { alpha: false, antialias: false, depth: false });
+    if (!gl) { cv.remove(); return; }
+    const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) && o; };
+    const build = (dv) => { const p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}"), f = sh(gl.FRAGMENT_SHADER, (dv ? "#extension GL_OES_standard_derivatives : enable\n#define DV\n" : "") + FRAG);
+      if (!v || !f) return null; gl.attachShader(p, v); gl.attachShader(p, f); gl.bindAttribLocation(p, 0, "a"); gl.linkProgram(p); return gl.getProgramParameter(p, gl.LINK_STATUS) && p; };
+    const prog = (gl.getExtension("OES_standard_derivatives") && build(1)) || build(0); if (!prog) { cv.remove(); return; }
+    const U = {}; gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    "uR uT uU uPx uPa uIn uAc uH uK uS uP".split(" ").forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+    gl.uniform3fv(U.uPa, rgb(C.paper)); gl.uniform3fv(U.uIn, rgb(C.ink)); gl.uniform3fv(U.uAc, rgb(C.accent));
+    gl.uniform4f(U.uK, C.lines, C.scale, C.veil, C.relief); gl.uniform4f(U.uS, C.lineWidth, C.opacity, 0, C.grid);
+    const still = cxQuieto(); let W = 1, H = 1, Sx = 1, unit = 1, clock = 0, last = 0, raf = 0, run = false, seen = true, x = 0, y = 0, mx = 0, my = 0, realAt = -1e9, next = 1.5, pi = 0, grow = still ? 1 : 0;
+    const P = new Float32Array(16), born = [-9, -9, -9, -9], A = [0, 0];
+    const auto = (t) => { const a = .6 + t * .25 + .5 * Math.sin(t * .17); A[0] = W * (.62 + .28 * Math.cos(a)); A[1] = H * (.5 + .38 * Math.sin(a)); };
+    const qx = (v) => (v - W / 2) * Sx / unit, qy = (v) => (H / 2 - v) * Sx / unit;
+    function resize() { const d = window.devicePixelRatio || 1; W = cv.clientWidth || 1; H = cv.clientHeight || 1; Sx = Math.min(d, 1.5) * .75; cv.width = Math.round(W * Sx) || 1; cv.height = Math.round(H * Sx) || 1;
+      unit = Math.max(480, Math.sqrt(W * H)) * Sx; gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U.uR, cv.width, cv.height); gl.uniform1f(U.uU, unit); gl.uniform1f(U.uPx, Sx); draw(); cv.style.opacity = 1; }
+    function draw() { const e = grow * grow * (3 - 2 * grow);
+      for (let i = 0; i < 4; i++) { const age = clock - born[i], f = age < 3 ? 1 - age / 3 : 0; P[i * 4 + 2] = age * .5; P[i * 4 + 3] = C.pulse * f * Math.min(1, age * 6); }
+      gl.uniform1f(U.uT, clock * C.speed + 31); gl.uniform4f(U.uH, qx(x), qy(y), C.hill * .75 * e, C.hillSize * .15); gl.uniform4fv(U.uP, P); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    const pulse = (px, py) => { const i = pi++ % 4; P[i * 4] = qx(px); P[i * 4 + 1] = qy(py); born[i] = clock; };
+    function frame(now) { raf = requestAnimationFrame(frame); if (!root.isConnected) { cancelAnimationFrame(raf); run = false; return; }
+      const dt = Math.min(.1, Math.max(0, now - last) / 1000), idle = performance.now() - realAt > 2500, k = 1 - Math.exp(-dt * 5); last = now; clock += dt; auto(clock);
+      const tx = idle ? A[0] : mx, ty = idle ? A[1] : my; x += (tx - x) * k; y += (ty - y) * k; grow = Math.min(1, grow + dt * .8);
+      if (idle && clock > next) { pulse(x, y); next = clock + 4 + Math.random() * 3; } draw(); }
+    function check() { const on = seen && !document.hidden && root.isConnected; if (on && !run) { last = performance.now(); raf = requestAnimationFrame(frame); } if (!on) cancelAnimationFrame(raf); run = on; }
+    W = cv.clientWidth || 1; H = cv.clientHeight || 1; auto(0); x = mx = A[0]; y = my = A[1]; resize();
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(cv);
+    CX_HERO.topo = { check };
+    if (still) return;
+    const hit = (e) => { const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; if (px < 0 || py < 0 || px > r.width || py > r.height) return false; mx = px; my = py; realAt = performance.now(); return true; };
+    root.addEventListener("pointermove", hit, { passive: true });
+    root.addEventListener("pointerdown", (e) => { if (hit(e)) { pulse(mx, my); next = clock + 4; } }, { passive: true });
+    if (window.IntersectionObserver) new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; check(); }).observe(root);
+    document.addEventListener("visibilitychange", check); check();
+  }
+  // condomínio 3D: três torres com janelas que acendem e apagam, um pino de mapa flutuando e o conjunto girando devagar
+  async function cx3d(root) {
+    const cv = root.querySelector(".cxh-3d");
+    let THREE; try { THREE = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"); } catch (e) { console.warn("3D indisponível", e); cv.remove(); return; }
+    let rd; try { rd = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: "low-power" }); } catch { cv.remove(); return; }
+    rd.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75)); rd.outputColorSpace = THREE.SRGBColorSpace; rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = 1.15;
+    const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 100); cam.position.set(8.6, 6.0, 11.4); cam.lookAt(0, 1.85, 0);
+    cena.add(new THREE.HemisphereLight(0xb9d4ff, 0x0a1847, 1.25));
+    const sol = new THREE.DirectionalLight(0xffffff, 2.1); sol.position.set(5, 9, 6); cena.add(sol);
+    const aro = new THREE.DirectionalLight(0x39b3f0, 3.2); aro.position.set(-7, 3, -5); cena.add(aro);
+    const g = new THREE.Group(); cena.add(g);
+    // terreno: placa redonda com borda ciano e "ruas"
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.75, .28, 64), new THREE.MeshStandardMaterial({ color: 0x13296a, roughness: .7, metalness: .1 })); base.position.y = -.14; g.add(base);
+    const borda = new THREE.Mesh(new THREE.TorusGeometry(3.68, .035, 8, 96), new THREE.MeshBasicMaterial({ color: 0x39b3f0 })); borda.rotation.x = Math.PI / 2; borda.position.y = .005; g.add(borda);
+    const rua = new THREE.MeshStandardMaterial({ color: 0x1d3a85, roughness: .9 });
+    const r1 = new THREE.Mesh(new THREE.BoxGeometry(7, .02, .38), rua); r1.position.set(0, .01, 1.25); g.add(r1);
+    const r2 = new THREE.Mesh(new THREE.BoxGeometry(.38, .02, 6.6), rua); r2.position.set(-.95, .01, 0); g.add(r2);
+    // torres
+    const corpo = new THREE.MeshStandardMaterial({ color: 0x2a4a9a, roughness: .45, metalness: .25 }), topo = new THREE.MeshStandardMaterial({ color: 0x16306f, roughness: .5 });
+    const TORRES = [[.6, -.55, 1.5, 1.3, 3.9], [2.15, .15, 1.2, 1.15, 2.7], [.35, 2.45, 1.3, 1.0, 2.1], [-2.3, -.7, 1.0, 1.1, 1.6]];
+    const janGeo = new THREE.PlaneGeometry(.16, .2), janMat = new THREE.MeshBasicMaterial({ toneMapped: false });
+    const jans = []; // [mesh instanciado, quantas]
+    const ACESA = [new THREE.Color(0xffd36a), new THREE.Color(0x6fe4ff), new THREE.Color(0xfff1c2)], APAGADA = new THREE.Color(0x0d1f4f);
+    for (const [x, z, w, d, h] of TORRES) {
+      const t = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), corpo); t.position.set(x, h / 2, z); g.add(t);
+      const tp = new THREE.Mesh(new THREE.BoxGeometry(w * .55, .18, d * .55), topo); tp.position.set(x, h + .09, z); g.add(tp);
+      const cols = Math.max(2, Math.floor(w / .3)), colsD = Math.max(2, Math.floor(d / .3)), andares = Math.floor((h - .35) / .34);
+      const pos = [];
+      for (let a = 0; a < andares; a++) { const yy = .4 + a * .34;
+        for (let c = 0; c < cols; c++) { const xx = -w / 2 + (c + .5) * (w / cols); pos.push([x + xx, yy, z + d / 2 + .005, 0]); pos.push([x + xx, yy, z - d / 2 - .005, Math.PI]); }
+        for (let c = 0; c < colsD; c++) { const zz = -d / 2 + (c + .5) * (d / colsD); pos.push([x + w / 2 + .005, yy, z + zz, Math.PI / 2]); pos.push([x - w / 2 - .005, yy, z + zz, -Math.PI / 2]); } }
+      const im = new THREE.InstancedMesh(janGeo, janMat, pos.length), m = new THREE.Object3D();
+      pos.forEach((p, i) => { m.position.set(p[0], p[1], p[2]); m.rotation.set(0, p[3], 0); m.updateMatrix(); im.setMatrixAt(i, m.matrix); im.setColorAt(i, Math.random() < .45 ? ACESA[i % 3] : APAGADA); });
+      g.add(im); jans.push([im, pos.length]);
+    }
+    // árvores (copas redondas) e o pino de mapa por cima da torre maior
+    const folha = new THREE.MeshStandardMaterial({ color: 0x1e7a46, roughness: .8 }), tronco = new THREE.MeshStandardMaterial({ color: 0x2a4a9a });
+    for (const [x, z, s] of [[-2.6, 1.9, .34], [-1.9, 2.5, .26], [2.6, 2.1, .3], [2.9, -1.6, .28], [-.2, -2.9, .3], [-3.0, -2.0, .24]]) {
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, .3, 6), tronco); tr.position.set(x, .15, z); g.add(tr);
+      const cp = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), folha); cp.position.set(x, .3 + s * .8, z); g.add(cp);
+    }
+    const pino = new THREE.Group(), pinoMat = new THREE.MeshStandardMaterial({ color: 0x39b3f0, emissive: 0x39b3f0, emissiveIntensity: .55, roughness: .3, metalness: .2 });
+    const cab = new THREE.Mesh(new THREE.SphereGeometry(.36, 32, 24), pinoMat); cab.position.y = .62; pino.add(cab);
+    const ponta = new THREE.Mesh(new THREE.ConeGeometry(.3, .62, 32), pinoMat); ponta.rotation.x = Math.PI; ponta.position.y = .2; pino.add(ponta);
+    const furo = new THREE.Mesh(new THREE.SphereGeometry(.14, 20, 16), new THREE.MeshBasicMaterial({ color: 0xffffff })); furo.position.set(0, .64, .27); pino.add(furo);
+    pino.position.set(.6, 4.35, -.55); g.add(pino);
+    const sombra = new THREE.Mesh(new THREE.RingGeometry(.12, .3, 32), new THREE.MeshBasicMaterial({ color: 0x6fe4ff, transparent: true, opacity: .6, side: THREE.DoubleSide })); sombra.rotation.x = -Math.PI / 2; sombra.position.set(.6, 3.92, -.55); g.add(sombra);
+    const still = cxQuieto(); let raf = 0, run = false, seen = true, last = 0, t = 0, alvo = 0, tilt = 0, piscar = 0;
+    function resize() { const w = cv.clientWidth || 1, h = cv.clientHeight || 1; rd.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); desenha(); }
+    function desenha() { rd.render(cena, cam); }
+    function quadro(now) { raf = requestAnimationFrame(quadro); if (!root.isConnected) { cancelAnimationFrame(raf); run = false; return; }
+      const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; t += dt;
+      tilt += (alvo - tilt) * (1 - Math.exp(-dt * 3)); g.rotation.y = t * .12 + tilt * .5; g.rotation.x = tilt * .04;
+      pino.position.y = 4.35 + Math.sin(t * 1.6) * .14; pino.rotation.y = t * .9; sombra.scale.setScalar(1 + Math.sin(t * 1.6) * .12);
+      piscar += dt; if (piscar > .35) { piscar = 0; for (const [im, n] of jans) { for (let k = 0; k < 2; k++) im.setColorAt(Math.floor(Math.random() * n), Math.random() < .5 ? ACESA[Math.floor(Math.random() * 3)] : APAGADA); im.instanceColor.needsUpdate = true; } }
+      desenha(); }
+    function check() { const on = seen && !document.hidden && root.isConnected && !still; if (on && !run) { last = performance.now(); raf = requestAnimationFrame(quadro); } if (!on) cancelAnimationFrame(raf); run = on; }
+    resize(); if (window.ResizeObserver) new ResizeObserver(resize).observe(cv);
+    cv.style.opacity = 1; CX_HERO.tres = { check };
+    if (still) return;
+    root.addEventListener("pointermove", (e) => { const r = root.getBoundingClientRect(); alvo = ((e.clientX - r.left) / r.width - .5) * 2; }, { passive: true });
+    root.addEventListener("pointerleave", () => { alvo = 0; });
+    if (window.IntersectionObserver) new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; check(); }).observe(root);
+    document.addEventListener("visibilitychange", check); check();
+  }
+  // a página foi redesenhada com o topo de novo na tela: retoma as animações
+  function cxHeroRetomar() { CX_HERO.topo?.check(); CX_HERO.tres?.check(); }
+  // cartões com holofote: a luz segue o mouse em todos os cartões ao mesmo tempo
+  app.addEventListener("pointermove", (e) => {
+    const grupo = e.target.closest?.(".cx-spots"); if (!grupo) return;
+    for (const c of grupo.querySelectorAll(".cx-spot")) { const r = c.getBoundingClientRect(); c.style.setProperty("--sx", `${e.clientX - r.left}px`); c.style.setProperty("--sy", `${e.clientY - r.top}px`); }
+  }, { passive: true });
+  const CX_SPOT_IC = {
+    atrasado: '<path d="M12 8v4l2.5 2.5"/><circle cx="12" cy="13" r="7.5"/><path d="M5 4 2.5 6.5M19 4l2.5 2.5"/>',
+    parado: '<path d="M4 18V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8z"/><path d="M9 9h6M9 12h3"/>',
+    semapr: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
+    quente: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.7 3-5.6 3.6-9.3 2.5 1.3 3.9 3.4 4.2 5.4 1-.6 1.6-1.6 1.9-2.8 2 1.6 3.3 4 3.3 6.7 0 3.6-2.6 6.2-6.5 6.2z"/>',
+  };
+  function cxSpots() {
+    const L = S.lg, C = cxEstado();
+    const dados = [["atrasado", "Retorno atrasado", "passou do dia de ligar"], ["parado", "Sem contato há +30 dias", "esfriando na carteira"], ["semapr", "Sem apresentação", "nunca receberam o material"], ["quente", "Quentes", "mostraram interesse"]];
+    return `<div class="cx-spots">${dados.map(([k, t, sub]) => {
+      const sem = { ...C, x: C.x.filter((v) => v !== k).concat(k) }; let n = 0; for (const f of L.fichas) if (cxPassa(f, sem)) n++;
+      const on = C.x.includes(k);
+      return `<button type="button" class="cx-spot cx-spot-${k}" data-acao="cx-f" data-g="x" data-v="${k}" aria-pressed="${on}"><span class="cx-spot-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${CX_SPOT_IC[k]}</svg></span><b>${fmtN(n)}</b><span class="cx-spot-t">${t}</span><span class="cx-spot-s">${on ? "filtrando · clique para tirar" : sub}</span></button>`;
+    }).join("")}</div>`;
+  }
   function telaAdms() {
-    const L = S.lg; if (!L.vista) L.vista = "ligar";
-    const cab = `<div class="ax-topo"><h1>Administradoras</h1><div class="ax-busca"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lg-busca" type="search" value="${esc(L.busca)}" placeholder="Procurar por nome, cidade, responsável, e-mail ou anotação…" autocomplete="off" aria-label="Procurar administradora"></div>
+    const L = S.lg, C = cxEstado();
+    const cab = `<div class="ax-topo"><h1>Administradoras</h1><div class="ax-busca"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lg-busca" type="search" value="${esc(L.busca)}" placeholder="Procurar por nome, cidade, responsável, telefone…" aria-label="Procurar administradora"></div>
       <div class="ax-topo-dir">${seletorPessoa("lg-dono")}${souDono() ? `<button type="button" class="btn btn-primario ax-nova" data-acao="lg-nova">+ Nova administradora</button>` : ""}</div></div>`;
     if (!L.carregado) { if (!L.carregando) carregarLig(); return cab + `<div class="cartao vazio">Carregando as administradoras…</div>`; }
     if (!S.vd.carregado && !S.vd.carregando) carregarVendas();
-    if (L.ver && !L.fichaPorId.get(L.ver)) L.ver = null;
-    return cab + `<div class="ax-etapas" id="ax-etapas">${axEtapasHtml()}</div>
-      <div class="ax-area">
-        <section class="ax-col ax-col-lista" aria-label="Lista de administradoras"><div class="ax-vistas" id="ax-vistas">${axVistasHtml()}</div><div class="ax-lista" id="lg-lista">${linhasFichas()}</div></section>
-        <section class="ax-col ax-col-painel" id="ax-painel" aria-label="Resumo da administradora">${axPainel()}</section>
-      </div>
-      ${L.sel || L.novo ? gaveta(painelFicha(), "lg-fechar") : ""}`;
+    const ids = new Set(L.fichas.map((f) => f.id)); C.sel = C.sel.filter((id) => ids.has(id));
+    const n = C.sel.length || cxLista().length;
+    queueMicrotask(() => { cxHeroMontar(); cxHeroRetomar(); });
+    return cab + `<div class="cx">
+      <div id="cx-hero-slot" class="cx-hero-slot"></div>
+      <div id="cx-spots-w">${cxSpots()}</div>
+      <div id="cx-filtros">${cxFiltros()}</div>
+      <div class="cx-barra-topo"><div id="cx-barra">${cxBarra()}</div><button type="button" class="btn btn-primario cx-ligar" data-acao="cx-fila" data-v="${C.sel.length ? "sel" : "lista"}" ${n ? "" : "disabled"}>☎ Começar a ligar (${fmtN(n)})</button></div>
+      ${L.sel ? "" : cxFilaBarra()}
+      <div id="lg-lista">${cxTabela()}</div></div>
+      ${L.sel || L.novo ? gaveta((L.sel ? cxFilaBarra() : "") + painelFicha(), "lg-fechar") : ""}`;
   }
+  function cxAbrirFila(i) {
+    const L = S.lg, Q = L.fila; if (!Q) return; Q.i = Math.max(0, Math.min(Q.ids.length - 1, i));
+    const id = Q.ids[Q.i]; S.voltarAtivo = true; L.sel = id; L.novo = false; L.gvAberto = null; L.gvTodos = null; L.registrar = id; L.passo = { k: id, v: "contato" };
+    render(); document.querySelector(".gaveta .painel")?.scrollTo(0, 0);
+    const fm = app.querySelector('form[data-acao="lg-salvar"][data-aba]'); if (fm) irPasso(fm, "contato", true);
+  }
+  app.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-acao]"); if (!b || !b.dataset.acao.startsWith("cx-") || S.view !== "adms") return;
+    const L = S.lg, C = cxEstado(), a = b.dataset.acao;
+    if (a === "cx-f") { const g = C[b.dataset.g], v = b.dataset.v, i = g.indexOf(v); if (i < 0) g.push(v); else g.splice(i, 1); C.sel = []; L.mostrar = 150; render(); }
+    else if (a === "cx-limpar") { C.sis = []; C.uf = []; C.et = []; C.x = []; C.sel = []; render(); }
+    else if (a === "cx-ord") { const k = b.dataset.v; C.ord = [k, C.ord[0] === k ? -C.ord[1] : (k === "ult" || k === "cond" ? -1 : 1)]; render(); }
+    else if (a === "cx-desmarcar") { C.sel = []; C.ret = false; render(); }
+    else if (a === "cx-ret-abrir") { C.ret = true; render(); $(".cx-ret input[type=date]")?.focus(); }
+    else if (a === "cx-ret-x") { C.ret = false; render(); }
+    else if (a === "cx-fila") {
+      const ids = b.dataset.v === "sel" ? cxLista().filter((f) => C.sel.includes(f.id)).map((f) => f.id) : cxLista().map((f) => f.id);
+      if (!ids.length) return; L.fila = { ids, i: 0 }; cxAbrirFila(0); toast(`Fila com ${ids.length} ${ids.length === 1 ? "administradora" : "administradoras"}. Registre o contato e clique em Próxima.`);
+    }
+    else if (a === "cx-fila-ir") { const v = +b.dataset.v; cxAbrirFila((L.fila?.i || 0) + v); }
+    else if (a === "cx-fila-sair") { const fim = L.fila && L.fila.i >= L.fila.ids.length - 1; L.fila = null; L.sel = null; L.registrar = null; L.passo = null; render(); if (fim) toast("Fila terminada. 🎉"); }
+  });
+  app.addEventListener("change", (ev) => {
+    const t = ev.target; if (S.view !== "adms") return;
+    const C = cxEstado();
+    if (t.dataset.cxSel) { const id = t.dataset.cxSel; C.sel = t.checked ? [...new Set([...C.sel, id])] : C.sel.filter((x) => x !== id); axAtualizar(); }
+    else if (t.hasAttribute("data-cx-todas")) { const ids = cxLista().slice(0, S.lg.mostrar || 150).map((f) => f.id); C.sel = t.checked ? [...new Set([...C.sel, ...ids])] : C.sel.filter((x) => !ids.includes(x)); axAtualizar(); }
+  });
+  app.addEventListener("submit", async (ev) => {
+    const fm = ev.target; if (fm.dataset.acao !== "cx-ret") return; ev.preventDefault();
+    const L = S.lg, C = cxEstado(), fd = new FormData(fm), dia = String(fd.get("dia") || ""), hora = String(fd.get("hora") || "09:00"), nota = String(fd.get("nota") || "").trim() || null;
+    if (!dia || dia < hojeISO()) { toast("Escolha hoje ou um dia que ainda vai chegar."); return; }
+    const minhas = C.sel.map((id) => L.fichaPorId.get(id)).filter((f) => f && f.usuario_id === S.user.id), outras = C.sel.length - minhas.length;
+    if (!minhas.length) { toast("Só dá para agendar retorno nas administradoras que são suas."); return; }
+    fm.querySelectorAll("button").forEach((x) => (x.disabled = true));
+    const mud = { retorno_em: tsSP(dia, hora), retorno_nota: nota };
+    const { error } = await sb.from("fichas").update(mud).in("id", minhas.map((f) => f.id));
+    if (error) { console.error(error); toast("Não foi possível salvar os retornos. Tente de novo."); fm.querySelectorAll("button").forEach((x) => (x.disabled = false)); return; }
+    for (const f of minhas) Object.assign(f, mud);
+    S.dv = (S.dv || 0) + 1; C.sel = []; C.ret = false; derivar(); carregarAgenda(); render();
+    toast(`Retorno agendado para ${ddmm(dia)} às ${hora} em ${minhas.length} ${minhas.length === 1 ? "administradora" : "administradoras"}.${outras ? ` ${outras} não ${outras === 1 ? "era sua" : "eram suas"} e ficaram de fora.` : ""}`);
+  });
   // troca só a lista, os contadores e o painel (sem redesenhar a página)
-  function axAtualizar(painel) {
-    const l = $("#lg-lista"), v = $("#ax-vistas"); if (!l) return render();
-    l.innerHTML = linhasFichas(); if (v) v.innerHTML = axVistasHtml();
-    if (painel) { const p = $("#ax-painel"); if (p) p.innerHTML = axPainel(); }
+  function axAtualizar() { // troca só os filtros, a barra e a tabela (sem perder o foco da busca)
+    const t = $("#lg-lista"); if (!t || !$(".cx")) return render();
+    const C = cxEstado(), n = C.sel.length || cxLista().length;
+    const fl = $("#cx-filtros"); if (fl) fl.innerHTML = cxFiltros();
+    const sp = $("#cx-spots-w"); if (sp) sp.innerHTML = cxSpots();
+    cxHeroAtualizar();
+    const br = $("#cx-barra"); if (br) br.innerHTML = cxBarra();
+    t.innerHTML = cxTabela();
+    const lg = $(".cx-ligar"); if (lg) { lg.dataset.v = C.sel.length ? "sel" : "lista"; lg.disabled = !n; lg.textContent = `☎ Começar a ligar (${fmtN(n)})`; }
   }
   async function axSalvarTemp(id, v) {
     const f = S.lg.fichaPorId.get(id); if (!f) return;
@@ -4570,7 +4884,7 @@
     const psb = ev.target.closest?.(".ps-bloco"); if (psb) psb.dataset.mexeu = "1";
     const fm = ev.target.closest?.('form[data-acao="lg-salvar"]'); if (fm) { fm.dataset.sujo = "1"; if (!$("#rg-painel")?.hidden) atualizarBlocoDemo(fm, false); }
     if (ev.target.id === "vd-busca") { const v = ev.target.value; clearTimeout(S.vd.espera); S.vd.espera = setTimeout(() => { const a = $("#vd-busca"); if (!a) return; S.vd.busca = a.value; atualizarVendas(); }, 200); void v; return; }
-    if (ev.target.id === "lg-busca") { clearTimeout(S.lg.espera); S.lg.espera = setTimeout(() => { const a = $("#lg-busca"); if (!a) return; S.lg.busca = a.value; S.lg.mostrar = 100; if (a.value && S.lg.vista !== "si") S.lg.vista = "todas"; axAtualizar(); sincronizarRota(); }, 200); }
+    if (ev.target.id === "lg-busca") { clearTimeout(S.lg.espera); S.lg.espera = setTimeout(() => { const a = $("#lg-busca"); if (!a) return; S.lg.busca = a.value; S.lg.mostrar = 150; axAtualizar(); sincronizarRota(); }, 200); }
   });
   app.addEventListener("change", (ev) => {
     const t = ev.target;

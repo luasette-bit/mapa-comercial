@@ -490,3 +490,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v151 — "Como ganhar" com olhar rápido (Systemar)
 - Concorrente com `rapido` no ATAQUE mostra, logo depois do "Abra com": **separado lá × junto no SCC** (vermelho/verde) e **falha deles → nossa solução** (uma linha cada; "confirme" marca o que é preciso perguntar antes de afirmar). Preço e contrato, o que fica onde, os cartões e os rodapés ficam em **Ver argumentos completos**. Feito para o Systemar; os outros concorrentes continuam como antes até ganharem o `rapido`.
+
+## v152 — Administradoras vira a carteira
+- Topo vivo (criado uma vez e só remontado a cada desenho, para o WebGL não recomeçar): curvas de nível em azul-noite e ciano (adaptado do "Fundo Mapa Topográfico") e um condomínio 3D em Three.js 0.170 (torres com janelas que acendem, árvores, pino de mapa), com administradoras, condomínios, sistemas e ligações de hoje. As animações param fora da tela, com a aba escondida e com "reduzir movimento".
+- Cartões com holofote (adaptado do "Cards com Holofote"): Retorno atrasado, Sem contato há +30 dias, Sem apresentação e Quentes; clique liga/desliga o filtro.
+- Filtros que se combinam (sistema, estado, etapa, mais: nunca contatada, sem interesse), tabela ordenável (nome, cidade, sistema, condomínios, etapa, último contato, retorno), marcar várias (agendar retorno em lote nas suas; ligar só para estas) e fila de ligação (abre a ficha em Registrar contato, com Próxima/Anterior/Sair da fila).
+- Saíram as vistas Ligar hoje / Focar / Apresentação e o resumo lateral (a Agenda e o Início já cobrem). As funções antigas (axPainel, linhasFichas, axVistasHtml) ficaram no código sem uso.
