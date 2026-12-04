@@ -3647,3 +3647,6 @@ body.rx-tela .rx-palco:not(.compacto) { min-height: calc(100svh - var(--rx-faixa
 .mapa .leaflet-control-attribution { background: rgba(255, 255, 255, .8); border-radius: 8px 0 0 0; font-size: 10px; color: #6B7488; }
 @media (max-width: 900px) { .mapa { height: 380px; } .mapa-legenda { font-size: 11px; gap: 4px 10px; } }
 @media (prefers-reduced-motion: reduce) { .pino-centro i { animation: none; opacity: 0; } }
+
+/* v157: a lista de resultados direto na coluna da página não pode virar uma caixa de 560px de altura (o flex da coluna cortava o resto) */
+main > .pedaco > .lista, main > .lista { flex: none; }
