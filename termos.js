@@ -136,11 +136,16 @@
     const principal = xs.find((x) => !x.porUnid) || null, unid = xs.find((x) => x.porUnid) || null;
     return { principal, unid, todos: xs };
   }
+  const BANCOS = [["sicredi", "Sicredi"], ["sicoob", "Sicoob"], ["bradesco", "Bradesco"], ["itau", "Itaú"], ["santander", "Santander"], ["banco do brasil", "Banco do Brasil"], ["caixa", "Caixa"], ["inter\\b", "Inter"], ["safra", "Safra"], ["btg", "BTG"], ["unicred", "Unicred"], ["cora\\b", "Cora"], ["asaas", "Asaas"]];
+  const bancosDe = (l) => { const t = sa(l); return BANCOS.filter(([k]) => new RegExp("\\b" + k).test(t)).map(([, n]) => n); };
   const semDinheiro = (l) => String(l).replace(/R\$\s*[\d.,]+/gi, " ").replace(/\b\d[\d.,]*\s*(reais|real)\b/gi, " ");
   function lerValor(l, d, hoje, rotulo) {
     const t = sa(l), din = lerDinheiro(l), datas = (l.match(/\d{1,2}\/\d{1,2}(?:\/\d{2,4})?/g) || []);
     const data1 = datas.length ? anoCerto(lerData(datas[0], hoje), hoje, d.avisos) : null;
     const depois = din.principal ? sa(l.slice(din.principal.fim)) : "";
+    if (/bureau|por folha|folha impress|impress(ao|oes)/.test(t) && !/mensal(idade)? (do|da) (scc|scl)/.test(t)) { d.itens.push({ tipo: "bureau", valor: din.principal?.v || 0 }); return; }
+    if (/liquida/.test(t)) { const bs = bancosDe(l); if (bs.length) d.bancos = bs; d.itens.push({ tipo: "liquidacao", valor: din.principal?.v || 0, bancos: bs }); return; }
+    if (/baixa simples|\bbaixa\b|baixado|nao pago/.test(t) && din.principal) { d.itens.push({ tipo: "baixa", valor: din.principal.v }); return; }
     if (/check\s?pay/.test(t)) { d.itens.push({ tipo: "checkpay", valor: din.principal?.v || 0, porCond: /por cond/.test(t), fixo: /fixo/.test(t), comprovantes: /comprovante/.test(t), inicio: data1 }); return; }
     if (/whats/.test(t)) { d.itens.push({ tipo: "whatsapp", valor: din.principal?.v || 0, inicio: data1 }); return; }
     if (/personaliz/.test(t) && /\b(app|aplicativo)\b/.test(t)) {
@@ -228,6 +233,8 @@
         if (/^(numero|n[ºo°])$/.test(k)) { d.numero = v; continue; }
         if (/^complemento/.test(k)) { d.complemento = v; continue; }
         if (/consultor|vendedor|agente comercial/.test(k)) { d.consultor = v; continue; }
+        if (/^modulo( contratado)?s?$/.test(k)) { d.moduloContratado = v.replace(/\.$/, ""); continue; }
+        if (/^bancos?$/.test(k)) { const bs = bancosDe(v); if (bs.length) d.bancos = bs; continue; }
         if (/razao social/.test(k)) { d.cliente = v; continue; }
         if (/nome fantasia|fantasia/.test(k)) { d.fantasia = v; continue; }
         if (/nome (da|do) (empresa|cliente|administradora|imobiliaria|construtora|condominio)|^cliente$|^empresa$|^administradora$/.test(k)) { empresa(v); continue; }
@@ -289,23 +296,37 @@
   /* ------------------------------------------------------------ 2. as linhas da tabela de valores */
   const MODULOS_SCC = ["SCC Online", "Emissão de NFSe", "Integração Bancária", "Boleto por e-mail", "EFD Reinf"];
   // textos de cada produto, como estão no modelo do termo
-  function textos(produto) {
-    if (/scl/i.test(produto || "")) return { adesao: "Valor de adesão + Treinamento", mensal: "Mensalidade da cessão de direito de uso", mensalAntes: true };
+  // jeito de cada produto, como está no modelo do termo
+  //   modulos: linha "Módulos contratados" (null = o modelo não tem); adesaoSempre: a linha da adesão aparece mesmo sem valor ("Isenta")
+  //   titulo: o que vem antes de "- FORMULÁRIO DE ADESÃO"; semCabecalho: o modelo não tem Proposta Nº / Consultor; exigeMensal: avisa se faltar mensalidade
+  const OBS_BUREAU = ["Obs.: As cobranças de cada mês são referentes às impressões realizadas no mês anterior.", "Obs2.: Todos os boletos que forem postados no correio, serão postados pela PRG no correio do Gonzaga."];
+  function cfgProduto(produto) {
     const p = produto || "SCC Online";
-    return { adesao: `Valor de adesão ${p} + Treinamento`, mensal: `Mensalidade ${p}`, mensalAntes: false };
+    if (/scl/i.test(p)) return { chave: "scl", titulo: p, modulos: ["SCL Online", "Emissão de NFSe", "Integração Bancária"], adesao: "Valor de adesão + Treinamento", mensal: "Mensalidade da cessão de direito de uso", mensalAntes: true, adesaoSempre: true, exigeMensal: true };
+    if (/integra/i.test(p)) return { chave: "ib", titulo: "WorkOffice", modulos: null, adesao: "Valor de adesão", adesaoIb: true, mensal: "Mensalidade cessão de direito de uso workoffice", mensalIb: true, adesaoSempre: true, exigeMensal: true, semCabecalho: true };
+    // Bureau e DirectBank: exatamente as linhas do modelo (sem adesão, textos fixos); só os valores mudam
+    if (/bureau/i.test(p)) return { chave: "bureau", titulo: "SCC Online", modulos: null, adesao: "Valor de adesão", mensal: "Mensalidade", adesaoSempre: false, semAdesao: true, soModelo: true, exigeMensal: false };
+    if (/direct/i.test(p)) return { chave: "directbank", titulo: "Directbank", modulos: null, adesao: "Valor de adesão", mensal: "Mensalidade", adesaoSempre: false, semAdesao: true, soModelo: true, exigeMensal: false };
+    const scc = /scc/i.test(p);
+    return { chave: scc ? "scc" : "outro", titulo: p, modulos: scc ? MODULOS_SCC : [p], adesao: `Valor de adesão ${p} + Treinamento`, mensal: `Mensalidade ${p}`, mensalAntes: false, adesaoSempre: true, exigeMensal: true };
   }
+  const textos = cfgProduto;
   function modulosPadrao(produto, app) {
-    if (!produto || /scc/i.test(produto)) { const xs = [...MODULOS_SCC]; if (app) xs.splice(1, 0, "APP Omeupredio Personalizado"); return xs; }
-    if (/scl/i.test(produto)) return ["SCL Online", "Emissão de NFSe", "Integração Bancária"];
-    return [produto];
+    const c = cfgProduto(produto); if (!c.modulos) return null;
+    const xs = [...c.modulos]; if (c.chave === "scc" && app) xs.splice(1, 0, "APP Omeupredio Personalizado"); return xs;
   }
   const mesAno = (x) => `${MESES_TX[x.mes]}/${x.ano}`;
   // à vista: "(à vista, com vencimento em 10/02/2027)"; parcelado: "(4 vezes de R$ 300,00 sendo os vencimentos nos dias 10/02/2027, … e 10/05/2027)"
   function textoAdesao(d) {
-    const a = d.adesao, rot = textos(d.produto).adesao;
+    const a = d.adesao, c = textos(d.produto), rot = c.adesao;
     if (!a || a.isento || !(a.valor > 0)) return { txt: rot, val: "Isenta" };
     const datas = (a.datas || []).map(dataBR), n = a.parcelas || 1;
     let txt;
+    if (c.adesaoIb) {
+      txt = n > 1 ? `Pagamento em ${n} parcelas de ${reais(a.valor)}${datas.length ? ` sendo os vencimentos nos dias ${juntaE(datas)}` : a.mesIni ? `, com vencimentos mensais a partir de ${mesAno(a.mesIni)}` : ""}`
+        : `Pagamento à vista${datas.length ? `, com vencimento em ${datas[0]}` : a.mesIni ? `, com vencimento em ${mesAno(a.mesIni)}` : ""}`;
+      return { txt: `${rot} (${txt}).`, val: reais((a.valor || 0) * n) };
+    }
     if (n > 1) txt = `${n} vezes de ${reais(a.valor)}${datas.length ? ` sendo os vencimentos nos dias ${juntaE(datas)}` : a.mesIni ? `, com vencimentos mensais a partir de ${mesAno(a.mesIni)}` : ""}`;
     else txt = `à vista${datas.length ? `, com vencimento em ${datas[0]}` : a.mesIni ? `, com vencimento em ${mesAno(a.mesIni)}` : ""}`;
     return { txt: `${rot} (${txt})`, val: reais((a.valor || 0) * n) };
@@ -313,14 +334,16 @@
   // linhas = [{ txt, val, tipo }]: módulos, adesão (sempre), mensalidades, app personalizado, CheckPay, WhatsApp, outros, fidelidade
   function montarLinhas(d, op = {}) {
     const p = d.produto || "SCC Online", app = !!(d.appPersonalizado || op.appPersonalizado), L = [];
-    const mods = op.modulos || (Array.isArray(d.modulos) && d.modulos.length ? d.modulos : null) || modulosPadrao(p, app);
-    L.push({ tipo: "modulos", txt: `Módulos contratados: ${juntaE(mods)}.`, val: "" });
-    const tx = textos(p), a = { tipo: "adesao", ...textoAdesao(d) };
-    if (!tx.mensalAntes) L.push(a);
+    const tx = textos(p);
+    const mods = tx.modulos ? op.modulos || (Array.isArray(d.modulos) && d.modulos.length ? d.modulos : null) || modulosPadrao(p, app) : null;
+    if (mods) L.push({ tipo: "modulos", txt: `Módulos contratados: ${juntaE(mods)}.`, val: "" });
+    const temAdesao = !tx.semAdesao && (tx.adesaoSempre || (d.adesao && (d.adesao.valor > 0 || d.adesao.isento)));
+    const a = { tipo: "adesao", ...textoAdesao(d) };
+    if (temAdesao && !tx.mensalAntes) L.push(a);
     const itens = d.itens || [];
     // termo antigo (salvo antes das linhas): só tinha uma mensalidade em d.mensal
     if (!d.itens && d.mensal && (d.mensal.valor || d.mensal.inicio)) itens.push({ tipo: "mensal", valor: d.mensal.valor || 0, inicio: d.mensal.inicio ? new Date(d.mensal.inicio) : null });
-    const mensais = itens.filter((x) => x.tipo === "mensal");
+    const mensais = tx.soModelo ? [] : itens.filter((x) => x.tipo === "mensal");
     mensais.forEach((x, i) => {
       let quando = "";
       if (x.de && x.ate) quando = ` de ${MESES_TX[x.de.mes]} a ${mesAno(x.ate)}`;
@@ -328,10 +351,30 @@
       else if (x.inicio) quando = ` a partir de ${dataBR(x.inicio)}`;
       if (i === 0 && d.mensalVenc) quando = quando ? `${quando}, com vencimento a partir de ${dataBR(d.mensalVenc)}` : ` a partir de ${dataBR(d.mensalVenc)}`;
       let txt = `${tx.mensal}${quando}.`;
+      if (tx.mensalIb) { // "Mensalidade cessão de direito de uso workoffice. Módulo contratado: … Gerar cobrança mensal a partir de 05/05/2026."
+        const ini = x.inicio || (i === 0 && d.mensalVenc) || null;
+        txt = `${tx.mensal}. Módulo contratado: ${d.moduloContratado || "Construtora e gestor (Integração bancária)"}.${ini ? ` Gerar cobrança mensal a partir de ${dataBR(ini)}.` : x.de ? ` Gerar cobrança mensal a partir de ${mesAno(x.de)}.` : ""}`;
+      }
       if (x.unid) txt += ` Sendo ${reais(x.unid)} por unidade${x.ateUnid ? `, valor fixo até ${x.ateUnid} unidades` : ""}.`;
       L.push({ tipo: "mensal", txt, val: x.valor ? reais(x.valor) + (x.minimo ? " mínimo" : "") : "" });
     });
-    if (tx.mensalAntes) L.push(a);
+    if (temAdesao && tx.mensalAntes) L.push(a);
+    if (tx.mensalIb && !mensais.length && d.mensalVenc) L.push({ tipo: "mensal", txt: `${tx.mensal}. Módulo contratado: ${d.moduloContratado || "Construtora e gestor (Integração bancária)"}. Gerar cobrança mensal a partir de ${dataBR(d.mensalVenc)}.`, val: "" });
+    // Bureau: valor por folha impressa e as duas observações do modelo
+    const bureau = itens.filter((y) => y.tipo === "bureau");
+    if (tx.chave === "bureau" || bureau.length) {
+      L.push({ tipo: "bureau", txt: "Bureau de impressão (Valor por Folha impressa).", val: bureau[0]?.valor ? reais(bureau[0].valor) : "" });
+      if (tx.chave === "bureau") for (const o of OBS_BUREAU) L.push({ tipo: "obs", txt: o, val: "" });
+    }
+    // DirectBank: tarifas de liquidação normal e de baixa simples
+    const liq = itens.find((y) => y.tipo === "liquidacao"), baixa = itens.find((y) => y.tipo === "baixa");
+    if (tx.chave === "directbank" || liq || baixa) {
+      const bancos = tx.soModelo ? ["Sicredi", "Bradesco", "Itaú"] : (liq && liq.bancos && liq.bancos.length ? liq.bancos : d.bancos && d.bancos.length ? d.bancos : ["Sicredi", "Bradesco", "Itaú"]);
+      const ouE = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " ou " + xs[xs.length - 1] : xs[0]);
+      L.push({ tipo: "liquidacao", txt: `Tarifa sobre cobrança Liquidação Normal (boletos emitidos via ${ouE(bancos)}). Os valores unitários de tarifa de cada condomínio estão no documento anexo a este contrato.`, val: liq?.valor ? reais(liq.valor) : "" });
+      L.push({ tipo: "baixa", txt: "Tarifa sobre cobrança Baixa Simples (por boleto baixado ou não pago).", val: baixa?.valor ? reais(baixa.valor) : "" });
+    }
+    if (tx.soModelo) return L.filter((l) => ["bureau", "obs"].includes(l.tipo) ? tx.chave === "bureau" : ["liquidacao", "baixa"].includes(l.tipo) ? tx.chave === "directbank" : false);
     for (const x of itens.filter((y) => y.tipo === "app")) {
       const datas = (x.datas || []).map(dataBR);
       const forma = x.parcelas > 1 ? ` - Forma de pagamento: ${x.parcelas} vezes de ${reais(x.valorParcela)}${datas.length ? `, com vencimentos mensais nas seguintes datas: ${juntaE(datas)}` : ""}.` : datas.length ? ` - Vencimento em ${datas[0]}.` : "";
@@ -426,7 +469,7 @@
     const trs = filhos(tblModulos, "tr"), trMod = trs.find((tr) => /^modulos contratados/.test(sa(textoP(tr)).trim()));
     const comValor = trs.filter((tr) => tr !== trMod && filhos(tr, "tc").length >= 2);
     const modelo = comValor.find((tr) => /^mensalidade/.test(sa(textoP(filhos(tr, "tc")[0])).trim())) || comValor.find((tr) => textoP(filhos(tr, "tc")[1]).trim()) || comValor[0] || trMod;
-    const baseMod = semIds(trMod.cloneNode(true)), baseLinha = semIds(modelo.cloneNode(true));
+    const baseLinha = semIds(modelo.cloneNode(true)), baseMod = trMod ? semIds(trMod.cloneNode(true)) : baseLinha;
     for (const tr of trs) tblModulos.removeChild(tr);
     const feitos = [];
     for (const l of linhas) {
@@ -444,7 +487,11 @@
     const linhas = Array.isArray(d.linhas) && d.linhas.length ? d.linhas : montarLinhas(d);
     let pular = new Set();
     const tcMod = todos(doc, "tc").find((tc) => /^modulos contratados/.test(sa(textoP(tc)).trim()));
-    if (tcMod) { const tbl = tcMod.parentNode.parentNode; pular = refazValores(doc, tbl, linhas); usados.add("valores"); }
+    const rotTc = (tc) => sa(textoP(filhos(tc, "p")[0] || tc)).replace(/\s+/g, " ").trim();
+    // sem "Módulos contratados": a última tabela de duas colunas que não tem nome de campo (a tabela de valores)
+    const tblVal = tcMod ? tcMod.parentNode.parentNode : todos(doc, "tbl").reverse().find((tb) => { const trs = filhos(tb, "tr");
+      return trs.length && trs.every((tr) => filhos(tr, "tc").length <= 2) && trs.some((tr) => filhos(tr, "tc").length === 2) && !trs.some((tr) => filhos(tr, "tc").some((tc) => CAMPOS.some(([re]) => re.test(rotTc(tc))))); });
+    if (tblVal) { pular = refazValores(doc, tblVal, linhas); usados.add("valores"); }
     // célula dos e-mails sem nenhum texto no modelo: a que fica na mesma linha do "Telefone" e não tem nome de campo
     const rotDe = (tc) => sa(textoP(filhos(tc, "p")[0] || tc)).replace(/\s+/g, " ").trim();
     const celEmails = new Set();
@@ -470,13 +517,13 @@
       poeValor(doc, tc, linhasDe(c[1], d)); usados.add(c[1]);
     }
     if (!usados.has("cliente")) avisos.push("Não achei o campo Razão social no modelo.");
-    if (!usados.has("valores")) avisos.push("Não achei a tabela de valores (a linha Módulos contratados) no modelo.");
+    if (!usados.has("valores")) avisos.push("Não achei a tabela de valores no modelo.");
     if (!usados.has("emails") && quemAssina(d).some((q) => q.email)) avisos.push("Não achei onde vão os e-mails no modelo.");
     zip.file("word/document.xml", new XS().serializeToString(doc));
     const arquivo = await zip.generateAsync({ type: op.tipo || "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     return { arquivo, avisos, nome: `Termo de adesão - ${d.produto || "SCC Online"} - ${d.cliente || "cliente"}` };
   }
 
-  const api = { lerMensagem, calcular, montarLinhas, modulosPadrao, lerEndereco, lerCartaoCnpj, razaoEhPessoa, preencherTermo, quemAssina, dataBR, reais, fmtDoc, fmtCep, fmtFone, lerData, maisMeses };
+  const api = { lerMensagem, calcular, montarLinhas, modulosPadrao, cfgProduto, lerEndereco, lerCartaoCnpj, razaoEhPessoa, preencherTermo, quemAssina, dataBR, reais, fmtDoc, fmtCep, fmtFone, lerData, maisMeses };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.Termos = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -6304,6 +6304,11 @@
   // Quem lê as informações e monta as linhas é termos.js (window.Termos), com as regras combinadas (ver o topo de termos.js).
   // Modelos no Storage (espaço "propostas", arquivo termo-<produto>.docx); cada termo feito fica na tabela termos.
   // Camadas dos dados: base da Receita (pelo CNPJ) < cartão CNPJ em PDF < mensagem (razão social) / PDF (demais) < o que a pessoa mudou no termo.
+  // produtos dos termos: os das propostas + os que só têm termo (Integração Bancária, Bureau, DirectBank)
+  const TM_TIPOS = [...PR_TIPOS, ["ib", "Integração Bancária"], ["bureau", "Bureau"], ["directbank", "DirectBank"]];
+  const TM_NOME = Object.fromEntries(TM_TIPOS);
+  const TM_COR = { ...PR_COR, ib: "#0E6E8C", bureau: "#5A6478", directbank: "#B0256A" };
+  const TM_SIGLA = { ...PR_SIGLA, ib: "IB", bureau: "BUR", directbank: "DB" };
   const TM_VAZIO = () => ({ msg: "", base: {}, parsed: null, pdf: null, pdfNome: "", db: null, ed: {}, linhas: null, nTest: null, propId: null, propManual: false, ficha: null, tipoManual: false, aberto: false, editId: null, soVer: false });
   S.tm = { aba: "fazer", tipo: "scc", ...TM_VAZIO(), lista: null, carregando: false, modelosInfo: undefined, modelos: {}, gerando: false, enviando: false, busca: "" };
   const tmArquivo = (t) => `termo-${t}.docx`;
@@ -6318,7 +6323,7 @@
       ]);
       if (l.error) throw l.error;
       T.lista = l.data || []; T.modelosInfo = {};
-      for (const [t] of PR_TIPOS) { const a = (m.data || []).find((x) => x.name === tmArquivo(t)); T.modelosInfo[t] = a ? { arquivo: a.name, em: a.updated_at || a.created_at || "" } : null; }
+      for (const [t] of TM_TIPOS) { const a = (m.data || []).find((x) => x.name === tmArquivo(t)); T.modelosInfo[t] = a ? { arquivo: a.name, em: a.updated_at || a.created_at || "" } : null; }
     } catch (e) { console.error(e); T.lista = T.lista || []; toast("Não deu para carregar os termos."); }
     finally { T.carregando = false; if (S.view === "termos") render(); }
   }
@@ -6400,7 +6405,7 @@
   // linhas da tabela de valores: as que a pessoa mexeu ou as montadas pelas informações
   function tmLinhasAuto() {
     const T = S.tm, p = T.propId ? (S.pr.lista || []).find((x) => x.id === T.propId) : null;
-    const d = { ...(T.parsed || Termos.lerMensagem("")), produto: PR_NOME[T.tipo] };
+    const d = { ...(T.parsed || Termos.lerMensagem("")), produto: TM_NOME[T.tipo] };
     return Termos.montarLinhas(d, { appPersonalizado: !!p?.dados?.appCustomizacao });
   }
   const tmLinhas = () => S.tm.linhas || tmLinhasAuto();
@@ -6408,7 +6413,7 @@
     const T = S.tm, v = tmV, test = [];
     for (let i = 0; i < tmNTest(); i++) test.push({ nome: v(`t${i}_nome`), cpf: v(`t${i}_cpf`), email: v(`t${i}_email`) });
     const linhas = tmLinhas().map((l) => ({ ...l, val: l.tipo === "adesao" && !String(l.val || "").trim() ? "Isenta" : l.val }));
-    return { produto: PR_NOME[T.tipo], cliente: v("cliente"), doc: v("doc"), logradouro: v("logradouro"), numero: v("numero"), complemento: v("complemento"), bairro: v("bairro"),
+    return { produto: TM_NOME[T.tipo], cliente: v("cliente"), doc: v("doc"), logradouro: v("logradouro"), numero: v("numero"), complemento: v("complemento"), bairro: v("bairro"),
       cidade: v("cidade"), uf: v("uf"), cep: v("cep"), telefone: v("telefone"), celular: v("celular"), inscricao: v("inscricao"),
       resp: { nome: v("resp_nome"), cpf: v("resp_cpf"), email: v("resp_email") }, testemunhas: test, linhas,
       numero_proposta: v("numero_proposta"), consultor: v("consultor"), validade: v("validade") };
@@ -6418,9 +6423,10 @@
     if (!d.cliente) f.push("razão social"); if (!d.doc) f.push("CNPJ ou CPF"); if (!d.logradouro) f.push("endereço"); if (!d.numero) f.push("número do endereço");
     if (!d.cidade || !d.uf) f.push("cidade e UF"); if (!d.cep) f.push("CEP");
     if (!d.resp.nome) f.push("nome do responsável"); if (!d.resp.cpf) f.push("CPF do responsável"); if (!d.resp.email) f.push("e-mail do responsável");
-    if (!d.consultor) f.push("consultor");
-    if (!d.linhas.some((l) => /^mensalidade/i.test(String(l.txt || "").trim()))) f.push("mensalidade");
-    if (d.linhas.some((l) => l.tipo !== "modulos" && l.tipo !== "nota_app" && l.tipo !== "fidelidade" && String(l.txt || "").trim() && !String(l.val || "").trim())) f.push("valor de alguma linha da tabela");
+    const cfg = Termos.cfgProduto(d.produto);
+    if (!d.consultor && !cfg.semCabecalho) f.push("consultor");
+    if (cfg.exigeMensal && !d.linhas.some((l) => /^mensalidade/i.test(String(l.txt || "").trim()))) f.push("mensalidade");
+    if (d.linhas.some((l) => !["modulos", "nota_app", "fidelidade", "obs"].includes(l.tipo) && String(l.txt || "").trim() && !String(l.val || "").trim())) f.push("valor de alguma linha da tabela");
     return f;
   }
   function telaTermos() {
@@ -6433,13 +6439,13 @@
         <button type="button" role="tab" data-acao="tm-aba" data-v="feitos" aria-selected="${feitos}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Termos feitos${T.lista?.length ? ` <span class="pr-qtd">${T.lista.length}</span>` : ""}</button>
       </div></div>`;
     if (feitos) return cab + tmFeitos();
-    const admin = S.perfil?.papel === "admin", tem = !!T.msg.trim(), info = T.modelosInfo ? T.modelosInfo[T.tipo] : undefined, nomeT = PR_NOME[T.tipo];
+    const admin = S.perfil?.papel === "admin", tem = !!T.msg.trim(), info = T.modelosInfo ? T.modelosInfo[T.tipo] : undefined, nomeT = TM_NOME[T.tipo];
     const modelo = admin ? `<div class="pr-modelo2"><span class="t12">${info ? `<b>Termo de ${esc(nomeT)}</b> em uso desde ${ddmmaaaa(String(info.em).slice(0, 10))}.` : info === undefined ? "Conferindo o modelo…" : `<b>${esc(nomeT)} ainda não tem modelo de termo.</b> Envie o termo em Word (.docx): ele vira o modelo de todos.`}</span>
         <label class="mini pr-enviar ${info === null ? "pr-enviar-1" : ""}">${T.enviando ? "Enviando…" : info === null ? "Enviar o modelo" : "Trocar o modelo"}<input type="file" id="tm-modelo" accept=".docx" hidden ${T.enviando ? "disabled" : ""}></label></div>`
       : info === null ? `<div class="pr-modelo2"><span class="t12"><b>${esc(nomeT)} ainda não tem modelo de termo.</b> Peça para a administradora do sistema enviar.</span></div>` : "";
     const passo1 = `<section class="pr-passo"><div class="pr-passo-cab"><span class="pr-num">1</span><div><h2>Qual produto?</h2><p>O sistema já marca pelas informações, mas você pode trocar.</p></div>${tem && !T.tipoManual ? '<span class="pr-auto">reconhecido</span>' : ""}</div>
-      <div class="pr-prodcards" role="radiogroup" aria-label="Produto do termo">${PR_TIPOS.map(([k, l]) => { const m = T.modelosInfo ? !!T.modelosInfo[k] : null, q = (T.lista || []).filter((x) => (x.tipo || "scc") === k).length;
-        return `<button type="button" role="radio" class="pr-pc" data-acao="tm-tipo" data-v="${k}" aria-checked="${T.tipo === k}" style="--c:${PR_COR[k]}"><span class="pr-pc-ic">${PR_SIGLA[k]}</span><span class="pr-pc-tx"><b>${esc(l)}</b><span class="pr-pc-st">${m === null ? "" : `<i class="${m ? "ok" : ""}">${m ? "Modelo pronto" : "Sem modelo"}</i>`}${q ? ` · ${q} ${q === 1 ? "termo" : "termos"}` : ""}</span></span></button>`; }).join("")}</div>${modelo}</section>`;
+      <div class="pr-prodcards" role="radiogroup" aria-label="Produto do termo">${TM_TIPOS.map(([k, l]) => { const m = T.modelosInfo ? !!T.modelosInfo[k] : null, q = (T.lista || []).filter((x) => (x.tipo || "scc") === k).length;
+        return `<button type="button" role="radio" class="pr-pc" data-acao="tm-tipo" data-v="${k}" aria-checked="${T.tipo === k}" style="--c:${TM_COR[k]}"><span class="pr-pc-ic">${TM_SIGLA[k]}</span><span class="pr-pc-tx"><b>${esc(l)}</b><span class="pr-pc-st">${m === null ? "" : `<i class="${m ? "ok" : ""}">${m ? "Modelo pronto" : "Sem modelo"}</i>`}${q ? ` · ${q} ${q === 1 ? "termo" : "termos"}` : ""}</span></span></button>`; }).join("")}</div>${modelo}</section>`;
     const passo2 = `<section class="pr-passo"><div class="pr-passo-cab"><span class="pr-num ${tem || T.pdf ? "pr-num-ok" : ""}">2</span><div><h2>Informações do cliente</h2><p>Cole do jeito que veio. Assim que você colar, o termo abre pronto para revisar.</p></div>${tem ? '<button type="button" class="mini tm-limpar" data-acao="tm-limpar">Começar outro</button>' : ""}</div>
       <div class="pr-caixa"><textarea id="tm-msg" class="pr-texto" aria-label="Informações do cliente" spellcheck="false">${esc(T.msg)}</textarea>
       <div class="pr-dica" ${tem ? "hidden" : ""}><span class="pr-dica-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4h6v3H9zM9 11h6M9 15h4"/></svg></span><b>Cole aqui as informações do cliente</b><span>Não precisa arrumar nada.</span></div></div>
@@ -6461,7 +6467,7 @@
     if (!tem) return `<div class="pr-vazio"><span class="pr-vazio-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span><b>O termo aparece aqui</b><span>Cole as informações do cliente ao lado.</span></div>`;
     const d = tmDados(), faltas = tmFaltas(d);
     const lado = [d.cidade && d.uf ? `${d.cidade} - ${d.uf}` : d.cidade, d.doc ? (docSo(d.doc).length === 11 ? "CPF " : "CNPJ ") + d.doc : ""].filter(Boolean).join(" · ");
-    return `<div class="tm-card-cab"><span class="tm-chip">${esc(PR_NOME[T.tipo].toUpperCase())} · TERMO DE ADESÃO</span><h3>${esc(d.cliente || "Cliente sem nome")}</h3><span class="tm-sub">${esc(lado || "Confira os dados antes de salvar")}</span></div>
+    return `<div class="tm-card-cab"><span class="tm-chip">${esc(TM_NOME[T.tipo].toUpperCase())} · TERMO DE ADESÃO</span><h3>${esc(d.cliente || "Cliente sem nome")}</h3><span class="tm-sub">${esc(lado || "Confira os dados antes de salvar")}</span></div>
       <div class="tm-f-v">${d.linhas.filter((l) => l.tipo !== "modulos" && l.tipo !== "nota_app").map((l) => `<span>${esc(String(l.txt || "").slice(0, 70))}${String(l.txt || "").length > 70 ? "…" : ""} <b>${esc(l.val || "")}</b></span>`).join("")}</div>
       <div class="tm-check">${faltas.length ? faltas.map((f) => `<span class="at">! Falta ${esc(f)}</span>`).join("") : '<span class="ok">✓ Tudo preenchido</span>'}</div>
       <button type="button" class="btn tm-baixar" data-acao="tm-abrir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Revisar e salvar o termo</button>`;
@@ -6492,11 +6498,11 @@
       <div class="tmo-c tmo-g-email"><span class="tmo-r">E-mail</span>${ps.map((p, i) => linha(p, "email", i)).join("")}</div>`;
   }
   function tmOverlay() {
-    const T = S.tm, P = PR_NOME[T.tipo], info = T.modelosInfo ? T.modelosInfo[T.tipo] : undefined, linhas = tmLinhas();
+    const T = S.tm, P = TM_NOME[T.tipo], info = T.modelosInfo ? T.modelosInfo[T.tipo] : undefined, linhas = tmLinhas(), cfg = Termos.cfgProduto(P);
     const val = linhas.map((l, i) => `<tr class="tmo-l tmo-l-${esc(l.tipo || "outro")}">
         <td><textarea class="tmo-ta" data-tml="${i}" data-c="txt" rows="1" aria-label="Texto da linha ${i + 1}" spellcheck="false" ${T.soVer ? "readonly" : ""}>${esc(l.txt || "")}</textarea></td>
-        <td class="tmo-v">${l.tipo === "modulos" || l.tipo === "nota_app" ? "" : `<textarea class="tmo-ta tmo-ta-v ${String(l.val || "").trim() || l.tipo === "adesao" ? "" : "tm-vazio"}" data-tml="${i}" data-c="val" rows="1" placeholder="${l.tipo === "adesao" ? "Isenta" : "valor"}" aria-label="Valor da linha ${i + 1}" spellcheck="false" ${T.soVer ? "readonly" : ""}>${esc(l.val || "")}</textarea>`}</td>
-        <td class="tmo-xc">${l.tipo === "adesao" || l.tipo === "modulos" ? "" : `<button type="button" class="tmo-x" data-acao="tm-lin-tirar" data-i="${i}" aria-label="Tirar esta linha">✕</button>`}</td></tr>`).join("");
+        <td class="tmo-v">${["modulos", "nota_app", "obs"].includes(l.tipo) ? "" : `<textarea class="tmo-ta tmo-ta-v ${String(l.val || "").trim() || l.tipo === "adesao" ? "" : "tm-vazio"}" data-tml="${i}" data-c="val" rows="1" placeholder="${l.tipo === "adesao" ? "Isenta" : "valor"}" aria-label="Valor da linha ${i + 1}" spellcheck="false" ${T.soVer ? "readonly" : ""}>${esc(l.val || "")}</textarea>`}</td>
+        <td class="tmo-xc">${(l.tipo === "adesao" && cfg.adesaoSempre) || l.tipo === "modulos" ? "" : `<button type="button" class="tmo-x" data-acao="tm-lin-tirar" data-i="${i}" aria-label="Tirar esta linha">✕</button>`}</td></tr>`).join("");
     const pode = !!info && !T.gerando;
     queueMicrotask(tmoDepois);
     return `<div class="tmo-fundo" data-acao="tm-fechar"></div>
@@ -6508,8 +6514,8 @@
           <aside class="tmo-lado" id="tmo-avisos">${tmoAvisos()}</aside>
           <div class="tmo-folha-wrap"><article class="tmo-folha" aria-label="Termo de adesão">
             <div class="tmo-cab"><img src="marca/workoffice-escuro.png" alt="workoffice"><span>R. Guaiaó 66, Aparecida - Conj 1613 e 1614<br>Santos/SP - CEP 11035-260<br>+55 13 3221-5119<br>www.workoffice.com.br</span></div>
-            <h2 class="tmo-titulo">${esc(P)} - FORMULÁRIO DE ADESÃO</h2>
-            <div class="tmo-g tmo-g3">${tmoCel("Proposta Nº", "numero_proposta")}<label class="tmo-c"><span class="tmo-r">Consultor / Agente Comercial</span>${tmoIn("consultor", "", 'list="tm-pessoas"')}<datalist id="tm-pessoas">${(S.op.pessoas || S.lg.pessoas || []).map((p) => `<option value="${esc(p.nome)}">`).join("")}</datalist></label>${tmoCel("Validade da proposta", "validade")}</div>
+            <h2 class="tmo-titulo">${esc(cfg.titulo || P)} - FORMULÁRIO DE ADESÃO</h2>
+            ${cfg.semCabecalho ? "" : `<div class="tmo-g tmo-g3">${tmoCel("Proposta Nº", "numero_proposta")}<label class="tmo-c"><span class="tmo-r">Consultor / Agente Comercial</span>${tmoIn("consultor", "", 'list="tm-pessoas"')}<datalist id="tm-pessoas">${(S.op.pessoas || S.lg.pessoas || []).map((p) => `<option value="${esc(p.nome)}">`).join("")}</datalist></label>${tmoCel("Validade da proposta", "validade")}</div>`}
             <div class="tmo-g tmo-g4">
               ${tmoCel("Razão social", "cliente", "tmo-s3")}${tmoCel("CNPJ/CPF", "doc")}
               ${tmoCel("Endereço", "logradouro", "tmo-s2")}${tmoCel("Número", "numero")}${tmoCel("Complemento", "complemento")}
@@ -6552,10 +6558,11 @@
     const busca = `<div class="campo" style="max-width:420px;margin-bottom:14px"><label for="tm-busca">Procurar</label><input id="tm-busca" class="input" type="search" value="${esc(T.busca)}" placeholder="Nome do cliente"></div>`;
     if (!xs.length) return busca + `<div class="pr-vazio"><b>${T.lista.length ? "Nada com esse nome." : "Nenhum termo feito ainda."}</b></div>`;
     return busca + `<div class="pr-grade">${xs.map((x) => { const meu = x.usuario_id === S.user.id || S.perfil?.papel === "admin", d = x.dados || {}, t = x.tipo || "scc";
-      const mens = (d.linhas || []).find((l) => /^mensalidade/i.test(String(l.txt || "").trim()) && l.val) || null, mv = mens ? mens.val : d.mensal?.valor ? Termos.reais(d.mensal.valor) : "";
+      const mens = (d.linhas || []).find((l) => /^mensalidade/i.test(String(l.txt || "").trim()) && l.val) || (d.linhas || []).find((l) => l.tipo !== "adesao" && l.val) || null, mv = mens ? mens.val : d.mensal?.valor ? Termos.reais(d.mensal.valor) : "";
+      const rotMv = mens && /^mensalidade/i.test(String(mens.txt || "").trim()) ? "mensalidade" : mens ? String(mens.txt || "").split(/[(.]/)[0].trim().slice(0, 40).toLowerCase() : "";
       const ades = (d.linhas || []).find((l) => l.tipo === "adesao"), pes = { nome: (((S.op.pessoas || S.lg.pessoas || []).find((y) => y.id === x.usuario_id)?.nome) || "").split(/\s+/)[0] || "Alguém" };
-      return `<article class="pr-card"><div class="pr-faixa" style="--c:${PR_COR[t]}"><span class="pr-faixa-prod">${esc(PR_NOME[t] || "SCC Online")} · Termo de adesão</span><h3>${esc(x.cliente)}</h3><span class="pr-faixa-data">${ddmmaaaa(String(x.criado_em).slice(0, 10))}${d.cidade ? ` · ${esc(d.cidade)}${d.uf ? " - " + esc(d.uf) : ""}` : ""}</span></div>
-        <div class="pr-corpo"><div class="pr-mensal"><b>${esc(mv || "—")}</b>${mv ? "<span>mensalidade</span>" : ""}</div>
+      return `<article class="pr-card"><div class="pr-faixa" style="--c:${TM_COR[t]}"><span class="pr-faixa-prod">${esc(TM_NOME[t] || "SCC Online")} · Termo de adesão</span><h3>${esc(x.cliente)}</h3><span class="pr-faixa-data">${ddmmaaaa(String(x.criado_em).slice(0, 10))}${d.cidade ? ` · ${esc(d.cidade)}${d.uf ? " - " + esc(d.uf) : ""}` : ""}</span></div>
+        <div class="pr-corpo"><div class="pr-mensal"><b>${esc(mv || "—")}</b>${mv ? `<span>${esc(rotMv || "mensalidade")}</span>` : ""}</div>
           <div class="pr-adesao"><span>Adesão</span><b>${esc(ades ? ades.val || "Isenta" : d.adesao?.isento ? "Isenta" : d.adesao?.total ? Termos.reais(d.adesao.total) : "—")}</b></div>
           <div class="pr-adesao"><span>Responsável</span><b>${esc(d.resp?.nome || "—")}</b></div>
           <div class="pr-rodape"><span class="pr-quem"><span class="pr-av">${esc((pes.nome || "?")[0])}</span>${esc(pes.nome)}</span></div></div>
@@ -6611,7 +6618,7 @@
   app.addEventListener("paste", (ev) => {
     const t = ev.target; if (S.view !== "termos" || t.id !== "tm-msg") return;
     const T = S.tm, tudo = !t.value.trim() || (t.selectionStart === 0 && t.selectionEnd === t.value.length);
-    if (tudo) { const tipo = T.tipo, pdf = T.pdf, pdfNome = T.pdfNome; Object.assign(T, TM_VAZIO(), { tipo, pdf, pdfNome }); } // cliente novo: nada do anterior
+    if (tudo) { const tipo = T.tipo, tipoManual = T.tipoManual, pdf = T.pdf, pdfNome = T.pdfNome; Object.assign(T, TM_VAZIO(), { tipo, tipoManual, pdf, pdfNome }); } // o produto escolhido na mão continua // cliente novo: nada do anterior
     tmColando = true;
   });
   app.addEventListener("input", (ev) => {
@@ -6654,7 +6661,7 @@
       const buf = await arq.arrayBuffer(); await JSZip.loadAsync(buf); // confere se é um Word de verdade
       const { error } = await sb.storage.from("propostas").upload(tmArquivo(T.tipo), arq, { upsert: true, contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
       if (error) throw error;
-      T.modelos[T.tipo] = buf; toast(`Modelo do termo de ${PR_NOME[T.tipo]} salvo.`);
+      T.modelos[T.tipo] = buf; toast(`Modelo do termo de ${TM_NOME[T.tipo]} salvo.`);
     } catch (e) { console.error(e); toast("Não deu para enviar o modelo. Ele é um arquivo .docx?"); }
     finally { T.enviando = false; T.lista = null; carregarTermos(); }
   }
