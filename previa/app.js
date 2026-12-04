@@ -6304,7 +6304,7 @@
   // Quem lê as informações e monta as linhas é termos.js (window.Termos), com as regras combinadas (ver o topo de termos.js).
   // Modelos no Storage (espaço "propostas", arquivo termo-<produto>.docx); cada termo feito fica na tabela termos.
   // Camadas dos dados: base da Receita (pelo CNPJ) < cartão CNPJ em PDF < mensagem (razão social) / PDF (demais) < o que a pessoa mudou no termo.
-  const TM_VAZIO = () => ({ msg: "", base: {}, parsed: null, pdf: null, pdfNome: "", db: null, ed: {}, linhas: null, nTest: null, propId: null, propManual: false, ficha: null, tipoManual: false, aberto: false });
+  const TM_VAZIO = () => ({ msg: "", base: {}, parsed: null, pdf: null, pdfNome: "", db: null, ed: {}, linhas: null, nTest: null, propId: null, propManual: false, ficha: null, tipoManual: false, aberto: false, editId: null, soVer: false });
   S.tm = { aba: "fazer", tipo: "scc", ...TM_VAZIO(), lista: null, carregando: false, modelosInfo: undefined, modelos: {}, gerando: false, enviando: false, busca: "" };
   const tmArquivo = (t) => `termo-${t}.docx`;
   const TM_CAMPOS_EMP = ["cliente", "doc", "logradouro", "numero", "complemento", "bairro", "cidade", "uf", "cep", "telefone", "celular", "inscricao"];
@@ -6427,7 +6427,7 @@
     const T = S.tm;
     if (!T.lista && !T.carregando) carregarTermos();
     const feitos = T.aba === "feitos";
-    const cab = `<div class="pr-topo"><div class="pilha" style="gap:4px"><h1 style="margin:0">Termos de Adesão</h1><p class="fraco" style="margin:0">${feitos ? "Todos os termos já feitos. Baixe de novo, faça uma nova versão ou exclua." : "Cole as informações do cliente do jeito que vieram. O termo abre pronto para você revisar, mexer e salvar."}</p></div>
+    const cab = `<div class="pr-topo"><div class="pilha" style="gap:4px"><h1 style="margin:0">Termos de Adesão</h1><p class="fraco" style="margin:0">${feitos ? "Todos os termos já feitos. Veja, edite, baixe de novo ou exclua." : "Cole as informações do cliente do jeito que vieram. O termo abre pronto para você revisar, mexer e salvar."}</p></div>
       <div class="pr-abas" role="tablist" aria-label="Páginas de Termos de Adesão">
         <button type="button" role="tab" data-acao="tm-aba" data-v="fazer" aria-selected="${!feitos}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Fazer termo</button>
         <button type="button" role="tab" data-acao="tm-aba" data-v="feitos" aria-selected="${feitos}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Termos feitos${T.lista?.length ? ` <span class="pr-qtd">${T.lista.length}</span>` : ""}</button>
@@ -6470,7 +6470,7 @@
   // campos que podem ficar em branco (não ficam amarelos)
   const TMO_OPC = new Set(["validade", "complemento", "telefone", "celular", "inscricao"]);
   const tmoIn = (k, cls = "", extra = "") => { const opc = cls.includes("tmo-opc") || TMO_OPC.has(k);
-    return `<input class="tmo-in ${cls} ${opc ? "tmo-opc" : ""} ${tmV(k) ? "" : "tm-vazio"}" data-tm="${k}" value="${esc(tmV(k))}" placeholder="${opc ? "" : "falta"}" autocomplete="off" spellcheck="false" ${extra}>`; };
+    return `<input class="tmo-in ${cls} ${opc ? "tmo-opc" : ""} ${tmV(k) ? "" : "tm-vazio"}" data-tm="${k}" value="${esc(tmV(k))}" placeholder="${opc ? "" : "falta"}" autocomplete="off" spellcheck="false" ${S.tm.soVer ? "readonly" : ""} ${extra}>`; };
   const tmoCel = (rot, k, cls = "", extra = "") => `<label class="tmo-c ${cls}"><span class="tmo-r">${rot}</span>${tmoIn(k, "", extra)}</label>`;
   function tmoAvisos() {
     const T = S.tm, d = tmDados(), faltas = tmFaltas(d), p = T.parsed || {};
@@ -6494,16 +6494,16 @@
   function tmOverlay() {
     const T = S.tm, P = PR_NOME[T.tipo], info = T.modelosInfo ? T.modelosInfo[T.tipo] : undefined, linhas = tmLinhas();
     const val = linhas.map((l, i) => `<tr class="tmo-l tmo-l-${esc(l.tipo || "outro")}">
-        <td><textarea class="tmo-ta" data-tml="${i}" data-c="txt" rows="1" aria-label="Texto da linha ${i + 1}" spellcheck="false">${esc(l.txt || "")}</textarea></td>
-        <td class="tmo-v">${l.tipo === "modulos" || l.tipo === "nota_app" ? "" : `<textarea class="tmo-ta tmo-ta-v ${String(l.val || "").trim() || l.tipo === "adesao" ? "" : "tm-vazio"}" data-tml="${i}" data-c="val" rows="1" placeholder="${l.tipo === "adesao" ? "Isenta" : "valor"}" aria-label="Valor da linha ${i + 1}" spellcheck="false">${esc(l.val || "")}</textarea>`}</td>
+        <td><textarea class="tmo-ta" data-tml="${i}" data-c="txt" rows="1" aria-label="Texto da linha ${i + 1}" spellcheck="false" ${T.soVer ? "readonly" : ""}>${esc(l.txt || "")}</textarea></td>
+        <td class="tmo-v">${l.tipo === "modulos" || l.tipo === "nota_app" ? "" : `<textarea class="tmo-ta tmo-ta-v ${String(l.val || "").trim() || l.tipo === "adesao" ? "" : "tm-vazio"}" data-tml="${i}" data-c="val" rows="1" placeholder="${l.tipo === "adesao" ? "Isenta" : "valor"}" aria-label="Valor da linha ${i + 1}" spellcheck="false" ${T.soVer ? "readonly" : ""}>${esc(l.val || "")}</textarea>`}</td>
         <td class="tmo-xc">${l.tipo === "adesao" || l.tipo === "modulos" ? "" : `<button type="button" class="tmo-x" data-acao="tm-lin-tirar" data-i="${i}" aria-label="Tirar esta linha">✕</button>`}</td></tr>`).join("");
     const pode = !!info && !T.gerando;
     queueMicrotask(tmoDepois);
     return `<div class="tmo-fundo" data-acao="tm-fechar"></div>
-      <div class="tmo" role="dialog" aria-modal="true" aria-labelledby="tmo-t">
-        <header class="tmo-topo"><div class="pilha" style="gap:2px;min-width:0"><span class="tmo-chip">${esc(P)} · Termo de adesão</span><b id="tmo-t">${esc(tmV("cliente") || "Cliente sem nome")}</b></div>
-          <div class="tmo-acoes"><button type="button" class="btn btn-sec" data-acao="tm-fechar">Voltar</button>
-          <button type="button" class="btn tmo-salvar" data-acao="tm-salvar" ${pode ? "" : "disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>${T.gerando ? "Salvando…" : info === null ? `Falta o modelo de ${esc(P)}` : info === undefined ? "Conferindo o modelo…" : "Salvar e baixar Word"}</button></div></header>
+      <div class="tmo ${T.soVer ? "tmo-ver" : ""}" role="dialog" aria-modal="true" aria-labelledby="tmo-t">
+        <header class="tmo-topo"><div class="pilha" style="gap:2px;min-width:0"><span class="tmo-chip">${esc(P)} · ${T.soVer ? "Termo salvo" : T.editId ? "Termo salvo · editando" : "Termo de adesão"}</span><b id="tmo-t">${esc(tmV("cliente") || "Cliente sem nome")}</b></div>
+          <div class="tmo-acoes"><button type="button" class="btn btn-sec" data-acao="tm-fechar">Voltar</button>${T.soVer ? `<button type="button" class="btn btn-sec" data-acao="tm-rebaixar" data-id="${esc(T.editId)}">Baixar Word</button><button type="button" class="btn tmo-salvar" data-acao="tm-editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Editar</button>` : `${T.editId ? `<button type="button" class="btn btn-sec" data-acao="tm-salvar" data-novo="1" ${pode ? "" : "disabled"}>Salvar como novo</button>` : ""}
+          <button type="button" class="btn tmo-salvar" data-acao="tm-salvar" ${pode ? "" : "disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>${T.gerando ? "Salvando…" : info === null ? `Falta o modelo de ${esc(P)}` : info === undefined ? "Conferindo o modelo…" : T.editId ? "Salvar alterações e baixar" : "Salvar e baixar Word"}</button>`}</div></header>
         <div class="tmo-corpo">
           <aside class="tmo-lado" id="tmo-avisos">${tmoAvisos()}</aside>
           <div class="tmo-folha-wrap"><article class="tmo-folha" aria-label="Termo de adesão">
@@ -6533,7 +6533,7 @@
     o.querySelectorAll(".tmo-ta").forEach(tmoAjusta);
   }
   function tmAbrir() { const T = S.tm; T.aberto = true; render(); tmoDepois(); const f = app.querySelector(".tmo .tm-vazio:not(.tmo-opc)") || app.querySelector(".tmo-salvar"); f?.focus({ preventScroll: true }); }
-  function tmFechar() { S.tm.aberto = false; render(); $("#tm-msg")?.focus({ preventScroll: true }); }
+  function tmFechar() { const T = S.tm; if (T.editId) { const tipo = T.tipo; Object.assign(T, TM_VAZIO(), { tipo, aba: "feitos" }); render(); return; } T.aberto = false; render(); $("#tm-msg")?.focus({ preventScroll: true }); }
   function tmoRedesenhar() { // redesenha o termo aberto sem perder a rolagem
     const o = app.querySelector(".tmo-corpo"), y = o ? o.scrollTop : 0, fy = app.querySelector(".tmo-folha-wrap")?.scrollTop || 0;
     render(); tmoDepois(); const n = app.querySelector(".tmo-corpo"); if (n) n.scrollTop = y; const fw = app.querySelector(".tmo-folha-wrap"); if (fw) fw.scrollTop = fy;
@@ -6551,9 +6551,15 @@
     const q = prSa(T.busca), xs = T.lista.filter((x) => !q || prSa(x.cliente).includes(q));
     const busca = `<div class="campo" style="max-width:420px;margin-bottom:14px"><label for="tm-busca">Procurar</label><input id="tm-busca" class="input" type="search" value="${esc(T.busca)}" placeholder="Nome do cliente"></div>`;
     if (!xs.length) return busca + `<div class="pr-vazio"><b>${T.lista.length ? "Nada com esse nome." : "Nenhum termo feito ainda."}</b></div>`;
-    return busca + `<div class="pr-grade">${xs.map((x) => { const meu = x.usuario_id === S.user.id || S.perfil?.papel === "admin", d = x.dados || {};
-      return `<article class="pr-card"><div class="pr-c-cab" style="--c:${PR_COR[x.tipo || "scc"]}"><span class="pr-c-ic">${PR_SIGLA[x.tipo || "scc"]}</span><div class="pilha" style="gap:2px;min-width:0"><b class="pr-c-nome">${esc(x.cliente)}</b><span class="t12 fraco">${esc(PR_NOME[x.tipo || "scc"])} · ${ddmmaaaa(String(x.criado_em).slice(0, 10))}${d.cidade ? ` · ${esc(d.cidade)}${d.uf ? "/" + esc(d.uf) : ""}` : ""}</span></div></div>
-        <div class="pr-acoes2"><button type="button" class="mini pr-b-baixar" data-acao="tm-rebaixar" data-id="${x.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Baixar</button><button type="button" class="mini" data-acao="tm-versao" data-id="${x.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Nova versão</button>
+    return busca + `<div class="pr-grade">${xs.map((x) => { const meu = x.usuario_id === S.user.id || S.perfil?.papel === "admin", d = x.dados || {}, t = x.tipo || "scc";
+      const mens = (d.linhas || []).find((l) => /^mensalidade/i.test(String(l.txt || "").trim()) && l.val) || null, mv = mens ? mens.val : d.mensal?.valor ? Termos.reais(d.mensal.valor) : "";
+      const ades = (d.linhas || []).find((l) => l.tipo === "adesao"), pes = { nome: (((S.op.pessoas || S.lg.pessoas || []).find((y) => y.id === x.usuario_id)?.nome) || "").split(/\s+/)[0] || "Alguém" };
+      return `<article class="pr-card"><div class="pr-faixa" style="--c:${PR_COR[t]}"><span class="pr-faixa-prod">${esc(PR_NOME[t] || "SCC Online")} · Termo de adesão</span><h3>${esc(x.cliente)}</h3><span class="pr-faixa-data">${ddmmaaaa(String(x.criado_em).slice(0, 10))}${d.cidade ? ` · ${esc(d.cidade)}${d.uf ? " - " + esc(d.uf) : ""}` : ""}</span></div>
+        <div class="pr-corpo"><div class="pr-mensal"><b>${esc(mv || "—")}</b>${mv ? "<span>mensalidade</span>" : ""}</div>
+          <div class="pr-adesao"><span>Adesão</span><b>${esc(ades ? ades.val || "Isenta" : d.adesao?.isento ? "Isenta" : d.adesao?.total ? Termos.reais(d.adesao.total) : "—")}</b></div>
+          <div class="pr-adesao"><span>Responsável</span><b>${esc(d.resp?.nome || "—")}</b></div>
+          <div class="pr-rodape"><span class="pr-quem"><span class="pr-av">${esc((pes.nome || "?")[0])}</span>${esc(pes.nome)}</span></div></div>
+        <div class="pr-acoes2"><button type="button" class="mini pr-b-baixar" data-acao="tm-abrir-salvo" data-ver="1" data-id="${x.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Ver</button><button type="button" class="mini" data-acao="tm-abrir-salvo" data-id="${x.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Editar</button><button type="button" class="mini pr-b-lixo" data-acao="tm-rebaixar" data-id="${x.id}" aria-label="Baixar o termo de ${esc(x.cliente)} em Word" title="Baixar em Word"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg></button>
         ${meu ? `<button type="button" class="mini pr-excluir pr-b-lixo" data-acao="tm-excluir" data-id="${x.id}" aria-label="Excluir o termo de ${esc(x.cliente)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3"/></svg></button>` : ""}</div></article>`; }).join("")}</div>`;
   }
   async function tmModelo(tipo) {
@@ -6563,12 +6569,18 @@
     T.modelos[tipo] = await data.arrayBuffer(); return T.modelos[tipo];
   }
   function tmBaixarArquivo(blob, nome) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome.replace(/[\\/:*?"<>|]/g, "-") + ".docx"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); }
-  async function tmGerar(d, tipo, salvar) {
+  async function tmGerar(d, tipo, salvar, comoNovo) {
     const r = await Termos.preencherTermo(await tmModelo(tipo), d, { JSZip: window.JSZip });
     if (salvar) {
       const T = S.tm, guarda = JSON.parse(JSON.stringify(d));
-      const { error } = await sb.from("termos").insert({ tipo, cliente: d.cliente || "Sem nome", ficha_id: T.ficha, proposta_id: T.propId, mensagem: T.msg, dados: { ...guarda, ed: T.ed, nTest: T.nTest, linhasEd: !!T.linhas, pdf: T.pdf } });
-      if (error) { console.error(error); toast("Não deu para salvar o termo. Tente de novo."); return false; }
+      const linha = { tipo, cliente: d.cliente || "Sem nome", ficha_id: T.ficha, proposta_id: T.propId, mensagem: T.msg, dados: { ...guarda, ed: T.ed, nTest: T.nTest, linhasEd: !!T.linhas, pdf: T.pdf } };
+      let feito = false;
+      if (T.editId && !comoNovo) { // termo aberto de Termos feitos: grava por cima
+        const { data, error } = await sb.from("termos").update(linha).eq("id", T.editId).select("id");
+        if (error) console.error(error); else if (data && data.length) feito = true;
+        if (!feito) toast("Não deu para mudar o termo salvo; vou guardar como um termo novo.");
+      }
+      if (!feito) { const { error } = await sb.from("termos").insert(linha); if (error) { console.error(error); toast("Não deu para salvar o termo. Tente de novo."); return false; } }
       T.lista = null; carregarTermos();
     }
     tmBaixarArquivo(r.arquivo, r.nome);
@@ -6581,6 +6593,20 @@
   const tmLinhasEditaveis = () => { const T = S.tm; if (!T.linhas) T.linhas = tmLinhasAuto().map((l) => ({ ...l })); return T.linhas; };
   // testemunhas como estão na tela (para tirar uma do meio)
   function tmTestAtuais() { const xs = []; for (let i = 0; i < tmNTest(); i++) xs.push({ nome: tmV(`t${i}_nome`), cpf: tmV(`t${i}_cpf`), email: tmV(`t${i}_email`) }); return xs; }
+  function tmAbrirSalvo(x, soVer) {
+    const T = S.tm, d = x.dados || {};
+    Object.assign(T, TM_VAZIO(), { aba: "fazer", tipo: x.tipo || "scc", tipoManual: true, msg: x.mensagem || "", pdf: d.pdf || null, pdfNome: d.pdf ? "cartão CNPJ" : "", propId: x.proposta_id, propManual: !!x.proposta_id, editId: x.id, soVer: !!soVer });
+    tmLer();
+    const ed = { ...(d.ed || {}) };
+    for (const k of ["cliente", "doc", "logradouro", "numero", "complemento", "bairro", "cidade", "uf", "cep", "telefone", "celular", "inscricao", "numero_proposta", "consultor", "validade"]) if (d[k] != null) ed[k] = String(d[k]);
+    if (d.resp) { ed.resp_nome = d.resp.nome || ""; ed.resp_cpf = d.resp.cpf || ""; ed.resp_email = d.resp.email || ""; }
+    const ts = (d.testemunhas || []).filter((t) => t.nome || t.cpf || t.email);
+    ts.forEach((t, i) => { ed[`t${i}_nome`] = t.nome || ""; ed[`t${i}_cpf`] = t.cpf || ""; ed[`t${i}_email`] = t.email || ""; });
+    if (!ts.length) { ed.t0_nome = ""; ed.t0_cpf = ""; ed.t0_email = ""; }
+    T.ed = ed; T.nTest = Math.max(1, ts.length);
+    T.linhas = Array.isArray(d.linhas) && d.linhas.length ? d.linhas.map((l) => ({ ...l })) : null;
+    tmAbrir();
+  }
   let tmColando = false;
   app.addEventListener("paste", (ev) => {
     const t = ev.target; if (S.view !== "termos" || t.id !== "tm-msg") return;
@@ -6650,14 +6676,17 @@
     else if (a === "tm-lin-add") { const L = tmLinhasEditaveis(); L.push({ tipo: "outro", txt: "", val: "" }); tmoRedesenhar(); const tas = app.querySelectorAll(".tmo-ta"); tas[tas.length - 1]?.focus(); }
     else if (a === "tm-lin-tirar") { const L = tmLinhasEditaveis(); L.splice(+b.dataset.i, 1); tmoRedesenhar(); }
     else if (a === "tm-lin-refazer") { T.linhas = null; tmoRedesenhar(); toast("Tabela refeita pelas informações coladas."); }
+    else if (a === "tm-abrir-salvo") { const x = (T.lista || []).find((y) => String(y.id) === b.dataset.id); if (x) tmAbrirSalvo(x, !!b.dataset.ver); }
+    else if (a === "tm-editar") { T.soVer = false; tmoRedesenhar(); app.querySelector(".tmo-folha .tmo-in")?.focus({ preventScroll: true }); }
     else if (a === "tm-salvar") {
       const d = tmDados(); if (!d.cliente) { toast("Escreva a razão social do cliente."); app.querySelector('.tmo [data-tm="cliente"]')?.focus(); return; }
       T.gerando = true; tmoRedesenhar();
       let ok = false;
-      try { ok = await tmGerar(d, T.tipo, true); }
+      const editando = !!T.editId && !b.dataset.novo;
+      try { ok = await tmGerar(d, T.tipo, true, !!b.dataset.novo); }
       catch (e) { console.error(e); toast("Não deu para montar o termo. Confira se o modelo está certo."); }
       finally { T.gerando = false; }
-      if (ok) { const tipo = T.tipo; Object.assign(T, TM_VAZIO(), { tipo }); render(); window.scrollTo(0, 0); toast(`Termo de ${d.cliente} salvo em Termos feitos e baixado.`); }
+      if (ok) { const tipo = T.tipo; Object.assign(T, TM_VAZIO(), { tipo, aba: editando ? "feitos" : "fazer" }); render(); window.scrollTo(0, 0); toast(editando ? `Termo de ${d.cliente} atualizado e baixado.` : `Termo de ${d.cliente} salvo em Termos feitos e baixado.`); }
       else tmoRedesenhar();
     }
     else if (a === "tm-rebaixar") {

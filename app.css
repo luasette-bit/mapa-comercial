@@ -3386,3 +3386,7 @@ main.main-inicio { container-type: inline-size; }
 .tmo-mais { white-space: nowrap; }
 @media (max-width: 1000px) { .tmo-lado { align-items: flex-start; max-height: 24vh; } .tmo-av { max-height: calc(24vh - 22px); overflow-y: auto; } }
 @media (max-width: 640px) { .tmo-lin-acoes { flex-wrap: wrap; } }
+.tmo-ver .tmo-x, .tmo-ver .tmo-mais { display: none; }
+.tmo-ver .tmo-in, .tmo-ver .tmo-ta, .tmo-ver .tmo-in.tm-vazio:not(.tmo-opc), .tmo-ver .tmo-ta.tm-vazio { background: transparent; border-color: transparent; box-shadow: none; cursor: default; }
+.tmo-ver .tmo-in::placeholder, .tmo-ver .tmo-ta::placeholder { color: transparent; }
+.tmo-ver .tmo-lado { display: none; } .tmo-ver .tmo-corpo { grid-template-columns: minmax(0, 1fr); }

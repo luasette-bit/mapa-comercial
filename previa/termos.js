@@ -419,8 +419,9 @@
       const tr = tc.parentNode; if (pular.has(tr)) continue;
       const ps = filhos(tc, "p"); if (!ps.length) continue;
       const rot = sa(textoP(ps[0])).replace(/\s+/g, " ").trim(), tudo = ps.map(textoP).join(" ");
-      // e-mails: célula sem nome de campo, com "Responsável: …@…"
-      if (/@/.test(tudo) && !/^(e-?mail|endereco eletronico)/.test(rot)) { poeValor(doc, tc, linhasDe("emails", d), true); usados.add("emails"); continue; }
+      // e-mails: célula sem nome de campo, com "Responsável: …@…" (ou só "Responsável:" / "Testemunha:", no modelo em branco)
+      const ehCampo = CAMPOS.some(([re]) => re.test(rot));
+      if (!ehCampo && !/^(e-?mail|endereco eletronico)/.test(rot) && (/@/.test(tudo) || ps.some((p) => /^(responsavel|testemunha)\s*:/.test(sa(textoP(p)).trim())))) { poeValor(doc, tc, linhasDe("emails", d), true); usados.add("emails"); continue; }
       if (/^(e-?mail|endereco eletronico)/.test(rot)) { poeValor(doc, tc, linhasDe("emails", d)); usados.add("emails"); continue; }
       const c = CAMPOS.find(([re]) => re.test(rot)); if (!c) continue;
       poeValor(doc, tc, linhasDe(c[1], d)); usados.add(c[1]);
