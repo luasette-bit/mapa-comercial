@@ -496,3 +496,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Cartões com holofote (adaptado do "Cards com Holofote"): Retorno atrasado, Sem contato há +30 dias, Sem apresentação e Quentes; clique liga/desliga o filtro.
 - Filtros que se combinam (sistema, estado, etapa, mais: nunca contatada, sem interesse), tabela ordenável (nome, cidade, sistema, condomínios, etapa, último contato, retorno), marcar várias (agendar retorno em lote nas suas; ligar só para estas) e fila de ligação (abre a ficha em Registrar contato, com Próxima/Anterior/Sair da fila).
 - Saíram as vistas Ligar hoje / Focar / Apresentação e o resumo lateral (a Agenda e o Início já cobrem). As funções antigas (axPainel, linhasFichas, axVistasHtml) ficaram no código sem uso.
+
+## v153 — Carteira mais limpa, com o condomínio 3D solto
+- Sem números em destaque (saíram os números do topo, os cartões de atenção e o funil com porcentagens): os filtros ficam em menus (Sistema, Estado, Etapa, Situação), com busca e contagem só quando abertos, e os filtros ligados viram etiquetas com ✕.
+- Condomínio 3D sem moldura, preso à janela atrás do conteúdo (`.cxm`, só na carteira): fica ao lado do título (âncora `#cx-mundo-ancora`), balança, gira com a rolagem, nuvens em volta, janelas que acendem, pino girando; clique nele = pulo com uma volta. Para fora da carteira, com a aba escondida e com "reduzir movimento".
+- O fundo de curvas de nível (cxTopo) ficou no código, desligado.
+- Tabela sem rolagem para o lado (cidade e responsável embaixo do nome, filete na cor da etapa); revisão UI/UX: ícones de traço no lugar de emojis, um botão principal (Começar a ligar), toque maior para marcar.
