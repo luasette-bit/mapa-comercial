@@ -415,8 +415,16 @@
     let pular = new Set();
     const tcMod = todos(doc, "tc").find((tc) => /^modulos contratados/.test(sa(textoP(tc)).trim()));
     if (tcMod) { const tbl = tcMod.parentNode.parentNode; pular = refazValores(doc, tbl, linhas); usados.add("valores"); }
+    // célula dos e-mails sem nenhum texto no modelo: a que fica na mesma linha do "Telefone" e não tem nome de campo
+    const rotDe = (tc) => sa(textoP(filhos(tc, "p")[0] || tc)).replace(/\s+/g, " ").trim();
+    const celEmails = new Set();
+    for (const tr of todos(doc, "tr")) {
+      const tcs = filhos(tr, "tc"); if (!tcs.some((tc) => /^telefone$/.test(rotDe(tc)))) continue;
+      for (const tc of tcs) if (!rotDe(tc) || /^(responsavel|testemunha)\s*:/.test(rotDe(tc))) celEmails.add(tc);
+    }
     for (const tc of todos(doc, "tc")) {
       const tr = tc.parentNode; if (pular.has(tr)) continue;
+      if (celEmails.has(tc)) { poeValor(doc, tc, linhasDe("emails", d), true); usados.add("emails"); continue; }
       const ps = filhos(tc, "p"); if (!ps.length) continue;
       const rot = sa(textoP(ps[0])).replace(/\s+/g, " ").trim(), tudo = ps.map(textoP).join(" ");
       // e-mails: célula sem nome de campo, com "Responsável: …@…" (ou só "Responsável:" / "Testemunha:", no modelo em branco)

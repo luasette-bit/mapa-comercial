@@ -467,3 +467,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Cartão do termo no padrão das propostas (faixa na cor do produto, mensalidade, adesão, responsável, quem fez) com **Ver**, **Editar**, Baixar (ícone) e excluir.
 - **Ver** abre o termo salvo por cima, só para ler (Baixar Word e Editar no topo). **Editar** abre com tudo como foi salvo (campos, quem assina, linhas da tabela); **Salvar alterações e baixar** grava por cima do mesmo termo; **Salvar como novo** cria outro.
 - Correção: os e-mails não entravam no Word quando o modelo tinha a célula só com "Responsável:" / "Testemunha:" (sem e-mail de exemplo). Agora a célula é achada por esses rótulos.
+
+## v146 — E-mails no Word com a célula vazia no modelo
+- Se a célula dos e-mails do modelo não tem texto nenhum, ela é achada por ficar na mesma linha do "Telefone" sem nome de campo.
