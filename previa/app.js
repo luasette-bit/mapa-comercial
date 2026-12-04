@@ -1898,25 +1898,153 @@
     const bt = (g, n) => { const txt = `<b>${fmtN(n)}</b>${esc(g[1])}`; return `<button type="button" class="ax-eb" data-acao="lg-etapa" data-v="${g[0] ? "g:" + g[0] : "todas"}" aria-pressed="${atual === g[0]}" style="--g1:${g[3][0]};--g2:${g[3][1]};--g3:${g[3][2]};--ct:${g[4]}"><span class="ax-eb-lab"><span>${txt}</span><span aria-hidden="true">${txt}</span></span><span class="ax-eb-dot">${SETA}</span></button>`; };
     return bt(AX_TODAS, tot) + AX_GRUPOS.filter((g) => cont.get(g[0])).map((g) => bt(g, cont.get(g[0]))).join("");
   }
+  /* ---- Administradoras = carteira: filtros que se combinam, tabela ordenável, ações em várias e fila de ligação */
+  const CX_X = [["atrasado", "Retorno atrasado"], ["parado", "Sem contato há +30 dias"], ["semapr", "Nunca recebeu apresentação"], ["quente", "Quentes"], ["nunca", "Nunca contatada"], ["si", "Sem interesse"]];
+  function cxEstado() { const L = S.lg; if (!L.cx) L.cx = { sis: [], uf: [], et: [], x: [], ord: ["ult", -1], sel: [], ret: false }; return L.cx; }
+  const cxSis = (f) => (f.sistema ? nomeSistema(f.sistema) : null) || "Não informado";
+  const cxDias = (f) => { const u = ultimaDe(f); return u ? Math.max(0, Math.round((isoData(hojeISO()) - isoData(u.data)) / 864e5)) : null; };
+  function cxPassa(f, C, sem) { // sem: filtro que não entra (para contar as opções de um grupo)
+    const hj = hojeISO(), si = ehSemInteresse(f), x = C.x;
+    if (si !== x.includes("si")) return false;
+    if (sem !== "sis" && C.sis.length && !C.sis.includes(cxSis(f))) return false;
+    if (sem !== "uf" && C.uf.length && !C.uf.includes(f.uf || "—")) return false;
+    if (sem !== "et" && C.et.length && !C.et.includes(axGrupo(f)[0])) return false;
+    if (x.includes("atrasado") && !(f.retorno_em && diaDe(f.retorno_em) < hj)) return false;
+    if (x.includes("parado")) { const d = cxDias(f); if (d == null || d <= 30) return false; }
+    if (x.includes("semapr") && (axApr(f) || axFora(f))) return false;
+    if (x.includes("quente") && axTermo(f).tipo !== "q") return false;
+    if (x.includes("nunca") && ultimaDe(f)) return false;
+    const L = S.lg, palavras = norm(L.busca).split(/\s+/).filter(Boolean);
+    if (palavras.length) { const t = L.idx.get(f.id) || ""; if (!palavras.every((p) => t.includes(p))) return false; }
+    return true;
+  }
+  const CX_ORD = {
+    nome: (f) => norm(f.nome), cidade: (f) => norm(`${f.cidade || "~"} ${f.uf || ""}`), sis: (f) => norm(cxSis(f)), cond: (f) => Number(f.qtd_condominios) || -1,
+    et: (f) => AX_GRUPOS.indexOf(axGrupo(f)), ult: (f) => { const d = cxDias(f); return d == null ? -1 : -d; }, ret: (f) => (f.retorno_em ? localSP(f.retorno_em) : "9999"),
+  };
+  function cxLista() {
+    const L = S.lg, C = cxEstado(), [k, dir] = C.ord, fx = CX_ORD[k] || CX_ORD.nome;
+    return L.fichas.filter((f) => cxPassa(f, C)).map((f) => [fx(f), f]).sort((a, b) => (a[0] < b[0] ? -dir : a[0] > b[0] ? dir : COLL.compare(a[1].nome || "", b[1].nome || ""))).map((x) => x[1]);
+  }
+  function cxChips(grupo, rot, opcoes) {
+    const C = cxEstado(), ativos = C[grupo];
+    return `<div class="cx-fg"><span class="cx-fg-rot">${rot}</span><div class="cx-chips">${opcoes.map(([v, t, n, cor]) => `<button type="button" class="cx-ch" data-acao="cx-f" data-g="${grupo}" data-v="${esc(v)}" aria-pressed="${ativos.includes(v)}"${cor ? ` style="--cc:${cor}"` : ""}>${cor ? '<i class="cx-dot"></i>' : ""}${esc(t)}${n != null ? `<b>${fmtN(n)}</b>` : ""}</button>`).join("")}</div></div>`;
+  }
+  function cxFiltros() {
+    const L = S.lg, C = cxEstado(), conta = (g, chave) => { const m = new Map(); for (const f of L.fichas) if (cxPassa(f, C, g)) { const k = chave(f); m.set(k, (m.get(k) || 0) + 1); } return m; };
+    const ms = conta("sis", cxSis), mu = conta("uf", (f) => f.uf || "—"), me = conta("et", (f) => axGrupo(f)[0]);
+    const ord = (m, sel) => [...new Set([...m.keys(), ...sel])].sort((a, b) => (m.get(b) || 0) - (m.get(a) || 0) || COLL.compare(a, b));
+    const nLimp = C.sis.length + C.uf.length + C.et.length + C.x.length;
+    return `<div class="cx-filtros">
+      ${cxChips("sis", "Sistema", ord(ms, C.sis).map((s) => [s, s, ms.get(s) || 0]))}
+      ${cxChips("uf", "Estado", ord(mu, C.uf).map((u) => [u, u === "—" ? "Sem estado" : u, mu.get(u) || 0]))}
+      ${cxChips("et", "Etapa", AX_GRUPOS.filter((g) => me.get(g[0]) || C.et.includes(g[0])).map((g) => [g[0], g[1], me.get(g[0]) || 0, g[3][1]]))}
+      ${cxChips("x", "Contato", CX_X.map(([v, t]) => [v, t]))}
+      ${nLimp ? `<button type="button" class="cx-limpar" data-acao="cx-limpar">Limpar filtros (${nLimp})</button>` : ""}</div>`;
+  }
+  function cxTabela() {
+    const L = S.lg, C = cxEstado(), lista = cxLista(), max = L.mostrar || 150, hj = hojeISO(), sel = new Set(C.sel);
+    const th = (k, t, cls = "") => `<th class="${cls}"><button type="button" class="cx-th" data-acao="cx-ord" data-v="${k}" aria-sort="${C.ord[0] === k ? (C.ord[1] > 0 ? "ascending" : "descending") : "none"}">${t}${C.ord[0] === k ? `<span aria-hidden="true">${C.ord[1] > 0 ? "↑" : "↓"}</span>` : ""}</button></th>`;
+    const todas = lista.length && lista.every((f) => sel.has(f.id));
+    const linhas = lista.slice(0, max).map((f) => {
+      const g = axGrupo(f), d = cxDias(f), atr = f.retorno_em && diaDe(f.retorno_em) < hj, hojeR = f.retorno_em && diaDe(f.retorno_em) === hj, t = axTermo(f);
+      return `<tr class="${sel.has(f.id) ? "cx-sel" : ""}">
+        <td class="cx-ck"><input type="checkbox" data-cx-sel="${f.id}" ${sel.has(f.id) ? "checked" : ""} aria-label="Marcar ${esc(f.nome)}"></td>
+        <td class="cx-nome"><button type="button" data-acao="lg-sel" data-id="${f.id}"><b>${esc(f.nome)}</b>${t.tipo === "q" ? '<span class="cx-quente" title="Quente">🔥</span>' : ""}<span>${esc([f.responsavel, L.dono === "todos" ? nomePessoa(f.usuario_id) : ""].filter(Boolean).join(" · ") || " ")}</span></button></td>
+        <td class="cx-fraco">${esc([f.cidade, f.uf].filter(Boolean).join(" - ") || "—")}</td>
+        <td><span class="cx-sis">${esc(cxSis(f))}</span></td>
+        <td class="cx-num">${f.qtd_condominios ? fmtN(f.qtd_condominios) : "—"}</td>
+        <td><span class="cx-et" style="--cc:${g[3][1]};--cb:${g[5]};--ct:${g[4]}">${esc(g[1])}</span></td>
+        <td class="${d != null && d > 30 ? "cx-velho" : "cx-fraco"}">${d == null ? "nunca" : d === 0 ? "hoje" : d === 1 ? "ontem" : `há ${fmtN(d)} dias`}</td>
+        <td class="${atr ? "cx-atr" : hojeR ? "cx-hoje" : "cx-fraco"}">${f.retorno_em ? esc(atr ? `atrasado · ${ddmm(diaDe(f.retorno_em))}` : hojeR ? "hoje" : ddmm(diaDe(f.retorno_em))) : "—"}</td></tr>`;
+    }).join("");
+    const vazio = !lista.length ? `<div class="cx-vazio">${L.fichas.length ? "Nenhuma administradora com esses filtros." : "Nenhuma administradora ainda. Clique em <b>+ Nova administradora</b>."}</div>` : "";
+    return `<div class="cx-tab-wrap"><table class="cx-tab"><thead><tr><th class="cx-ck"><input type="checkbox" data-cx-todas ${todas ? "checked" : ""} aria-label="Marcar todas da lista"></th>
+      ${th("nome", "Administradora")}${th("cidade", "Cidade")}${th("sis", "Sistema")}${th("cond", "Condomínios", "cx-num")}${th("et", "Etapa")}${th("ult", "Último contato")}${th("ret", "Retorno")}</tr></thead><tbody>${linhas}</tbody></table>${vazio}</div>
+      ${lista.length > max ? `<button type="button" class="ax-mais" data-acao="lg-mais">Mostrar mais (${fmtN(lista.length - max)})</button>` : ""}`;
+  }
+  function cxBarra() {
+    const L = S.lg, C = cxEstado(), lista = cxLista(), n = C.sel.length;
+    if (!n) return `<div class="cx-info"><b>${fmtN(lista.length)}</b> de ${fmtN(L.fichas.filter((f) => !ehSemInteresse(f)).length)} administradoras · marque várias para agir de uma vez</div>`;
+    return `<div class="cx-acoes"><b>${fmtN(n)} ${n === 1 ? "marcada" : "marcadas"}</b>
+      ${C.ret ? `<form class="cx-ret" data-acao="cx-ret"><label>Ligar de novo em <input type="date" name="dia" min="${hojeISO()}" value="${somaDias(hojeISO(), 1)}" required></label><input type="time" name="hora" value="09:00" aria-label="Hora"><input type="text" name="nota" placeholder="Anotação (opcional)" maxlength="200"><button type="submit" class="btn btn-primario">Salvar retorno</button><button type="button" class="mini" data-acao="cx-ret-x">Cancelar</button></form>`
+        : `<button type="button" class="cx-bt" data-acao="cx-ret-abrir">📅 Agendar retorno</button><button type="button" class="cx-bt" data-acao="cx-fila" data-v="sel">☎ Ligar só para estas</button>`}
+      <span class="cx-esp"></span><button type="button" class="mini" data-acao="cx-desmarcar">Desmarcar</button></div>`;
+  }
+  function cxFilaBarra() { // fila de ligação: em cima da ficha aberta e, com a ficha fechada, em cima da tabela
+    const L = S.lg, Q = L.fila; if (!Q || !Q.ids.length) return "";
+    const f = L.fichaPorId.get(Q.ids[Q.i]);
+    return `<div class="cx-fila"><span class="cx-fila-n">☎ Fila de ligação · <b>${Q.i + 1} de ${Q.ids.length}</b></span><span class="cx-fila-nome">${esc(f?.nome || "")}</span><span class="cx-esp"></span>
+      ${Q.i > 0 ? '<button type="button" class="mini" data-acao="cx-fila-ir" data-v="-1">← Anterior</button>' : ""}
+      ${L.sel ? "" : '<button type="button" class="mini" data-acao="cx-fila-ir" data-v="0">Abrir a atual</button>'}
+      ${Q.i < Q.ids.length - 1 ? '<button type="button" class="btn btn-primario cx-fila-prox" data-acao="cx-fila-ir" data-v="1">Próxima →</button>' : '<button type="button" class="btn btn-primario" data-acao="cx-fila-sair">Terminar a fila ✓</button>'}
+      <button type="button" class="mini" data-acao="cx-fila-sair">Sair da fila</button></div>`;
+  }
   function telaAdms() {
-    const L = S.lg; if (!L.vista) L.vista = "ligar";
-    const cab = `<div class="ax-topo"><h1>Administradoras</h1><div class="ax-busca"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lg-busca" type="search" value="${esc(L.busca)}" placeholder="Procurar por nome, cidade, responsável, e-mail ou anotação…" autocomplete="off" aria-label="Procurar administradora"></div>
+    const L = S.lg, C = cxEstado();
+    const cab = `<div class="ax-topo"><h1>Administradoras</h1><div class="ax-busca"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lg-busca" type="search" value="${esc(L.busca)}" placeholder="Procurar por nome, cidade, responsável, telefone…" aria-label="Procurar administradora"></div>
       <div class="ax-topo-dir">${seletorPessoa("lg-dono")}${souDono() ? `<button type="button" class="btn btn-primario ax-nova" data-acao="lg-nova">+ Nova administradora</button>` : ""}</div></div>`;
     if (!L.carregado) { if (!L.carregando) carregarLig(); return cab + `<div class="cartao vazio">Carregando as administradoras…</div>`; }
     if (!S.vd.carregado && !S.vd.carregando) carregarVendas();
-    if (L.ver && !L.fichaPorId.get(L.ver)) L.ver = null;
-    return cab + `<div class="ax-etapas" id="ax-etapas">${axEtapasHtml()}</div>
-      <div class="ax-area">
-        <section class="ax-col ax-col-lista" aria-label="Lista de administradoras"><div class="ax-vistas" id="ax-vistas">${axVistasHtml()}</div><div class="ax-lista" id="lg-lista">${linhasFichas()}</div></section>
-        <section class="ax-col ax-col-painel" id="ax-painel" aria-label="Resumo da administradora">${axPainel()}</section>
-      </div>
-      ${L.sel || L.novo ? gaveta(painelFicha(), "lg-fechar") : ""}`;
+    const ids = new Set(L.fichas.map((f) => f.id)); C.sel = C.sel.filter((id) => ids.has(id));
+    const n = C.sel.length || cxLista().length;
+    return cab + `<div class="cx">
+      <div id="cx-filtros">${cxFiltros()}</div>
+      <div class="cx-barra-topo"><div id="cx-barra">${cxBarra()}</div><button type="button" class="btn btn-primario cx-ligar" data-acao="cx-fila" data-v="${C.sel.length ? "sel" : "lista"}" ${n ? "" : "disabled"}>☎ Começar a ligar (${fmtN(n)})</button></div>
+      ${L.sel ? "" : cxFilaBarra()}
+      <div id="lg-lista">${cxTabela()}</div></div>
+      ${L.sel || L.novo ? gaveta((L.sel ? cxFilaBarra() : "") + painelFicha(), "lg-fechar") : ""}`;
   }
+  function cxAbrirFila(i) {
+    const L = S.lg, Q = L.fila; if (!Q) return; Q.i = Math.max(0, Math.min(Q.ids.length - 1, i));
+    const id = Q.ids[Q.i]; S.voltarAtivo = true; L.sel = id; L.novo = false; L.gvAberto = null; L.gvTodos = null; L.registrar = id; L.passo = { k: id, v: "contato" };
+    render(); document.querySelector(".gaveta .painel")?.scrollTo(0, 0);
+    const fm = app.querySelector('form[data-acao="lg-salvar"][data-aba]'); if (fm) irPasso(fm, "contato", true);
+  }
+  app.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-acao]"); if (!b || !b.dataset.acao.startsWith("cx-") || S.view !== "adms") return;
+    const L = S.lg, C = cxEstado(), a = b.dataset.acao;
+    if (a === "cx-f") { const g = C[b.dataset.g], v = b.dataset.v, i = g.indexOf(v); if (i < 0) g.push(v); else g.splice(i, 1); C.sel = []; L.mostrar = 150; render(); }
+    else if (a === "cx-limpar") { C.sis = []; C.uf = []; C.et = []; C.x = []; C.sel = []; render(); }
+    else if (a === "cx-ord") { const k = b.dataset.v; C.ord = [k, C.ord[0] === k ? -C.ord[1] : (k === "ult" || k === "cond" ? -1 : 1)]; render(); }
+    else if (a === "cx-desmarcar") { C.sel = []; C.ret = false; render(); }
+    else if (a === "cx-ret-abrir") { C.ret = true; render(); $(".cx-ret input[type=date]")?.focus(); }
+    else if (a === "cx-ret-x") { C.ret = false; render(); }
+    else if (a === "cx-fila") {
+      const ids = b.dataset.v === "sel" ? cxLista().filter((f) => C.sel.includes(f.id)).map((f) => f.id) : cxLista().map((f) => f.id);
+      if (!ids.length) return; L.fila = { ids, i: 0 }; cxAbrirFila(0); toast(`Fila com ${ids.length} ${ids.length === 1 ? "administradora" : "administradoras"}. Registre o contato e clique em Próxima.`);
+    }
+    else if (a === "cx-fila-ir") { const v = +b.dataset.v; cxAbrirFila((L.fila?.i || 0) + v); }
+    else if (a === "cx-fila-sair") { const fim = L.fila && L.fila.i >= L.fila.ids.length - 1; L.fila = null; L.sel = null; L.registrar = null; L.passo = null; render(); if (fim) toast("Fila terminada. 🎉"); }
+  });
+  app.addEventListener("change", (ev) => {
+    const t = ev.target; if (S.view !== "adms") return;
+    const C = cxEstado();
+    if (t.dataset.cxSel) { const id = t.dataset.cxSel; C.sel = t.checked ? [...new Set([...C.sel, id])] : C.sel.filter((x) => x !== id); axAtualizar(); }
+    else if (t.hasAttribute("data-cx-todas")) { const ids = cxLista().slice(0, S.lg.mostrar || 150).map((f) => f.id); C.sel = t.checked ? [...new Set([...C.sel, ...ids])] : C.sel.filter((x) => !ids.includes(x)); axAtualizar(); }
+  });
+  app.addEventListener("submit", async (ev) => {
+    const fm = ev.target; if (fm.dataset.acao !== "cx-ret") return; ev.preventDefault();
+    const L = S.lg, C = cxEstado(), fd = new FormData(fm), dia = String(fd.get("dia") || ""), hora = String(fd.get("hora") || "09:00"), nota = String(fd.get("nota") || "").trim() || null;
+    if (!dia || dia < hojeISO()) { toast("Escolha hoje ou um dia que ainda vai chegar."); return; }
+    const minhas = C.sel.map((id) => L.fichaPorId.get(id)).filter((f) => f && f.usuario_id === S.user.id), outras = C.sel.length - minhas.length;
+    if (!minhas.length) { toast("Só dá para agendar retorno nas administradoras que são suas."); return; }
+    fm.querySelectorAll("button").forEach((x) => (x.disabled = true));
+    const mud = { retorno_em: tsSP(dia, hora), retorno_nota: nota };
+    const { error } = await sb.from("fichas").update(mud).in("id", minhas.map((f) => f.id));
+    if (error) { console.error(error); toast("Não foi possível salvar os retornos. Tente de novo."); fm.querySelectorAll("button").forEach((x) => (x.disabled = false)); return; }
+    for (const f of minhas) Object.assign(f, mud);
+    S.dv = (S.dv || 0) + 1; C.sel = []; C.ret = false; derivar(); carregarAgenda(); render();
+    toast(`Retorno agendado para ${ddmm(dia)} às ${hora} em ${minhas.length} ${minhas.length === 1 ? "administradora" : "administradoras"}.${outras ? ` ${outras} não ${outras === 1 ? "era sua" : "eram suas"} e ficaram de fora.` : ""}`);
+  });
   // troca só a lista, os contadores e o painel (sem redesenhar a página)
-  function axAtualizar(painel) {
-    const l = $("#lg-lista"), v = $("#ax-vistas"); if (!l) return render();
-    l.innerHTML = linhasFichas(); if (v) v.innerHTML = axVistasHtml();
-    if (painel) { const p = $("#ax-painel"); if (p) p.innerHTML = axPainel(); }
+  function axAtualizar() { // troca só os filtros, a barra e a tabela (sem perder o foco da busca)
+    const t = $("#lg-lista"); if (!t || !$(".cx")) return render();
+    const C = cxEstado(), n = C.sel.length || cxLista().length;
+    const fl = $("#cx-filtros"); if (fl) fl.innerHTML = cxFiltros();
+    const br = $("#cx-barra"); if (br) br.innerHTML = cxBarra();
+    t.innerHTML = cxTabela();
+    const lg = $(".cx-ligar"); if (lg) { lg.dataset.v = C.sel.length ? "sel" : "lista"; lg.disabled = !n; lg.textContent = `☎ Começar a ligar (${fmtN(n)})`; }
   }
   async function axSalvarTemp(id, v) {
     const f = S.lg.fichaPorId.get(id); if (!f) return;
@@ -4570,7 +4698,7 @@
     const psb = ev.target.closest?.(".ps-bloco"); if (psb) psb.dataset.mexeu = "1";
     const fm = ev.target.closest?.('form[data-acao="lg-salvar"]'); if (fm) { fm.dataset.sujo = "1"; if (!$("#rg-painel")?.hidden) atualizarBlocoDemo(fm, false); }
     if (ev.target.id === "vd-busca") { const v = ev.target.value; clearTimeout(S.vd.espera); S.vd.espera = setTimeout(() => { const a = $("#vd-busca"); if (!a) return; S.vd.busca = a.value; atualizarVendas(); }, 200); void v; return; }
-    if (ev.target.id === "lg-busca") { clearTimeout(S.lg.espera); S.lg.espera = setTimeout(() => { const a = $("#lg-busca"); if (!a) return; S.lg.busca = a.value; S.lg.mostrar = 100; if (a.value && S.lg.vista !== "si") S.lg.vista = "todas"; axAtualizar(); sincronizarRota(); }, 200); }
+    if (ev.target.id === "lg-busca") { clearTimeout(S.lg.espera); S.lg.espera = setTimeout(() => { const a = $("#lg-busca"); if (!a) return; S.lg.busca = a.value; S.lg.mostrar = 150; axAtualizar(); sincronizarRota(); }, 200); }
   });
   app.addEventListener("change", (ev) => {
     const t = ev.target;
