@@ -506,3 +506,4 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - v154: Raio-X em tela cheia (fundo azul e campo magnético ocupam toda a área ao lado do menu; Últimas consultas por cima).
 - v155: Raio-X cabe inteiro em telas baixas (título e círculo encolhem pela altura; palco desconta o aviso de retornos).
 - v156: mapa da Região novo (base vetorial OpenFreeMap com reserva no OSM, pinos com contorno, balão escuro, legenda, raio escrito, zoom pela roda só depois de clicar).
+- v157: lista de resultados da Região aparece inteira (não fica mais presa em 560px).
