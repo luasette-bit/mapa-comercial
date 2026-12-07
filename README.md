@@ -536,3 +536,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## Relatório de campo (v162)
 - Em **Relatórios**, quem tem a função **Vendedor** ou **Pós-vendas** vê o relatório diário, semanal e mensal montado sozinho com a agenda: atendimentos realizados, administradoras atendidas, demonstrações, remarcados, cancelados e atas; contagem por tipo e por produto; a lista dos atendimentos com o "como foi" e o resumo da ata (botão Ver ata); os pedidos urgentes do Matheus; os próximos passos combinados nas atas; e a agenda dos 7 dias seguintes. Observações por período (as mesmas da SDR) e **Baixar PDF** no layout A4 dos relatórios.
 - Pós-vendas ganhou o item Relatórios no menu. O Gestor (e a admin) escolhe a pessoa em **De quem** (`garantirPessoas` agora carrega a equipe também para o Gestor); para a SDR e "Equipe toda" o relatório continua o de ligações.
+
+## v163 — Indicadores: aba Conversão
+- Nova aba **Conversão** em Indicadores (só gestão): quantas ligações viram 1 demonstração e quantas demonstrações viram 1 contrato, no acumulado da equipe.
+- Funil (ligações → administradoras → demos → contratos), cartões de proporção com pontos, simulador da meta de **demos no mês** (padrão: a meta de 6 demos realizadas) e gráfico de demos por mês com a linha da meta.
+- Ligações = acumulado_base (tentativas antes de registrar) + contatos registrados depois dela. Não existe meta de contratos; o número de contratos no simulador é só previsão.
