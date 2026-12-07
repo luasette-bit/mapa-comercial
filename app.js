@@ -513,7 +513,7 @@
     if (S.rl) Object.assign(S.rl, { editReg: null, editTipo: null, editDest: null });
     if (S.ind) { S.ind.drill = null; S.ind.metas = false; }
     if (S.vend) S.vend.res = null;
-    if (S.ae) Object.assign(S.ae, { sel: null, form: null, res: null, apagar: null });
+    if (S.ae) Object.assign(S.ae, { sel: null, form: null, res: null, apagar: null, consent: null, verAta: null, transcricao: null });
   }
   const gaveta = (html, fechar) => `<div class="gaveta-fundo" data-acao="${fechar}"></div><div class="gaveta gaveta-grande" role="dialog" aria-modal="true">${html}</div>`;
   function renderTela() {
@@ -4268,7 +4268,7 @@
   // Minha agenda / Equipe na página Agenda. Compromissos de cada pessoa ficam em `compromissos` (visita, treinamento,
   // reunião...); as demonstrações continuam vindo das fichas (agenda_vendedor) e caem na linha de quem apresenta.
   // Todos veem a agenda de todos; cada um muda só a sua; quem tem a função Gestor muda a de todos (regra também no banco).
-  S.ae = { aba: null, modo: "semana", ref: hojeISO(), ocultos: new Set(), carregado: false, carregando: false, erro: false, em: 0, comps: [], pessoas: [], tipos: [], produtos: [], sel: null, form: null, res: null, salvando: false, apagar: null };
+  S.ae = { aba: null, modo: "semana", ref: hojeISO(), ocultos: new Set(), carregado: false, carregando: false, erro: false, em: 0, comps: [], pessoas: [], tipos: [], produtos: [], atas: [], verAta: null, consent: null, transcricao: null, sel: null, form: null, res: null, salvando: false, apagar: null };
   const AE_CORES = ["#2C63DB", "#1E7A46", "#C2570F", "#5B2A86", "#0E7C86", "#B0367A", "#0A1847", "#8A6A00"];
   const AE_FUNCAO = { vendedor: "Vendedor", pos_vendas: "Pós-vendas", sdr: "SDR", gestor: "Gestor" };
   const AE_ORDEM = { vendedor: 1, pos_vendas: 2, sdr: 3, gestor: 4 };
@@ -4302,11 +4302,13 @@
       E.carregado = true; E.em = Date.now();
     } catch (e) { console.error(e); E.erro = true; if (!silencioso) toast("Não deu para carregar a agenda da equipe."); }
     finally { E.carregando = false; }
+    // atas das reuniões (à parte: se falhar, a agenda abre igual)
+    try { const desde = new Date(Date.now() - 120 * 864e5).toISOString(); const { data, error } = await sb.from("atas").select("id,compromisso_id,demo_id,titulo,dia,criado_por,origem,status,partes,duracao_seg,ata,texto,erro,criado_em").gte("criado_em", desde).order("criado_em", { ascending: false }).limit(2000); if (!error) E.atas = data || []; } catch { /* sem atas */ }
     if (!S.vend.demos && !S.vend.carregando) await carregarVendedor(true);
     if (S.view === "agenda") renderDados();
   }
   // atualiza sozinha a cada minuto com a Agenda aberta (o Matheus acompanha em tempo real), menos com formulário aberto
-  setInterval(() => { const E = S.ae; if (S.view === "agenda" && E.carregado && !E.form && !E.res && !E.sel && document.visibilityState === "visible") { E.em = 0; carregarAE(true); carregarVendedor(true); } }, 60e3);
+  setInterval(() => { const E = S.ae; if (S.view === "agenda" && E.carregado && !E.form && !E.res && !E.sel && !E.verAta && document.visibilityState === "visible") { E.em = 0; carregarAE(true); carregarVendedor(true); } }, 60e3);
 
   // tudo o que aparece na agenda da equipe: compromissos + demonstrações (na linha de quem apresenta)
   function aeItens() {
@@ -4332,7 +4334,7 @@
     const p = aePessoa(i.pessoa), cls = i.status === "cancelada" || i.status === "remarcada" ? "ae-ev-off" : i.status ? "ae-ev-feito" : "";
     return `<button type="button" class="ae-ev ${cls}" style="--c:${p?.cor || "#5B6475"}" data-acao="ae-ver" data-k="${i.k}" data-id="${i.id}" title="${esc(`${i.ini}–${i.fim} · ${p?.curto || ""} · ${i.titulo}`)}">
       <span class="ae-ev-h num">${i.ini}–${i.fim}${comPessoa && p ? ` · ${esc(p.curto)}` : ""}</span>${i.urgente ? '<span class="ae-urg">Urgente</span>' : ""}
-      <b>${esc(i.titulo)}</b><span class="ae-ev-t">${esc(i.tipos.join(" + "))}${i.prods?.length ? ` · <span class="ae-ev-p">${esc(i.prods.join(", "))}</span>` : ""}</span>${i.pend ? '<span class="ae-pend">falta o "como foi"</span>' : ""}</button>`;
+      <b>${esc(i.titulo)}</b><span class="ae-ev-t">${esc(i.tipos.join(" + "))}${i.prods?.length ? ` · <span class="ae-ev-p">${esc(i.prods.join(", "))}</span>` : ""}</span>${i.pend ? '<span class="ae-pend">falta o "como foi"</span>' : ""}${aeAtasDe(i).some((a) => a.status === "pronta") ? '<span class="ae-tem-ata">Ata</span>' : ""}</button>`;
   }
   function aeCab(sub) {
     const novo = aeAba() === "minha" && aeMinhaDeSdr()
@@ -4358,6 +4360,7 @@
   function aeGavetas() {
     const E = S.ae;
     if (S.vend.res) { const d = (S.vend.demos || []).find((x) => x.demo_id === S.vend.res); if (d) return gaveta(painelResultadoDemo(d), "vn-fechar"); }
+    if (E.verAta) { const h = aeAtaHtml(); if (h) return gaveta(h, "ae-ata-fechar"); }
     if (E.form) return gaveta(aeFormHtml(), "ae-fechar");
     if (E.sel) { const h = aeDetalhe(); if (h) return gaveta(h, "ae-fechar"); }
     return "";
@@ -4402,7 +4405,7 @@
     todos.sort((a, b) => (a.dia + a.ini < b.dia + b.ini ? -1 : 1));
     const pend = todos.filter((i) => i.pend), prox = todos.filter((i) => i.dia >= hj && !i.pend);
     const linha = (i) => { const p = aePessoa(i.pessoa), stt = aeStatusTxt(i);
-      return `<button type="button" class="ae-li" style="--c:${i.k === "r" ? "#5B6475" : p?.cor || "#2C63DB"}" data-acao="${i.k === "r" ? "ag-abrir" : "ae-ver"}" data-k="${i.k}" data-id="${i.id}"><span class="ae-li-h num">${i.dia < hj ? ddmm(i.dia) : i.ini}${i.k !== "r" && i.dia >= hj ? `<small>${i.fim}</small>` : ""}</span><span class="ae-li-t"><b>${esc(i.titulo)}</b>${i.urgente ? '<span class="ae-urg">Urgente</span>' : ""}${i.end ? `<small>${esc(i.end)}</small>` : ""}<span class="ae-tags">${i.tipos.map((t) => `<span>${esc(t)}</span>`).join("")}${(i.prods || []).map((t) => `<span class="ae-tag-p">${esc(t)}</span>`).join("")}</span></span>${stt ? `<span class="ae-st ${aeStatusCls(i)}">${stt}</span>` : ""}</button>`; };
+      return `<button type="button" class="ae-li" style="--c:${i.k === "r" ? "#5B6475" : p?.cor || "#2C63DB"}" data-acao="${i.k === "r" ? "ag-abrir" : "ae-ver"}" data-k="${i.k}" data-id="${i.id}"><span class="ae-li-h num">${i.dia < hj ? ddmm(i.dia) : i.ini}${i.k !== "r" && i.dia >= hj ? `<small>${i.fim}</small>` : ""}</span><span class="ae-li-t"><b>${esc(i.titulo)}</b>${i.urgente ? '<span class="ae-urg">Urgente</span>' : ""}${i.end ? `<small>${esc(i.end)}</small>` : ""}<span class="ae-tags">${i.tipos.map((t) => `<span>${esc(t)}</span>`).join("")}${(i.prods || []).map((t) => `<span class="ae-tag-p">${esc(t)}</span>`).join("")}</span></span><span class="ae-li-st">${i.k !== "r" && aeAtasDe(i).some((a) => a.status === "pronta") ? '<span class="ae-st ae-st-ata">Ata</span>' : ""}${stt ? `<span class="ae-st ${aeStatusCls(i)}">${stt}</span>` : ""}</span></button>`; };
     const grupos = new Map(); for (const i of prox) { if (!grupos.has(i.dia)) grupos.set(i.dia, []); grupos.get(i.dia).push(i); }
     const nomeDia = (d) => (d === hj ? "Hoje" : d === somaDias(hj, 1) ? "Amanhã" : DIAS[isoData(d).getUTCDay()][0].toUpperCase() + DIAS[isoData(d).getUTCDay()].slice(1));
     return `<div class="ae-minha">${pend.length ? `<section class="cartao ae-bloco ae-bloco-pe"><h2>Falta contar como foi · ${pend.length}</h2><p class="t12 fraco">É isso que monta o seu relatório da semana sozinho.</p>${pend.map(linha).join("")}</section>` : ""}
@@ -4418,7 +4421,7 @@
       return `<aside class="cartao painel ae-det" aria-label="Demonstração">${cab}
         <dl class="ae-info"><dt>Quando</dt><dd>${quando}</dd><dt>Tipo</dt><dd>${esc(i.tipos[0])}</dd><dt>Produto</dt><dd><span class="ae-tags"><span class="ae-tag-p">SCC Online</span></span></dd><dt>Cidade</dt><dd>${esc(i.end || "—")}</dd><dt>Sistema</dt><dd>${esc(d.sistema || "—")}</dd><dt>Responsável</dt><dd>${esc(d.responsavel || "—")}</dd><dt>Agendada por</dt><dd>${esc(d.agendada_por || "—")}</dd>${d.nota ? `<dt>Anotação</dt><dd>${esc(d.nota)}</dd>` : ""}</dl>
         <div class="ae-caixa"><h3>Como foi</h3>${d.status === "agendada" ? (pode ? `<p class="t13 fraco" style="margin:0">Quem apresenta registra o resultado. Entra nos relatórios e em Oportunidades como sempre.</p><div><button type="button" class="btn btn-primario" data-acao="ae-demo-res" data-id="${d.demo_id}">Registrar resultado</button></div>` : `<p class="t13 fraco" style="margin:0">${esc(p?.curto || "Quem apresenta")} registra o resultado depois da demonstração.</p>`) : `<p style="margin:0"><span class="ae-st ${aeStatusCls(i)}">${aeStatusTxt(i)}</span></p>`}</div>
-        <div class="ae-caixa ae-ata"><h3>Ata da reunião</h3><p class="t12 fraco" style="margin:0">Em breve: gravar a reunião e ver a ata pronta aqui, para mandar por e-mail ou WhatsApp.</p><div class="linha-flex"><button type="button" class="btn btn-sec" disabled>Gravar reunião</button><button type="button" class="btn btn-sec" disabled>Ver ata</button></div></div>
+        ${aeAtaCaixa(i)}
         ${minha ? `<div class="linha-flex"><button type="button" class="btn btn-sec" data-acao="ag-abrir" data-id="${d.ficha_id}">Abrir a ficha</button></div>` : ""}</aside>`;
     }
     const c = i.c, pode = aePodeMudar(c), por = aePessoa(c.criado_por), R = E.res && E.res.id === c.id ? E.res : null;
@@ -4435,7 +4438,7 @@
     return `<aside class="cartao painel ae-det" aria-label="Compromisso">${cab}
       <dl class="ae-info"><dt>Quando</dt><dd>${quando}</dd><dt>Tipo</dt><dd><span class="ae-tags">${i.tipos.map((t) => `<span>${esc(t)}</span>`).join("")}</span></dd>${i.prods.length ? `<dt>Produto</dt><dd><span class="ae-tags">${i.prods.map((t) => `<span class="ae-tag-p">${esc(t)}</span>`).join("")}</span></dd>` : ""}${c.endereco ? `<dt>Endereço</dt><dd>${esc(c.endereco)}</dd>` : ""}${c.obs ? `<dt>Observação</dt><dd>${esc(c.obs)}</dd>` : ""}<dt>Marcado por</dt><dd>${esc(por?.curto || "—")}</dd></dl>
       <div class="ae-caixa"><h3>Como foi</h3>${como}</div>
-      <div class="ae-caixa ae-ata"><h3>Ata da reunião</h3><p class="t12 fraco" style="margin:0">Em breve: gravar a reunião (com o aviso "o cliente foi avisado da gravação?") e ver a ata pronta aqui, para mandar por e-mail ou WhatsApp.</p><div class="linha-flex"><button type="button" class="btn btn-sec" disabled>Gravar reunião</button><button type="button" class="btn btn-sec" disabled>Ver ata</button></div></div>
+      ${aeAtaCaixa(i)}
       ${pode ? `<div class="linha-flex"><button type="button" class="btn btn-sec" data-acao="ae-editar" data-id="${c.id}">Editar</button><button type="button" class="btn btn-perigo" data-acao="ae-apagar" data-id="${c.id}">${apagando ? "Clique de novo para excluir" : "Excluir"}</button></div>` : `<p class="ae-aviso">Você está vendo a agenda de ${esc(aePessoa(c.usuario_id)?.curto || "outra pessoa")}. Só ${esc(aePessoa(c.usuario_id)?.curto || "a pessoa")} e o Gestor podem mudar este compromisso.</p>`}</aside>`;
   }
 
@@ -4552,7 +4555,7 @@
       case "ae-nav": { const v = b.dataset.v; if (v.endsWith("m")) { const d = isoData(E.ref.slice(0, 8) + "01"); d.setUTCMonth(d.getUTCMonth() + (v.startsWith("-") ? -1 : 1)); E.ref = d.toISOString().slice(0, 10); } else E.ref = somaDias(E.ref, +v); render(); break; }
       case "ae-irdia": E.ref = b.dataset.dia; E.modo = "dia"; render(); break;
       case "ae-ver": E.sel = { k: b.dataset.k, id: b.dataset.k === "c" ? +b.dataset.id : +b.dataset.id }; E.res = null; E.apagar = null; render(); break;
-      case "ae-fechar": E.sel = null; E.form = null; E.res = null; E.apagar = null; render(); break;
+      case "ae-fechar": E.sel = null; E.form = null; E.res = null; E.apagar = null; E.consent = null; E.verAta = null; E.transcricao = null; render(); break;
       case "ae-novo": E.form = aeNovoForm(); E.sel = null; render(); setTimeout(() => $("#ae-f-titulo")?.focus(), 40); break;
       case "ae-editar": { const c = E.comps.find((x) => x.id === +b.dataset.id); if (!c || !aePodeMudar(c)) break; const l = localSP(c.inicio);
         E.form = { id: c.id, pessoa: c.usuario_id, dia: l.slice(0, 10), ini: l.slice(11, 16), fim: localSP(c.fim).slice(11, 16), tipos: [...(c.tipos || [])], produtos: [...(c.produtos || [])], titulo: c.titulo, endereco: c.endereco || "", obs: c.obs || "", urgente: !!c.urgente, novoTipo: "", confirmou: false };
@@ -4598,6 +4601,247 @@
     const t = ev.target, E = S.ae; if (!t.dataset.aeF || !E.form) return;
     if (t.type === "checkbox") E.form[t.dataset.aeF] = t.checked;
     if (["pessoa", "dia"].includes(t.dataset.aeF)) { E.form[t.dataset.aeF] = t.value; aeRedesenharForm(); }
+  });
+
+  /* ------------------------------------------------- Gravação da reunião e ata (v161) */
+  // Grava pelo microfone em partes de 5 minutos (cada parte sobe na hora para o bucket privado "reunioes" e já é
+  // transcrita), mantém a tela acesa e, ao encerrar, pede a ata para a função ata-reuniao. Também aceita um áudio pronto.
+  S.gr = null; // gravação em andamento: { ataId, chave, titulo, stream, rec, n, ini, mime, ext, fila, parando, parada, wake }
+  S.grGerando = new Set();
+  const GR_SEG = 5 * 60e3, GR_MAX_ARQ = 24 * 1024 * 1024;
+  const aeChaveItem = (i) => `${i.k}:${i.id}`;
+  const aeAtasDe = (i) => (S.ae.atas || []).filter((a) => (i.k === "c" ? a.compromisso_id === i.id : a.demo_id === i.id)).sort((a, b) => (a.criado_em < b.criado_em ? 1 : -1));
+  const aePodeGravar = (i) => (i.k === "c" ? aePodeMudar(i.c) : i.pessoa === S.user?.id || aeSouGestor());
+  const grTempo = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  const GR_ERROS = {
+    sem_chave_openai: "A ata ainda não está ligada: falta colocar as chaves da OpenAI e da Anthropic no Supabase. O áudio ficou guardado; depois é só tocar em Gerar ata.",
+    sem_chave_anthropic: "A ata ainda não está ligada: falta colocar a chave da Anthropic no Supabase. O áudio ficou guardado; depois é só tocar em Gerar ata.",
+    audio_sem_fala: "Não deu para ouvir conversa nesse áudio.",
+    sem_audio: "Essa gravação não tem áudio salvo.",
+    transcricao_falhou: "A transcrição falhou. Tente de novo em alguns minutos.",
+    sem_permissao: "Só quem gravou (ou o Gestor) pode gerar esta ata.",
+    rede: "Sem conexão com o servidor. Tente de novo.",
+  };
+
+  function aeAtaCaixa(i) {
+    const atas = aeAtasDe(i), pode = aePodeGravar(i), k = aeChaveItem(i), G = S.gr, aqui = G && G.chave === k;
+    const linha = (a) => {
+      const quem = aePessoa(a.criado_por)?.curto || "", qd = `${ddmm(localSP(a.criado_em).slice(0, 10))} ${localSP(a.criado_em).slice(11, 16)}`;
+      const dur = a.duracao_seg ? ` · ${grTempo(a.duracao_seg)}` : "", origem = a.origem === "arquivo" ? "Áudio enviado" : "Gravação";
+      const gerando = S.grGerando.has(a.id) || a.status === "processando", gravandoAgora = G && G.ataId === a.id;
+      const minha = a.criado_por === S.user?.id || aeSouGestor();
+      let acao = "";
+      if (a.status === "pronta") acao = `<button type="button" class="btn btn-primario" data-acao="ae-ata-ver" data-id="${a.id}">Ver ata</button>`;
+      else if (gravandoAgora) acao = `<span class="ae-st ae-st-gr">Gravando</span>`;
+      else if (gerando) acao = `<span class="ae-st ae-st-re">Gerando a ata…</span>`;
+      else if (minha) acao = `<button type="button" class="btn btn-sec" data-acao="ae-ata-gerar" data-id="${a.id}">${a.status === "erro" ? "Tentar de novo" : "Gerar ata"}</button>`;
+      else acao = `<span class="ae-st ae-st-pe">${a.status === "erro" ? "Não deu certo" : "Sem ata ainda"}</span>`;
+      const obs = a.status === "erro" && a.erro ? `<span class="t12 fraco">${esc(GR_ERROS[a.erro] || "Não deu para gerar a ata.")}</span>` : a.status === "gravando" && !gravandoAgora ? `<span class="t12 fraco">${a.partes ? `${a.partes} parte(s) de áudio guardada(s).` : "Sem áudio guardado."}</span>` : "";
+      return `<div class="ae-ata-li"><span class="pilha" style="gap:0"><b>${origem}${dur}</b><span class="t12 fraco">${qd}${quem ? ` · ${esc(quem)}` : ""}</span>${obs}</span>${acao}</div>`;
+    };
+    let botoes = "";
+    if (pode) {
+      if (aqui) botoes = `<div class="ae-gr-agora"><span class="ae-gr-ponto"></span><b>Gravando · <span data-gr-tempo>${grTempo((Date.now() - G.ini) / 1000)}</span></b><button type="button" class="btn btn-perigo" data-acao="gr-encerrar">Encerrar e gerar a ata</button></div>`;
+      else if (S.ae.consent === k) botoes = `<div class="ae-gr-consent"><b>O cliente foi avisado e concordou com a gravação?</b><span class="t12 fraco">Pela LGPD, avise no começo da reunião que ela será gravada para fazer a ata. O áudio é apagado depois de 30 dias; fica só a ata.</span><div class="linha-flex"><button type="button" class="btn btn-primario" data-acao="gr-iniciar">Sim, começar a gravar</button><button type="button" class="btn btn-sec" data-acao="gr-consent-nao">Cancelar</button></div></div>`;
+      else botoes = `<div class="linha-flex"><button type="button" class="btn btn-primario" data-acao="gr-consent" ${G ? "disabled" : ""}>● Gravar reunião</button><label class="btn btn-sec ae-gr-arq">Enviar um áudio<input type="file" accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg,.aac,.mp4" data-gr-arquivo hidden></label></div>${G ? '<span class="t12 fraco">Já tem uma gravação em andamento em outro compromisso.</span>' : ""}`;
+    }
+    return `<div class="ae-caixa ae-ata"><h3>Ata da reunião</h3>${atas.map(linha).join("")}${!atas.length && !pode ? `<p class="t12 fraco" style="margin:0">Ninguém gravou esta reunião.</p>` : ""}${botoes}</div>`;
+  }
+
+  // barra fixa que aparece em qualquer página enquanto grava ou gera a ata
+  function grBarra() {
+    let el = document.getElementById("gr-barra");
+    const G = S.gr;
+    if (!G && !S.grGerando.size) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement("div"); el.id = "gr-barra"; el.setAttribute("role", "status"); document.body.appendChild(el); el.addEventListener("click", grCliqueBarra); }
+    el.hidden = false;
+    el.innerHTML = G
+      ? `<span class="ae-gr-ponto ${G.parada ? "ae-gr-ponto-off" : ""}"></span><span class="gr-txt"><b>${G.parada ? "Gravação parou" : "Gravando"}</b> · ${esc(G.titulo)} · <span data-gr-tempo>${grTempo((Date.now() - G.ini) / 1000)}</span>${G.parada ? '<small>A tela bloqueou ou o microfone foi interrompido. O que já foi gravado está salvo.</small>' : ""}</span>${G.parada ? '<button type="button" data-gr="continuar">Continuar gravando</button>' : ""}<button type="button" data-gr="encerrar">Encerrar</button>`
+      : `<span class="gr-txt"><b>Gerando a ata…</b> pode continuar usando o sistema.</span>`;
+  }
+  function grCliqueBarra(ev) { const b = ev.target.closest("[data-gr]"); if (!b) return; if (b.dataset.gr === "encerrar") grEncerrar(); else if (b.dataset.gr === "continuar") grContinuar(); }
+  setInterval(() => { if (!S.gr) return; const t = grTempo((Date.now() - S.gr.ini) / 1000); document.querySelectorAll("[data-gr-tempo]").forEach((e) => (e.textContent = t)); }, 1000);
+  window.addEventListener("beforeunload", (ev) => { if (S.gr) { ev.preventDefault(); ev.returnValue = ""; } });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.gr && !S.gr.parada) grTelaAcesa(); });
+  async function grTelaAcesa() { try { if (S.gr && navigator.wakeLock) S.gr.wake = await navigator.wakeLock.request("screen"); } catch { /* sem suporte */ } }
+
+  function grFormato() {
+    const op = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+    const mime = (window.MediaRecorder && op.find((m) => MediaRecorder.isTypeSupported(m))) || "";
+    return { mime, ext: mime.includes("mp4") ? "m4a" : mime.includes("ogg") ? "ogg" : "webm" };
+  }
+  async function grSubir(ataId, n, blob, ext) {
+    const caminho = `${ataId}/${String(n).padStart(3, "0")}.${ext}`;
+    let erro;
+    for (let t = 0; t < 3; t++) {
+      const up = await sb.storage.from("reunioes").upload(caminho, blob, { contentType: blob.type || `audio/${ext}`, upsert: true });
+      if (!up.error) { erro = null; break; }
+      erro = up.error; await new Promise((r) => setTimeout(r, 1500 * (t + 1)));
+    }
+    if (erro) throw erro;
+    const ins = await sb.from("ata_partes").insert({ ata_id: ataId, n, caminho, bytes: blob.size });
+    if (ins.error && ins.error.code !== "23505") throw ins.error;
+    await sb.from("atas").update({ partes: n }).eq("id", ataId);
+    const a = (S.ae.atas || []).find((x) => x.id === ataId); if (a) a.partes = n;
+  }
+
+  async function grIniciar(i) {
+    if (S.gr) return;
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { toast("Este navegador não grava áudio. Use o Chrome ou o Safari atualizado, ou envie um áudio gravado em outro app."); return; }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch { toast("O microfone não foi liberado. Libere o microfone para o sistema nas configurações do celular e tente de novo."); return; }
+    const { data, error } = await sb.from("atas").insert({ compromisso_id: i.k === "c" ? i.id : null, demo_id: i.k === "d" ? i.id : null, titulo: i.titulo, dia: i.dia, criado_por: S.user.id, origem: "gravacao" }).select("*").single();
+    if (error) { console.error(error); stream.getTracks().forEach((t) => t.stop()); toast("Não deu para começar a gravação. Tente de novo."); return; }
+    S.ae.atas = [data, ...(S.ae.atas || [])];
+    const { mime, ext } = grFormato();
+    S.gr = { ataId: data.id, chave: aeChaveItem(i), titulo: i.titulo, stream, rec: null, n: 0, ini: Date.now(), mime, ext, fila: Promise.resolve(), parando: false, parada: false, falhas: 0 };
+    S.ae.consent = null;
+    grTelaAcesa(); grSegmento(); grBarra(); render();
+    toast("Gravando. Deixe o celular perto e a tela ligada.");
+  }
+  function grSegmento() {
+    const G = S.gr; if (!G) return;
+    const chunks = [], rec = new MediaRecorder(G.stream, G.mime ? { mimeType: G.mime } : undefined), n = ++G.n;
+    G.rec = rec;
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = () => {
+      clearTimeout(G.seg);
+      const blob = new Blob(chunks, { type: (G.mime || rec.mimeType || "audio/webm").split(";")[0] });
+      if (blob.size > 2000) G.fila = G.fila.then(() => grSubir(G.ataId, n, blob, G.ext).then(() => chamar("ata-reuniao", { acao: "transcrever", ata_id: G.ataId, n })).catch((e) => { console.error(e); G.falhas++; G.perdidas = (G.perdidas || []).concat([{ n, blob }]); }));
+      else G.n--; // parte vazia não conta
+      if (G.parando) grFinalizar();
+      else if (G.stream.active && !G.parada) grSegmento();
+    };
+    rec.onerror = () => { G.parada = true; grBarra(); };
+    G.stream.getAudioTracks().forEach((t) => (t.onended = () => { if (S.gr === G && !G.parando) { G.parada = true; try { if (rec.state !== "inactive") rec.stop(); } catch { /* já parou */ } grBarra(); } }));
+    rec.start(1000);
+    G.seg = setTimeout(() => { if (rec.state !== "inactive") rec.stop(); }, GR_SEG);
+  }
+  async function grContinuar() {
+    const G = S.gr; if (!G) return;
+    try { G.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch { toast("O microfone não foi liberado."); return; }
+    G.parada = false; grTelaAcesa(); grSegmento(); grBarra(); toast("Gravação continuando.");
+  }
+  function grEncerrar() {
+    const G = S.gr; if (!G || G.parando) return;
+    G.parando = true; clearTimeout(G.seg);
+    if (G.rec && G.rec.state !== "inactive") G.rec.stop(); else grFinalizar();
+  }
+  async function grFinalizar() {
+    const G = S.gr; if (!G || G.fim) return; G.fim = true;
+    G.stream.getTracks().forEach((t) => t.stop());
+    try { await G.wake?.release(); } catch { /* ok */ }
+    await G.fila;
+    // tenta de novo as partes que não subiram
+    for (const p of G.perdidas || []) { try { await grSubir(G.ataId, p.n, p.blob, G.ext); } catch (e) { console.error(e); } }
+    const dur = Math.round((Date.now() - G.ini) / 1000);
+    await sb.from("atas").update({ duracao_seg: dur }).eq("id", G.ataId);
+    const a = (S.ae.atas || []).find((x) => x.id === G.ataId); if (a) a.duracao_seg = dur;
+    S.gr = null; grBarra();
+    await grGerar(G.ataId);
+  }
+  async function grGerar(id) {
+    if (S.grGerando.has(id)) return;
+    S.grGerando.add(id); grBarra(); if (S.view === "agenda") render();
+    const r = await chamar("ata-reuniao", { acao: "gerar", ata_id: id });
+    S.grGerando.delete(id);
+    const { data } = await sb.from("atas").select("*").eq("id", id).maybeSingle();
+    if (data) S.ae.atas = (S.ae.atas || []).map((x) => (x.id === id ? data : x));
+    grBarra();
+    if (r.erro || data?.status !== "pronta") toast(GR_ERROS[r.erro] || GR_ERROS[data?.erro] || "Não deu para gerar a ata agora. O áudio ficou guardado; tente de novo daqui a pouco.");
+    else { toast(`Ata pronta: ${data.titulo}.`); if (S.view === "agenda" && !S.ae.form) { S.ae.verAta = id; } }
+    if (S.view === "agenda") render();
+  }
+  async function grArquivo(i, file) {
+    if (!file) return;
+    if (file.size > GR_MAX_ARQ) { toast("Esse áudio passa de 24 MB. Envie um arquivo menor (por exemplo, em partes) ou grave pelo sistema."); return; }
+    toast("Enviando o áudio…");
+    const { data, error } = await sb.from("atas").insert({ compromisso_id: i.k === "c" ? i.id : null, demo_id: i.k === "d" ? i.id : null, titulo: i.titulo, dia: i.dia, criado_por: S.user.id, origem: "arquivo" }).select("*").single();
+    if (error) { console.error(error); toast("Não deu para enviar o áudio."); return; }
+    S.ae.atas = [data, ...(S.ae.atas || [])];
+    const ext = (file.name.split(".").pop() || "m4a").toLowerCase().replace(/[^a-z0-9]/g, "") || "m4a";
+    try { await grSubir(data.id, 1, file, ext); } catch (e) { console.error(e); toast("O envio do áudio falhou. Tente de novo."); return; }
+    await grGerar(data.id);
+  }
+
+  // ver a ata: seções, WhatsApp, e-mail, copiar, PDF e a transcrição completa
+  function aeAtaHtml() {
+    const a = (S.ae.atas || []).find((x) => x.id === S.ae.verAta); if (!a) { S.ae.verAta = null; return ""; }
+    const A = a.ata || {}, quem = aePessoa(a.criado_por)?.nome || "", lis = (x) => (Array.isArray(x) ? x.filter(Boolean) : []);
+    const sec = (t, itens) => (itens.length ? `<section class="ata-sec"><h3>${t}</h3><ul>${itens.map((v) => `<li>${esc(typeof v === "string" ? v : JSON.stringify(v))}</li>`).join("")}</ul></section>` : "");
+    const passos = lis(A.proximos_passos).map((p) => `<li><b>${esc(p.o_que || "")}</b>${p.quem ? ` <span class="fraco">· ${esc(p.quem)}</span>` : ""}${p.prazo ? ` <span class="fraco">· ${esc(p.prazo)}</span>` : ""}</li>`).join("");
+    const txt = a.texto || "", assunto = `Ata de reunião - ${a.titulo} - ${ddmm(a.dia)}`;
+    const T = S.ae.transcricao && S.ae.transcricao.id === a.id ? S.ae.transcricao : null;
+    return `<aside class="cartao painel ae-ata-ver" aria-label="Ata da reunião"><button type="button" class="mini fechar-painel" data-acao="ae-ata-fechar">Fechar ✕</button>
+      <div class="pilha" style="gap:2px"><span class="t12 fraco">Ata da reunião · ${ddmmaaaa(a.dia)}${a.duracao_seg ? ` · ${grTempo(a.duracao_seg)}` : ""}${quem ? ` · registrada por ${esc(quem)}` : ""}</span><h2>${esc(a.titulo)}</h2></div>
+      <div class="linha-flex ae-ata-acoes"><a class="btn btn-primario" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">WhatsApp</a><a class="btn btn-sec" href="mailto:?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(txt.replace(/\*/g, ""))}">E-mail</a><button type="button" class="btn btn-sec" data-acao="ae-ata-copiar">Copiar</button><button type="button" class="btn btn-sec" data-acao="ae-ata-pdf">Baixar PDF</button></div>
+      ${A.resumo ? `<section class="ata-sec"><h3>Resumo</h3><p>${esc(A.resumo)}</p></section>` : ""}
+      ${sec("Participantes", lis(A.participantes))}
+      ${A.sistema_atual ? `<section class="ata-sec"><h3>Sistema que usam hoje</h3><p>${esc(A.sistema_atual)}</p></section>` : ""}
+      ${sec("Assuntos tratados", lis(A.assuntos))}${sec("Pedidos do cliente", lis(A.pedidos))}${sec("Problemas e reclamações", lis(A.problemas))}
+      ${passos ? `<section class="ata-sec"><h3>Próximos passos</h3><ul>${passos}</ul></section>` : ""}
+      ${A.temperatura ? `<section class="ata-sec"><h3>Clima da negociação</h3><p>${esc(A.temperatura)}</p></section>` : ""}
+      <p class="t12 fraco" style="margin:0">Ata escrita por IA a partir da gravação. Confira antes de mandar para o cliente.</p>
+      <details class="ata-trans" ${T ? "open" : ""}><summary data-acao="ae-ata-trans" data-id="${a.id}">Ver a transcrição completa</summary>${T ? (T.carregando ? '<p class="t12 fraco">Carregando…</p>' : `<div class="ata-trans-txt">${esc(T.texto || "Sem transcrição.")}</div>`) : ""}</details></aside>`;
+  }
+  async function aeAtaPdf(a) {
+    const A = a.ata || {}, lis = (x) => (Array.isArray(x) ? x.filter(Boolean) : []), quem = aePessoa(a.criado_por)?.nome || "";
+    toast("Preparando o PDF…");
+    await pdfFontes();
+    const sec = (t, html) => `<div class="rp-bl ata-pdf-sec"><h3>${t}</h3>${html}</div>`;
+    const ul = (it) => `<ul>${it.map((v) => `<li>${esc(typeof v === "string" ? v : JSON.stringify(v))}</li>`).join("")}</ul>`;
+    const blocos = [`<div class="rp-bl ata-pdf-cab"><span>Ata de reunião · ${ddmmaaaa(a.dia)}${a.duracao_seg ? ` · ${grTempo(a.duracao_seg)}` : ""}${quem ? ` · ${esc(quem)}` : ""}</span><h1>${esc(a.titulo)}</h1></div>`];
+    if (A.resumo) blocos.push(sec("Resumo", `<p>${esc(A.resumo)}</p>`));
+    if (lis(A.participantes).length) blocos.push(sec("Participantes", ul(lis(A.participantes))));
+    if (A.sistema_atual) blocos.push(sec("Sistema que usam hoje", `<p>${esc(A.sistema_atual)}</p>`));
+    for (const [t, k] of [["Assuntos tratados", "assuntos"], ["Pedidos do cliente", "pedidos"], ["Problemas e reclamações", "problemas"]]) if (lis(A[k]).length) blocos.push(sec(t, ul(lis(A[k]))));
+    if (lis(A.proximos_passos).length) blocos.push(sec("Próximos passos", `<ul>${lis(A.proximos_passos).map((p) => `<li><b>${esc(p.o_que || "")}</b>${p.quem ? ` · ${esc(p.quem)}` : ""}${p.prazo ? ` · ${esc(p.prazo)}` : ""}</li>`).join("")}</ul>`));
+    if (A.temperatura) blocos.push(sec("Clima da negociação", `<p>${esc(A.temperatura)}</p>`));
+    document.getElementById("rel-print")?.remove();
+    const box = document.createElement("div"); box.id = "rel-print"; document.body.appendChild(box);
+    const mm = 96 / 25.4, ALT = (297 - 16 - 21) * mm;
+    box.innerHTML = `<div class="rp-pg rp-medir"><div class="rp-corpo">${blocos.join("")}</div></div>`;
+    const alt = [...box.querySelectorAll(".rp-bl")].map((el) => el.getBoundingClientRect().height + 5 * mm);
+    const pags = [[]]; let usado = 0;
+    blocos.forEach((b, k) => { if (usado + alt[k] > ALT && pags[pags.length - 1].length) { pags.push([]); usado = 0; } pags[pags.length - 1].push(b); usado += alt[k]; });
+    box.innerHTML = pags.map((bs, n) => `<div class="rp-pg"><div class="rp-corpo">${bs.join("")}</div><div class="rp-rod"><span>Ata · ${esc(a.titulo)} · página ${n + 1} de ${pags.length}</span><span class="rp-selo">PRG Software · Grupo WorkOffice</span></div></div>`).join("");
+    const antes = document.title;
+    document.title = `Ata - ${a.titulo} - ${a.dia}`.replace(/[\\/:*?"<>|]/g, "-");
+    document.head.insertAdjacentHTML("beforeend", '<style id="rp-pagina">@page { size: A4 portrait; margin: 0; }</style>');
+    document.body.classList.add("imprimindo");
+    const volta = () => { document.title = antes; document.body.classList.remove("imprimindo"); document.getElementById("rp-pagina")?.remove(); box.remove(); window.removeEventListener("afterprint", volta); };
+    window.addEventListener("afterprint", volta);
+    setTimeout(() => window.print(), 80);
+  }
+
+  app.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-acao]"); if (!b) return;
+    const ac = b.dataset.acao; if (!ac.startsWith("gr-") && !ac.startsWith("ae-ata-")) return;
+    const E = S.ae, item = () => (E.sel ? aeItens().find((x) => x.k === E.sel.k && String(x.id) === String(E.sel.id)) : null);
+    switch (ac) {
+      case "gr-consent": { const i = item(); if (i) { E.consent = aeChaveItem(i); aeRedesenharDet(); } break; }
+      case "gr-consent-nao": E.consent = null; aeRedesenharDet(); break;
+      case "gr-iniciar": { const i = item(); if (i) await grIniciar(i); break; }
+      case "gr-encerrar": grEncerrar(); break;
+      case "ae-ata-gerar": await grGerar(+b.dataset.id); break;
+      case "ae-ata-ver": E.verAta = +b.dataset.id; E.transcricao = null; render(); break;
+      case "ae-ata-fechar": E.verAta = null; E.transcricao = null; render(); break;
+      case "ae-ata-copiar": { const a = (E.atas || []).find((x) => x.id === E.verAta); try { await navigator.clipboard.writeText(a?.texto || ""); toast("Ata copiada. É só colar no WhatsApp ou no e-mail."); } catch { toast("Não deu para copiar."); } break; }
+      case "ae-ata-pdf": { const a = (E.atas || []).find((x) => x.id === E.verAta); if (a) await aeAtaPdf(a); break; }
+      case "ae-ata-trans": { ev.preventDefault(); const id = +b.dataset.id; if (E.transcricao?.id === id) { E.transcricao = null; render(); break; }
+        E.transcricao = { id, carregando: true }; render();
+        const { data } = await sb.from("ata_partes").select("n,transcricao,status").eq("ata_id", id).order("n");
+        if (E.transcricao?.id === id) { E.transcricao = { id, texto: (data || []).filter((p) => p.transcricao).map((p) => p.transcricao).join("\n\n") }; render(); }
+        break; }
+    }
+  });
+  app.addEventListener("change", (ev) => {
+    const t = ev.target; if (!t.matches?.("[data-gr-arquivo]")) return;
+    const E = S.ae, i = E.sel ? aeItens().find((x) => x.k === E.sel.k && String(x.id) === String(E.sel.id)) : null;
+    const f = t.files?.[0]; t.value = "";
+    if (i && f) grArquivo(i, f);
   });
 
   function recompensa() {
@@ -5578,7 +5822,7 @@
     if (ev.key !== "Escape" || S.cidMenu) return;
     if (S.sel) { S.sel = null; S.selRow = null; render(); return; }
     if (S.view === "adms" && (S.lg.sel || S.lg.novo)) { S.lg.sel = null; S.lg.novo = false; render(); }
-    if (S.view === "agenda" && (S.ae.sel || S.ae.form)) { Object.assign(S.ae, { sel: null, form: null, res: null, apagar: null }); render(); }
+    if (S.view === "agenda" && (S.ae.sel || S.ae.form || S.ae.verAta)) { Object.assign(S.ae, { sel: null, form: null, res: null, apagar: null, consent: null, verAta: null, transcricao: null }); render(); }
   });
   document.addEventListener("click", (ev) => { if (S.cidMenu && !ev.target.closest(".cid-campo")) { S.cidMenu = false; render(); } });
   app.addEventListener("click", async (ev) => {

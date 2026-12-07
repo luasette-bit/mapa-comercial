@@ -523,3 +523,12 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Todo compromisso pode ter **Produto ou serviço** (`compromissos.produtos`, mais de um): SCC Online, SCL Online, SFP Win e Workoffice primeiro, depois os outros produtos ativos da tabela `produtos`. Aparece em roxo na agenda, na lista e no detalhe, para o Matheus ver de qual produto é cada visita, treinamento ou demo. Novo tipo **Demonstração**.
 - Demo que a SDR marca para o vendedor pela Agenda: escolhe o produto. Com **SCC Online** continua indo para a ficha (conta nos relatórios e nos indicadores, como sempre); sem SCC Online entra direto na agenda do vendedor como compromisso "Demonstração" (com ou sem ficha). Banco: `pode_marcar_demo_para()` deixa a SDR criar só esse tipo na agenda de quem é Vendedor; mudar continua só com o dono ou o Gestor.
 - SQL: `sql/2026-12-07_agenda_produtos.sql`.
+
+## Gravação da reunião e ata (v161)
+- No compromisso (e na demonstração) da agenda: **Gravar reunião** pergunta antes se o cliente foi avisado (LGPD) e grava pelo microfone do celular ou do computador. O áudio vai em partes de 5 minutos para o bucket privado `reunioes` (cada parte já é transcrita assim que sobe), a tela fica acesa enquanto grava (Wake Lock) e uma barra fixa mostra o tempo em qualquer página. Se a tela bloquear e a gravação parar, o que foi gravado fica salvo e dá para **Continuar gravando** ou **Encerrar**.
+- **Enviar um áudio** (até 24 MB) para quando a reunião foi gravada em outro app.
+- Ao encerrar, a função `ata-reuniao` transcreve o que faltar (OpenAI `gpt-4o-transcribe`) e escreve a ata (Claude, modelo em `ATA_MODELO`, padrão `claude-sonnet-5-5`): resumo, participantes, sistema que usam hoje, assuntos, pedidos, problemas, próximos passos (o quê, quem, prazo) e clima da negociação. Fica em `atas` (`ata` jsonb + `texto` pronto para WhatsApp).
+- **Ver ata**: botões WhatsApp (abre o WhatsApp com a ata para escolher o contato), E-mail, Copiar e Baixar PDF (A4), e a transcrição completa. Compromisso com ata mostra a etiqueta "Ata" na agenda.
+- Quem grava (ou o Gestor) gera/tenta de novo; todo o time lê. O áudio é apagado depois de 30 dias (fica a ata e a transcrição).
+- Chaves (segredos do Supabase, Edge Functions → Secrets): `OPENAI_API_KEY` e `ANTHROPIC_API_KEY`. Sem elas o áudio fica guardado e a ata é gerada depois pelo botão **Gerar ata**.
+- SQL: `sql/2026-12-07_atas.sql`. Função: `funcoes/ata-reuniao/index.ts` (na pasta do projeto).
