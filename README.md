@@ -507,3 +507,14 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - v155: Raio-X cabe inteiro em telas baixas (título e círculo encolhem pela altura; palco desconta o aviso de retornos).
 - v156: mapa da Região novo (base vetorial OpenFreeMap com reserva no OSM, pinos com contorno, balão escuro, legenda, raio escrito, zoom pela roda só depois de clicar).
 - v157: lista de resultados da Região aparece inteira (não fica mais presa em 560px).
+
+## Agenda da equipe (v159)
+- A página **Agenda** ganhou duas abas: **Minha agenda** e **Equipe**. A agenda de SDR (retornos, ligações, atrasados, "Começar ligações") continua igual em Minha agenda; os compromissos da própria SDR aparecem também no calendário dela (em roxo), sem mudar as contagens.
+- **Equipe**: Dia (colunas por pessoa, hora a hora, espaços em branco = livre), Semana (uma linha por pessoa) e Mês. Cada pessoa com uma cor; botões para mostrar/esconder pessoas; números de hoje, da semana, realizados, urgentes em aberto e sem "como foi". Atualiza sozinha a cada minuto com a página aberta. Gestor abre direto em Equipe.
+- **Minha agenda** do vendedor, pós-vendas e gestor: "Falta contar como foi" no topo e os próximos dias (compromissos, demonstrações que ele apresenta e retornos das fichas dele).
+- Tabela `compromissos` (dono da agenda `usuario_id`, `criado_por`, início/fim, `tipos` com mais de um tipo, administradora ou assunto, endereço, observação, `urgente` = pedido do Matheus, `status` realizada/remarcada/cancelada, `nota`, `remarcado_para`). Remarcar cria o compromisso novo e liga o antigo a ele.
+- Tabela `compromisso_tipos`: lista do time; qualquer um cria um tipo novo pelo formulário.
+- Permissões (no banco): todos do time leem; cada um cria e muda só a própria agenda; quem tem a função **Gestor** (`gestor_agenda()`) cria e muda a de todos. A admin (Lua) não muda a agenda dos outros.
+- Demonstrações não passam por `compromissos`: continuam vindo de `agenda_vendedor()` e caem na linha de quem apresenta. A SDR marca demo para o vendedor pela ficha (como sempre) ou pela Agenda: "+ Novo compromisso" → "Na agenda de: Leonardo" mostra os horários ocupados dele e abre a aba Agendar demo da ficha já com o dia e a hora. O resultado da demo é registrado por quem apresenta (ou o gestor) com o mesmo painel do Início do vendedor (`resultado_demo`).
+- Espaço da **ata** reservado no compromisso e na demo (Gravar reunião / Ver ata desativados até a etapa 3).
+- SQL: `sql/2026-12-07_agenda_equipe.sql` (na pasta do projeto). A prévia v158 (roteiro de visitas na Região) continua em `previa/`, fora desta versão.

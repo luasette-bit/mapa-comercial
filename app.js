@@ -513,6 +513,7 @@
     if (S.rl) Object.assign(S.rl, { editReg: null, editTipo: null, editDest: null });
     if (S.ind) { S.ind.drill = null; S.ind.metas = false; }
     if (S.vend) S.vend.res = null;
+    if (S.ae) Object.assign(S.ae, { sel: null, form: null, res: null, apagar: null });
   }
   const gaveta = (html, fechar) => `<div class="gaveta-fundo" data-acao="${fechar}"></div><div class="gaveta gaveta-grande" role="dialog" aria-modal="true">${html}</div>`;
   function renderTela() {
@@ -4180,11 +4181,13 @@
     return `<button type="button" class="ag-it ${i.tipo === "demo" ? "ag-it-demo" : atr ? "ag-it-atr" : ""}" data-acao="ag-abrir" data-id="${i.f.id}" ${i.tipo === "retorno" ? 'draggable="true" data-arrastar="1"' : ""} title="${esc(`${i.hora} · ${i.f.nome}${i.tipo === "demo" ? " (demonstração)" : i.f.retorno_nota ? " · " + i.f.retorno_nota : ""}`)}"><span class="num">${i.hora}</span> ${esc(i.f.nome)}</button>`;
   }
   function telaAgenda() {
+    if (!(aeAba() === "minha" && aeMinhaDeSdr())) return aeTelaToda();
+    if (!S.ae.carregado && !S.ae.carregando && !S.ae.erro) carregarAE(true);
     const A = S.ag, hj = hojeISO();
     const st = avisosStatus();
     const botaoAviso = st === "granted" ? "" : st === "denied" || st === "sem" ? "" : `<button type="button" class="btn btn-sec" data-acao="av-ativar">${ICONE.sino.replace('width="20" height="20"', 'width="18" height="18"')} Ativar avisos</button>`;
     const cab = `<div class="cabeca agn-cab"><div class="pilha" style="gap:4px"><h1>Agenda</h1><p class="fraco" style="margin:0">Organize seus contatos e próximos passos</p></div><div class="linha-flex">${botaoAviso}<button type="button" class="btn btn-primario agn-novo" data-acao="agn-novo">+ Novo compromisso</button></div></div>`;
-    if (!A.carregado) { carregarAgenda(); return cab + `<div class="cartao vazio">Carregando a agenda…</div>`; }
+    if (!A.carregado) { carregarAgenda(); return cab + aeAbas() + `<div class="cartao vazio">Carregando a agenda…</div>`; }
     if (ehPos() && !S.pv.clientes && !S.pv.carregando && !S.pv.erro) carregarPos(true);
     const itens = itensAgenda(), porDia = new Map();
     for (const i of itens) { if (!porDia.has(i.dia)) porDia.set(i.dia, []); porDia.get(i.dia).push(i); }
@@ -4207,18 +4210,21 @@
       ${primeiro ? `<div class="agn-hero-acoes"><button type="button" class="btn btn-primario agn-comecar" data-acao="ag-abrir" data-id="${primeiro.f.id}">${ICONE_FONE_P} Começar ligações</button>${atrasados.length ? `<button type="button" class="agn-link" data-acao="agn-lista">Ver atrasados →</button>` : ""}</div>` : ""}</section>`;
     const card = (ic, rot, val, cls = "") => `<div class="agn-num ${cls}"><span class="agn-num-ic">${ic}</span><span class="pilha" style="gap:0"><span class="agn-num-r">${rot}</span><b>${val}</b></span></div>`;
     const nums = `<div class="agn-nums">${card(ICONE_CAL, "Hoje", `${deHoje.length} ${deHoje.length === 1 ? "compromisso" : "compromissos"}`)}${card(AGN_RELOGIO, "Pendentes", `${pendentes.length} ${pendentes.length === 1 ? "retorno" : "retornos"}`)}${card(ICONE_ALERTA, "Atrasados", `${atrasados.length} ${atrasados.length === 1 ? "item" : "itens"}`, atrasados.length ? "agn-num-atr" : "")}</div>`;
-    // calendário
+    // calendário: os compromissos dela da agenda da equipe entram só no calendário (as contagens continuam iguais)
+    const porDiaCal = new Map([...porDia].map(([k, v]) => [k, v.slice()]));
+    if (S.ae.carregado) for (const c of S.ae.comps) if (c.usuario_id === S.user.id && c.status !== "remarcada") { const l = localSP(c.inicio), d = l.slice(0, 10); if (!porDiaCal.has(d)) porDiaCal.set(d, []); porDiaCal.get(d).push({ tipo: "comp", c, dia: d, hora: l.slice(11, 16) }); porDiaCal.get(d).sort((a, b) => (a.hora < b.hora ? -1 : 1)); }
     let corpo;
-    const chip = (i) => { const atr = i.tipo === "retorno" && i.dia < hj;
+    const chip = (i) => { if (i.tipo === "comp") return `<button type="button" class="agn-ev agn-ev-comp" data-acao="ae-ver" data-k="c" data-id="${i.c.id}" title="${esc(`${i.hora} · ${i.c.titulo}`)}"><span class="agn-ev-l1"><b class="num">${i.hora}</b> ${esc(i.c.titulo)}</span><span class="agn-ev-l2">${esc((i.c.tipos || []).join(" + "))}</span></button>`;
+      const atr = i.tipo === "retorno" && i.dia < hj;
       return `<button type="button" class="agn-ev ${i.tipo === "demo" ? "agn-ev-demo" : i.tipo === "visita" ? "pv-ev" : atr ? "agn-ev-atr" : ""}" data-acao="${i.vid ? "pv-registrar" : "ag-abrir"}" data-id="${i.vid || i.f.id}" ${i.tipo === "retorno" ? 'draggable="true" data-arrastar="1"' : ""} title="${esc(`${i.hora} · ${i.f.nome}${i.tipo === "demo" ? " (demonstração)" : i.f.retorno_nota ? " · " + i.f.retorno_nota : ""}`)}"><span class="agn-ev-l1"><b class="num">${i.hora}</b> ${esc(i.f.nome)}</span><span class="agn-ev-l2">${i.tipo === "demo" ? "Demonstração" : esc(i.f.retorno_nota || i.f.responsavel || "Retorno")}</span></button>`; };
     if (A.modo === "mes") {
       const ini = A.ref.slice(0, 8) + "01", fimM = (() => { const d = isoData(ini); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(0); return d.toISOString().slice(0, 10); })();
       const dias = []; for (let d = segundaDe(ini); d <= somaDias(segundaDe(fimM), 6); d = somaDias(d, 1)) dias.push(d);
-      corpo = `<div class="agn-grade">${["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((d) => `<span class="agn-sem">${d}</span>`).join("")}${dias.map((d) => { const its = porDia.get(d) || [];
+      corpo = `<div class="agn-grade">${["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((d) => `<span class="agn-sem">${d}</span>`).join("")}${dias.map((d) => { const its = porDiaCal.get(d) || [];
         return `<div class="ag-dia agn-dia ${d.slice(0, 7) !== ini.slice(0, 7) ? "agn-fora" : ""} ${d === hj ? "agn-hoje" : ""} ${d === A.dia && d !== hj ? "agn-sel" : ""}" data-dia="${d}"><button type="button" class="agn-n num" data-acao="ag-dia" data-dia="${d}" aria-label="${ddmm(d)}: ${its.length} compromissos">${+d.slice(8)}</button>${its.slice(0, 3).map(chip).join("")}${its.length > 3 ? `<button type="button" class="agn-mais" data-acao="agn-expandir" data-dia="${d}">+${its.length - 3} mais</button>` : ""}${A.aberto === d ? `<div class="agn-pop ${[5, 6].includes((isoData(d).getUTCDay() + 6) % 7) ? "agn-pop-dir" : ""}" role="dialog" aria-label="Compromissos de ${ddmm(d)}"><div class="agn-pop-cab"><b>${+d.slice(8)} de ${MESES[+d.slice(5, 7) - 1]} de ${d.slice(0, 4)}</b><button type="button" class="agn-pop-x" data-acao="agn-fechar-pop" aria-label="Fechar">×</button></div><div class="agn-pop-lista">${its.map(chip).join("")}</div></div>` : ""}</div>`; }).join("")}</div>`;
     } else {
       const ini = segundaDe(A.ref), dias = [0, 1, 2, 3, 4, 5, 6].map((n) => somaDias(ini, n));
-      corpo = `<div class="agn-grade agn-grade-sem">${dias.map((d) => `<span class="agn-sem">${DIAS[isoData(d).getUTCDay()].slice(0, 3)} ${ddmm(d)}</span>`).join("")}${dias.map((d) => { const its = porDia.get(d) || [];
+      corpo = `<div class="agn-grade agn-grade-sem">${dias.map((d) => `<span class="agn-sem">${DIAS[isoData(d).getUTCDay()].slice(0, 3)} ${ddmm(d)}</span>`).join("")}${dias.map((d) => { const its = porDiaCal.get(d) || [];
         return `<div class="ag-dia agn-dia agn-col ${d === hj ? "agn-hoje" : ""} ${d === A.dia && d !== hj ? "agn-sel" : ""}" data-dia="${d}">${its.map(chip).join("") || '<span class="t12 fraco" style="padding:6px">—</span>'}</div>`; }).join("")}</div>`;
     }
     const mesNome = MESES[+A.ref.slice(5, 7) - 1], titulo = A.modo === "mes" ? `${mesNome[0].toUpperCase() + mesNome.slice(1)} de ${A.ref.slice(0, 4)}` : `${ddmm(segundaDe(A.ref))} a ${ddmm(somaDias(segundaDe(A.ref), 6))}`;
@@ -4256,8 +4262,325 @@
         ${verAtr ? `<div class="agn-bloco agn-atr-lista">${atrasados.slice(0, A.todosAtr ? atrasados.length : 30).map((i) => chip(i).replace('<b class="num">' + i.hora + "</b>", `<b class="num">${ddmm(i.dia)}</b>`)).join("")}${atrasados.length > 30 && !A.todosAtr ? `<button type="button" class="agn-mais" data-acao="agn-todos">Ver todos os ${fmtN(atrasados.length)}</button>` : ""}</div>` : ""}</section>` : ""}
       ${antigos.length ? `<section id="agn-antigos" class="agn-antigos"><button type="button" class="agn-atr-cab" data-acao="agn-verant" aria-expanded="${!!A.verAnt}"><span><b>Antigos para revisar</b> · ${fmtN(antigos.length)}</span><span class="agn-link">${A.verAnt ? "Esconder" : "Ver"}</span></button>
         ${A.verAnt ? `<p class="agn-ant-txt">Retornos vencidos há mais de ${DIAS_ANTIGO} dias, a maioria vindos do Agendor. Eles não entram mais na contagem de atrasados. Abra a ficha para remarcar ou tirar o retorno.</p><div class="agn-bloco agn-atr-lista">${antigos.slice(0, A.todosAnt ? antigos.length : 30).map((i) => chip(i).replace("agn-ev-atr", "agn-ev-ant").replace('<b class="num">' + i.hora + "</b>", `<b class="num">${ddmm(i.dia)}</b>`)).join("")}${antigos.length > 30 && !A.todosAnt ? `<button type="button" class="agn-mais" data-acao="agn-todosant">Ver todos os ${fmtN(antigos.length)}</button>` : ""}</div>` : ""}</section>` : ""}</aside>`;
-    return cab + `<div class="agn-duas"><div class="agn-esq">${hero}${nums}${cal}</div>${lado}</div>` + (A.novo ? gaveta(painelNovoCompromisso(), "agn-fechar") : S.pv.vis || S.pv.sel ? pvGavetas() : "");
+    return cab + aeAbas() + `<div class="agn-duas"><div class="agn-esq">${hero}${nums}${cal}</div>${lado}</div>` + (A.novo ? gaveta(painelNovoCompromisso(), "agn-fechar") : S.pv.vis || S.pv.sel ? pvGavetas() : aeGavetas());
   }
+  /* ------------------------------------------------- Agenda da equipe (v144) */
+  // Minha agenda / Equipe na página Agenda. Compromissos de cada pessoa ficam em `compromissos` (visita, treinamento,
+  // reunião...); as demonstrações continuam vindo das fichas (agenda_vendedor) e caem na linha de quem apresenta.
+  // Todos veem a agenda de todos; cada um muda só a sua; quem tem a função Gestor muda a de todos (regra também no banco).
+  S.ae = { aba: null, modo: "semana", ref: hojeISO(), ocultos: new Set(), carregado: false, carregando: false, erro: false, em: 0, comps: [], pessoas: [], tipos: [], sel: null, form: null, res: null, salvando: false, apagar: null };
+  const AE_CORES = ["#2C63DB", "#1E7A46", "#C2570F", "#5B2A86", "#0E7C86", "#B0367A", "#0A1847", "#8A6A00"];
+  const AE_FUNCAO = { vendedor: "Vendedor", pos_vendas: "Pós-vendas", sdr: "SDR", gestor: "Gestor" };
+  const AE_ORDEM = { vendedor: 1, pos_vendas: 2, sdr: 3, gestor: 4 };
+  const aeSouGestor = () => S.perfil?.funcao === "gestor" && !!S.perfil?.aprovado;
+  const aeAbaPadrao = () => (aeSouGestor() ? "equipe" : "minha");
+  const aeAba = () => S.ae.aba || aeAbaPadrao();
+  // a agenda de SDR (retornos e ligações) continua igual; as outras funções usam a lista nova em "Minha agenda"
+  const aeMinhaDeSdr = () => !ehVendedor() && !ehPos() && !aeSouGestor();
+  const aePessoa = (id) => S.ae.pessoas.find((p) => p.id === id);
+  const aePodeMudar = (c) => !!c && (c.usuario_id === S.user?.id || aeSouGestor());
+  const aeHora = () => localSP(new Date().toISOString()).slice(11, 16);
+  const aeMin = (h) => { const [a, b] = String(h || "0:0").split(":").map(Number); return a * 60 + (b || 0); };
+  const aeHHMM = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+  async function carregarAE(silencioso) {
+    const E = S.ae; if (E.carregando || !S.user || !S.perfil?.aprovado) return; E.carregando = true; E.erro = false;
+    try {
+      const desde = new Date(Date.now() - 120 * 864e5).toISOString();
+      const [p, c, t] = await Promise.all([
+        sb.from("perfis").select("id,nome,funcao").eq("aprovado", true),
+        sb.from("compromissos").select("*").gte("inicio", desde).order("inicio").limit(5000),
+        sb.from("compromisso_tipos").select("nome,ordem").order("ordem").order("nome"),
+      ]);
+      if (p.error || c.error || t.error) throw p.error || c.error || t.error;
+      const ps = (p.data || []).slice().sort((a, b) => (AE_ORDEM[a.funcao] || 9) - (AE_ORDEM[b.funcao] || 9) || a.nome.localeCompare(b.nome, "pt-BR"));
+      E.pessoas = ps.map((x, i) => ({ ...x, cor: AE_CORES[i % AE_CORES.length], curto: x.nome.split(/\s+/)[0] }));
+      E.comps = c.data || []; E.tipos = (t.data || []).map((x) => x.nome);
+      E.carregado = true; E.em = Date.now();
+    } catch (e) { console.error(e); E.erro = true; if (!silencioso) toast("Não deu para carregar a agenda da equipe."); }
+    finally { E.carregando = false; }
+    if (!S.vend.demos && !S.vend.carregando) await carregarVendedor(true);
+    if (S.view === "agenda") renderDados();
+  }
+  // atualiza sozinha a cada minuto com a Agenda aberta (o Matheus acompanha em tempo real), menos com formulário aberto
+  setInterval(() => { const E = S.ae; if (S.view === "agenda" && E.carregado && !E.form && !E.res && !E.sel && document.visibilityState === "visible") { E.em = 0; carregarAE(true); carregarVendedor(true); } }, 60e3);
+
+  // tudo o que aparece na agenda da equipe: compromissos + demonstrações (na linha de quem apresenta)
+  function aeItens() {
+    const E = S.ae, out = [], hj = hojeISO(), agora = aeHora();
+    for (const c of E.comps) {
+      const l = localSP(c.inicio), lf = localSP(c.fim), dia = l.slice(0, 10), ini = l.slice(11, 16), fim = lf.slice(0, 10) === dia ? lf.slice(11, 16) : "23:59";
+      out.push({ k: "c", id: c.id, pessoa: c.usuario_id, dia, ini, fim, titulo: c.titulo, tipos: c.tipos || [], urgente: c.urgente, status: c.status, end: c.endereco, c });
+    }
+    const vend = E.pessoas.filter((p) => p.funcao === "vendedor");
+    for (const d of S.vend.demos || []) {
+      if (!d.dia || !["agendada", "realizada", "nao_realizada"].includes(d.status)) continue;
+      const ap = String(d.apresentador || "").trim().toLowerCase().split(/\s+/)[0];
+      const p = E.pessoas.find((x) => x.curto.toLowerCase() === ap) || (ap ? null : vend[0]); if (!p) continue; // quem apresenta ainda sem conta: entra quando a conta for aprovada
+      out.push({ k: "d", id: d.demo_id, pessoa: p.id, dia: d.dia, ini: d.hora, fim: aeHHMM(Math.min(aeMin(d.hora) + 60, 23 * 60 + 59)), titulo: d.nome, tipos: [d.formato === "presencial" ? "Demonstração presencial" : "Demonstração virtual"], urgente: false, status: d.status === "realizada" ? "realizada" : d.status === "nao_realizada" ? "cancelada" : null, end: [d.cidade, d.uf].filter(Boolean).join(" - "), d });
+    }
+    for (const i of out) i.pend = !i.status && (i.dia < hj || (i.dia === hj && i.fim <= agora));
+    return out.sort((a, b) => (a.dia + a.ini < b.dia + b.ini ? -1 : 1));
+  }
+  const aeStatusTxt = (i) => (i.status === "realizada" ? (i.k === "d" ? "Aconteceu" : "Realizada") : i.status === "remarcada" ? "Remarcada" : i.status === "cancelada" ? (i.k === "d" ? "Não aconteceu" : "Cancelada") : i.pend ? "Como foi?" : "");
+  const aeStatusCls = (i) => (i.status === "realizada" ? "ae-st-ok" : i.status === "remarcada" ? "ae-st-re" : i.status === "cancelada" ? "ae-st-ca" : i.pend ? "ae-st-pe" : "");
+
+  function aeEv(i, comPessoa) {
+    const p = aePessoa(i.pessoa), cls = i.status === "cancelada" || i.status === "remarcada" ? "ae-ev-off" : i.status ? "ae-ev-feito" : "";
+    return `<button type="button" class="ae-ev ${cls}" style="--c:${p?.cor || "#5B6475"}" data-acao="ae-ver" data-k="${i.k}" data-id="${i.id}" title="${esc(`${i.ini}–${i.fim} · ${p?.curto || ""} · ${i.titulo}`)}">
+      <span class="ae-ev-h num">${i.ini}–${i.fim}${comPessoa && p ? ` · ${esc(p.curto)}` : ""}</span>${i.urgente ? '<span class="ae-urg">Urgente</span>' : ""}
+      <b>${esc(i.titulo)}</b><span class="ae-ev-t">${esc(i.tipos.join(" + "))}</span>${i.pend ? '<span class="ae-pend">falta o "como foi"</span>' : ""}</button>`;
+  }
+  function aeCab(sub) {
+    const novo = aeAba() === "minha" && aeMinhaDeSdr()
+      ? `<button type="button" class="btn btn-primario agn-novo" data-acao="agn-novo">+ Novo compromisso</button>`
+      : `<button type="button" class="btn btn-primario agn-novo" data-acao="ae-novo">+ Novo compromisso</button>`;
+    const st = avisosStatus(), botaoAviso = st === "granted" || st === "denied" || st === "sem" ? "" : `<button type="button" class="btn btn-sec" data-acao="av-ativar">${ICONE.sino.replace('width="20" height="20"', 'width="18" height="18"')} Ativar avisos</button>`;
+    return `<div class="cabeca agn-cab"><div class="pilha" style="gap:4px"><h1>Agenda</h1><p class="fraco" style="margin:0">${sub}</p></div><div class="linha-flex">${botaoAviso}${novo}</div></div>`;
+  }
+  function aeAbas() {
+    const a = aeAba(), E = S.ae;
+    const modos = a === "equipe" ? `<div class="ae-seg" role="tablist" aria-label="Ver por">${[["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"]].map(([k, l]) => `<button type="button" role="tab" data-acao="ae-modo" data-v="${k}" aria-selected="${E.modo === k}">${l}</button>`).join("")}</div>` : "";
+    return `<div class="ae-barra"><div class="ae-seg" role="tablist" aria-label="Agenda">${[["minha", "Minha agenda"], ["equipe", "Equipe"]].map(([k, l]) => `<button type="button" role="tab" data-acao="ae-aba" data-v="${k}" aria-selected="${a === k}">${l}</button>`).join("")}</div>${modos}</div>`;
+  }
+  // a página inteira quando não é a agenda de SDR (Equipe para todos; Minha agenda do vendedor, pós-vendas e gestor)
+  function aeTelaToda() {
+    const E = S.ae, a = aeAba();
+    if (!E.carregado && !E.carregando && !E.erro) carregarAE(true); else if (E.carregado && !E.carregando && Date.now() - E.em > 60e3 && !E.form && !E.res) carregarAE(true);
+    if (!S.ag.carregado) carregarAgenda();
+    const sub = a === "equipe" ? (aeSouGestor() ? "A agenda de toda a equipe. Você vê e organiza a de todos." : "A agenda de toda a equipe. Você vê tudo e muda só a sua.") : "Seus compromissos, visitas e demonstrações";
+    const corpo = !E.carregado ? `<div class="cartao vazio">${E.erro ? 'Não deu para carregar. <button type="button" class="mini" data-acao="ae-recarregar">Tentar de novo</button>' : "Carregando a agenda…"}</div>` : a === "equipe" ? aeEquipe() : aeMinha();
+    return aeCab(sub) + aeAbas() + corpo + aeGavetas();
+  }
+  function aeGavetas() {
+    const E = S.ae;
+    if (S.vend.res) { const d = (S.vend.demos || []).find((x) => x.demo_id === S.vend.res); if (d) return gaveta(painelResultadoDemo(d), "vn-fechar"); }
+    if (E.form) return gaveta(aeFormHtml(), "ae-fechar");
+    if (E.sel) { const h = aeDetalhe(); if (h) return gaveta(h, "ae-fechar"); }
+    return "";
+  }
+
+  function aeResumo(itens) {
+    const hj = hojeISO(), seg = segundaDe(hj), dom = somaDias(seg, 6);
+    const n = (f) => fmtN(itens.filter(f).length);
+    const card = (v, r, cls = "") => `<div class="ae-num ${cls}"><b class="num">${v}</b><span>${r}</span></div>`;
+    return `<div class="ae-nums">${card(n((i) => i.dia === hj && i.status !== "cancelada" && i.status !== "remarcada"), "hoje")}${card(n((i) => i.dia >= seg && i.dia <= dom && i.status !== "remarcada"), "nesta semana")}${card(n((i) => i.dia >= seg && i.dia <= dom && i.status === "realizada"), "realizados na semana")}${card(n((i) => i.urgente && !i.status), "urgentes em aberto", "ae-num-urg")}${card(n((i) => i.pend), 'sem "como foi"', "ae-num-pe")}</div>`;
+  }
+  function aeEquipe() {
+    const E = S.ae, todos = aeItens(), vis = E.pessoas.filter((p) => !E.ocultos.has(p.id)), ids = new Set(vis.map((p) => p.id));
+    const itens = todos.filter((i) => ids.has(i.pessoa)), hj = hojeISO();
+    const chips = E.pessoas.map((p) => `<button type="button" class="ae-pchip" style="--c:${p.cor}" data-acao="ae-pessoa" data-id="${p.id}" aria-pressed="${!E.ocultos.has(p.id)}"><i></i>${esc(p.curto)}</button>`).join("");
+    let titulo, passo, corpo;
+    if (E.modo === "dia") {
+      titulo = `${DIAS[isoData(E.ref).getUTCDay()].slice(0, 3)} ${ddmm(E.ref)}${E.ref === hj ? " · hoje" : ""}`; passo = 1;
+      const H0 = 7, H1 = 20, PX = 54, alt = (H1 - H0) * PX, top = (h) => Math.max(0, (aeMin(h) - H0 * 60) * PX / 60);
+      const linhas = Array.from({ length: H1 - H0 }, (_, k) => `<div class="ae-hl" style="top:${k * PX}px"></div>`).join("");
+      const cols = vis.map((p) => { const es = itens.filter((i) => i.pessoa === p.id && i.dia === E.ref);
+        return `<div class="ae-dcol"><div class="ae-dcab" style="--c:${p.cor}"><i></i>${esc(p.curto)}</div><div class="ae-horas" style="height:${alt}px">${linhas}${es.map((i) => `<div class="ae-bl" style="top:${top(i.ini)}px;height:${Math.max(40, (aeMin(i.fim) - aeMin(i.ini)) * PX / 60 - 3)}px">${aeEv(i)}</div>`).join("")}</div></div>`; }).join("");
+      corpo = `<p class="t12 fraco ae-dica">Os espaços em branco são horários livres.</p><div class="ae-rola"><div class="ae-dia" style="grid-template-columns:52px repeat(${vis.length || 1},minmax(160px,1fr))"><div><div class="ae-dcab"></div><div class="ae-horas" style="height:${alt}px">${Array.from({ length: H1 - H0 }, (_, k) => `<div class="ae-hl ae-hl-n" style="top:${k * PX}px">${H0 + k}h</div>`).join("")}</div></div>${cols || '<div class="vazio">Escolha ao menos uma pessoa.</div>'}</div></div>`;
+    } else if (E.modo === "mes") {
+      const ini = E.ref.slice(0, 8) + "01", m = +ini.slice(5, 7), c0 = segundaDe(ini), dias = Array.from({ length: 42 }, (_, k) => somaDias(c0, k));
+      titulo = `${MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1)} de ${ini.slice(0, 4)}`; passo = "m";
+      corpo = `<div class="ae-mes">${["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((d) => `<span class="ae-mdn">${d}</span>`).join("")}${dias.map((d) => { const es = itens.filter((i) => i.dia === d && i.status !== "remarcada");
+        return `<div class="ae-md ${+d.slice(5, 7) !== m ? "ae-fora" : ""} ${d === hj ? "ae-hoje" : ""}"><button type="button" class="ae-mn num" data-acao="ae-irdia" data-dia="${d}">${+d.slice(8)}</button>${es.slice(0, 3).map((i) => { const p = aePessoa(i.pessoa); return `<button type="button" class="ae-ev ae-ev-mini ${i.status ? "ae-ev-feito" : ""}" style="--c:${p?.cor}" data-acao="ae-ver" data-k="${i.k}" data-id="${i.id}" title="${esc(`${i.ini} · ${p?.curto} · ${i.titulo}`)}"><span class="num">${i.ini}</span> ${i.urgente ? "! " : ""}<b>${esc(p?.curto || "")}</b> · ${esc(i.titulo)}</button>`; }).join("")}${es.length > 3 ? `<button type="button" class="agn-mais" data-acao="ae-irdia" data-dia="${d}">+${es.length - 3} mais</button>` : ""}</div>`; }).join("")}</div>`;
+    } else {
+      const ini = segundaDe(E.ref), dias = Array.from({ length: 6 }, (_, k) => somaDias(ini, k)); passo = 7;
+      titulo = `${ddmm(dias[0])} a ${ddmm(dias[5])}`;
+      corpo = `<div class="ae-rola"><table class="ae-sem"><thead><tr><th>Pessoa</th>${dias.map((d) => `<th class="${d === hj ? "ae-th-hoje" : ""}"><button type="button" data-acao="ae-irdia" data-dia="${d}">${DIAS[isoData(d).getUTCDay()].slice(0, 3)} ${ddmm(d)}</button></th>`).join("")}</tr></thead><tbody>
+        ${vis.map((p) => `<tr><th scope="row" class="ae-quem" style="--c:${p.cor}"><i></i><span>${esc(p.curto)}<small>${AE_FUNCAO[p.funcao] || ""}</small></span></th>${dias.map((d) => { const es = itens.filter((i) => i.pessoa === p.id && i.dia === d); return `<td class="${d === hj ? "ae-td-hoje" : ""}">${es.map((i) => aeEv(i)).join("") || '<span class="ae-livre">livre</span>'}</td>`; }).join("")}</tr>`).join("") || `<tr><td colspan="7" class="vazio">Escolha ao menos uma pessoa.</td></tr>`}</tbody></table></div>`;
+    }
+    const faltam = E.pessoas.length < 5 ? `<p class="t12 fraco ae-dica">Aparecem aqui as pessoas com conta aprovada no sistema. Quem ainda não tem conta entra na agenda assim que for aprovado em Equipe.</p>` : "";
+    return `<div class="ae-equipe">${aeResumo(itens)}<div class="ae-ctrl"><div class="linha-flex ae-nav"><button type="button" class="agn-seta" data-acao="ae-nav" data-v="-${passo}" aria-label="Anterior">‹</button><button type="button" class="agn-hojebt" data-acao="ae-hoje">Hoje</button><button type="button" class="agn-seta" data-acao="ae-nav" data-v="${passo}" aria-label="Próximo">›</button><b class="ae-tit">${titulo}</b></div><div class="ae-pessoas">${chips}</div></div>${corpo}${faltam}</div>`;
+  }
+  // Minha agenda (vendedor, pós-vendas, gestor): pendências de "como foi" e os próximos dias, com os retornos das fichas dele
+  function aeMinha() {
+    const eu = S.user.id, hj = hojeISO(), todos = aeItens().filter((i) => i.pessoa === eu && i.status !== "remarcada");
+    if (S.ag.carregado) for (const r of itensAgenda()) if (r.tipo === "retorno" && r.dia >= somaDias(hj, -7)) todos.push({ k: "r", id: r.f.id, pessoa: eu, dia: r.dia, ini: r.hora, fim: r.hora, titulo: r.f.nome, tipos: ["Retorno"], end: r.f.retorno_nota || "", status: null, pend: false });
+    todos.sort((a, b) => (a.dia + a.ini < b.dia + b.ini ? -1 : 1));
+    const pend = todos.filter((i) => i.pend), prox = todos.filter((i) => i.dia >= hj && !i.pend);
+    const linha = (i) => { const p = aePessoa(i.pessoa), stt = aeStatusTxt(i);
+      return `<button type="button" class="ae-li" style="--c:${i.k === "r" ? "#5B6475" : p?.cor || "#2C63DB"}" data-acao="${i.k === "r" ? "ag-abrir" : "ae-ver"}" data-k="${i.k}" data-id="${i.id}"><span class="ae-li-h num">${i.dia < hj ? ddmm(i.dia) : i.ini}${i.k !== "r" && i.dia >= hj ? `<small>${i.fim}</small>` : ""}</span><span class="ae-li-t"><b>${esc(i.titulo)}</b>${i.urgente ? '<span class="ae-urg">Urgente</span>' : ""}${i.end ? `<small>${esc(i.end)}</small>` : ""}<span class="ae-tags">${i.tipos.map((t) => `<span>${esc(t)}</span>`).join("")}</span></span>${stt ? `<span class="ae-st ${aeStatusCls(i)}">${stt}</span>` : ""}</button>`; };
+    const grupos = new Map(); for (const i of prox) { if (!grupos.has(i.dia)) grupos.set(i.dia, []); grupos.get(i.dia).push(i); }
+    const nomeDia = (d) => (d === hj ? "Hoje" : d === somaDias(hj, 1) ? "Amanhã" : DIAS[isoData(d).getUTCDay()][0].toUpperCase() + DIAS[isoData(d).getUTCDay()].slice(1));
+    return `<div class="ae-minha">${pend.length ? `<section class="cartao ae-bloco ae-bloco-pe"><h2>Falta contar como foi · ${pend.length}</h2><p class="t12 fraco">É isso que monta o seu relatório da semana sozinho.</p>${pend.map(linha).join("")}</section>` : ""}
+      ${grupos.size ? [...grupos].slice(0, 14).map(([d, l]) => `<section class="ae-gdia"><h3>${nomeDia(d)} · ${ddmm(d)}</h3>${l.map(linha).join("")}</section>`).join("") : '<div class="cartao vazio">Nada marcado para os próximos dias. Use "+ Novo compromisso" para colocar uma visita na sua agenda.</div>'}</div>`;
+  }
+
+  function aeDetalhe() {
+    const E = S.ae, i = aeItens().find((x) => x.k === E.sel.k && String(x.id) === String(E.sel.id)); if (!i) { E.sel = null; return ""; }
+    const p = aePessoa(i.pessoa), quando = `${DIAS[isoData(i.dia).getUTCDay()]}, ${ddmmaaaa(i.dia)}, ${i.ini} às ${i.fim}`;
+    const cab = `<button type="button" class="mini fechar-painel" data-acao="ae-fechar">Fechar ✕</button><div class="pilha" style="gap:2px"><span class="ae-quem-t" style="--c:${p?.cor}"><i></i>${esc(p?.nome || "")} · ${AE_FUNCAO[p?.funcao] || ""}</span><h2>${esc(i.titulo)}</h2>${i.urgente ? '<span class="ae-urg ae-urg-g">Urgente · pedido do Matheus</span>' : ""}</div>`;
+    if (i.k === "d") {
+      const d = i.d, minha = S.ag.fichas.some((f) => f.id === d.ficha_id), pode = d.status === "agendada" && (i.pessoa === S.user.id || aeSouGestor());
+      return `<aside class="cartao painel ae-det" aria-label="Demonstração">${cab}
+        <dl class="ae-info"><dt>Quando</dt><dd>${quando}</dd><dt>Tipo</dt><dd>${esc(i.tipos[0])}</dd><dt>Cidade</dt><dd>${esc(i.end || "—")}</dd><dt>Sistema</dt><dd>${esc(d.sistema || "—")}</dd><dt>Responsável</dt><dd>${esc(d.responsavel || "—")}</dd><dt>Agendada por</dt><dd>${esc(d.agendada_por || "—")}</dd>${d.nota ? `<dt>Anotação</dt><dd>${esc(d.nota)}</dd>` : ""}</dl>
+        <div class="ae-caixa"><h3>Como foi</h3>${d.status === "agendada" ? (pode ? `<p class="t13 fraco" style="margin:0">Quem apresenta registra o resultado. Entra nos relatórios e em Oportunidades como sempre.</p><div><button type="button" class="btn btn-primario" data-acao="ae-demo-res" data-id="${d.demo_id}">Registrar resultado</button></div>` : `<p class="t13 fraco" style="margin:0">${esc(p?.curto || "Quem apresenta")} registra o resultado depois da demonstração.</p>`) : `<p style="margin:0"><span class="ae-st ${aeStatusCls(i)}">${aeStatusTxt(i)}</span></p>`}</div>
+        <div class="ae-caixa ae-ata"><h3>Ata da reunião</h3><p class="t12 fraco" style="margin:0">Em breve: gravar a reunião e ver a ata pronta aqui, para mandar por e-mail ou WhatsApp.</p><div class="linha-flex"><button type="button" class="btn btn-sec" disabled>Gravar reunião</button><button type="button" class="btn btn-sec" disabled>Ver ata</button></div></div>
+        ${minha ? `<div class="linha-flex"><button type="button" class="btn btn-sec" data-acao="ag-abrir" data-id="${d.ficha_id}">Abrir a ficha</button></div>` : ""}</aside>`;
+    }
+    const c = i.c, pode = aePodeMudar(c), por = aePessoa(c.criado_por), R = E.res && E.res.id === c.id ? E.res : null;
+    const resolvido = c.status ? `<p style="margin:0"><span class="ae-st ${aeStatusCls(i)}">${aeStatusTxt(i)}</span>${c.resolvido_em ? ` <span class="t12 fraco">em ${ddmm(localSP(c.resolvido_em).slice(0, 10))}</span>` : ""}</p>${c.nota ? `<p style="margin:0">${esc(c.nota)}</p>` : ""}` : "";
+    let como;
+    if (!pode) como = c.status ? resolvido : `<p class="t13 fraco" style="margin:0">${esc(aePessoa(c.usuario_id)?.curto || "A pessoa")} ainda não contou como foi.</p>`;
+    else if (c.status && !R) como = `${resolvido}<div><button type="button" class="mini" data-acao="ae-res-mudar" data-id="${c.id}">Mudar</button></div>`;
+    else { const r = R || { como: null, nota: "", dia: i.dia, ini: i.ini, fim: i.fim };
+      como = `<div class="ae-res">${[["realizada", "Realizada"], ["remarcada", "Remarcada"], ["cancelada", "Cancelada"]].map(([k, l]) => `<button type="button" class="ae-res-b ae-res-${k}" data-acao="ae-res" data-v="${k}" data-id="${c.id}" aria-pressed="${r.como === k}">${l}</button>`).join("")}</div>
+        ${r.como === "remarcada" && !c.status ? `<div class="ae-tres"><div class="campo"><label for="ae-r-dia">Novo dia</label><input id="ae-r-dia" data-ae-r="dia" type="date" class="input" value="${esc(r.dia)}"></div><div class="campo"><label for="ae-r-ini">Início</label><input id="ae-r-ini" data-ae-r="ini" type="time" class="input" value="${esc(r.ini)}"></div><div class="campo"><label for="ae-r-fim">Fim</label><input id="ae-r-fim" data-ae-r="fim" type="time" class="input" value="${esc(r.fim)}"></div></div>` : ""}
+        <div class="campo"><label for="ae-r-nota">O que aconteceu (curto)</label><textarea id="ae-r-nota" data-ae-r="nota" class="input ae-txt" rows="3" maxlength="2000" placeholder="Ex.: treinei o financeiro, pediram mais um usuário">${esc(r.nota || "")}</textarea></div>
+        <div class="linha-flex"><button type="button" class="btn btn-primario" data-acao="ae-res-salvar" data-id="${c.id}" ${E.salvando ? "disabled" : ""}>${E.salvando ? "Salvando…" : "Salvar"}</button>${R && c.status ? `<button type="button" class="btn btn-sec" data-acao="ae-res-cancelar">Cancelar</button>` : ""}</div>`; }
+    const apagando = E.apagar === c.id;
+    return `<aside class="cartao painel ae-det" aria-label="Compromisso">${cab}
+      <dl class="ae-info"><dt>Quando</dt><dd>${quando}</dd><dt>Tipo</dt><dd><span class="ae-tags">${i.tipos.map((t) => `<span>${esc(t)}</span>`).join("")}</span></dd>${c.endereco ? `<dt>Endereço</dt><dd>${esc(c.endereco)}</dd>` : ""}${c.obs ? `<dt>Observação</dt><dd>${esc(c.obs)}</dd>` : ""}<dt>Marcado por</dt><dd>${esc(por?.curto || "—")}</dd></dl>
+      <div class="ae-caixa"><h3>Como foi</h3>${como}</div>
+      <div class="ae-caixa ae-ata"><h3>Ata da reunião</h3><p class="t12 fraco" style="margin:0">Em breve: gravar a reunião (com o aviso "o cliente foi avisado da gravação?") e ver a ata pronta aqui, para mandar por e-mail ou WhatsApp.</p><div class="linha-flex"><button type="button" class="btn btn-sec" disabled>Gravar reunião</button><button type="button" class="btn btn-sec" disabled>Ver ata</button></div></div>
+      ${pode ? `<div class="linha-flex"><button type="button" class="btn btn-sec" data-acao="ae-editar" data-id="${c.id}">Editar</button><button type="button" class="btn btn-perigo" data-acao="ae-apagar" data-id="${c.id}">${apagando ? "Clique de novo para excluir" : "Excluir"}</button></div>` : `<p class="ae-aviso">Você está vendo a agenda de ${esc(aePessoa(c.usuario_id)?.curto || "outra pessoa")}. Só ${esc(aePessoa(c.usuario_id)?.curto || "a pessoa")} e o Gestor podem mudar este compromisso.</p>`}</aside>`;
+  }
+
+  // formulário de compromisso (novo ou editar); o estado fica em S.ae.form, então nada se perde quando a tela redesenha
+  function aeNovoForm(base) {
+    const eu = S.user.id, E = S.ae, hj = hojeISO();
+    const dia = base?.dia || (aeAba() === "equipe" && E.modo === "dia" ? E.ref : hj);
+    let ini = "09:00"; if (dia === hj) { const m = Math.ceil((aeMin(aeHora()) + 30) / 30) * 30; if (m < 22 * 60) ini = aeHHMM(m); }
+    return { id: null, pessoa: base?.pessoa || eu, dia, ini, fim: aeHHMM(aeMin(ini) + 60), tipos: ["Visita"], titulo: "", endereco: "", obs: "", urgente: false, novoTipo: "", confirmou: false, demoFicha: null, demoBusca: "" };
+  }
+  function aeFormHtml() {
+    const F = S.ae.form, E = S.ae, eu = S.user.id, ges = aeSouGestor();
+    const alvos = ges ? E.pessoas : E.pessoas.filter((p) => p.id === eu || (aeMinhaDeSdr() && p.funcao === "vendedor"));
+    const alvo = aePessoa(F.pessoa), demo = !F.id && F.pessoa !== eu && !ges && alvo?.funcao === "vendedor";
+    const ocup = (F.pessoa !== eu || ges) ? aeItens().filter((i) => i.pessoa === F.pessoa && i.dia === F.dia && i.status !== "cancelada" && i.status !== "remarcada" && !(i.k === "c" && i.id === F.id)) : [];
+    const ocupHtml = (F.pessoa !== eu || ges) && alvo ? `<p class="ae-aviso"><b>Agenda de ${esc(alvo.curto)} em ${ddmm(F.dia)}:</b> ${ocup.length ? ocup.map((i) => `ocupado ${i.ini}–${i.fim}`).join(" · ") + ". O resto do dia está livre." : "o dia todo livre."}</p>` : "";
+    const pessoaSel = alvos.length > 1 ? `<div class="campo"><label for="ae-f-pessoa">Na agenda de</label><select id="ae-f-pessoa" data-ae-f="pessoa" class="input" ${F.id ? "disabled" : ""}>${alvos.map((p) => `<option value="${p.id}" ${p.id === F.pessoa ? "selected" : ""}>${esc(p.nome)}${AE_FUNCAO[p.funcao] ? ` (${AE_FUNCAO[p.funcao]})` : ""}</option>`).join("")}</select></div>` : "";
+    const quando = `<div class="ae-tres"><div class="campo"><label for="ae-f-dia">Dia</label><input id="ae-f-dia" data-ae-f="dia" type="date" class="input" value="${esc(F.dia)}" required></div><div class="campo"><label for="ae-f-ini">Início</label><input id="ae-f-ini" data-ae-f="ini" type="time" class="input" value="${esc(F.ini)}" required></div>${demo ? "" : `<div class="campo"><label for="ae-f-fim">Fim</label><input id="ae-f-fim" data-ae-f="fim" type="time" class="input" value="${esc(F.fim)}" required></div>`}</div>`;
+    if (demo) {
+      const q = (F.demoBusca || "").trim().toLowerCase(), fichas = S.ag.fichas || [], sel = F.demoFicha ? fichas.find((f) => f.id === F.demoFicha) : null;
+      const achadas = q.length >= 2 ? fichas.filter((f) => `${f.nome} ${f.cidade || ""}`.toLowerCase().includes(q)).slice(0, 8) : [];
+      return `<aside class="cartao painel ae-form" aria-label="Agendar demonstração"><button type="button" class="mini fechar-painel" data-acao="ae-fechar">Fechar ✕</button>
+        <div class="pilha" style="gap:2px"><h2>Demonstração para ${esc(alvo.curto)}</h2><span class="t13 fraco">Na agenda de ${esc(alvo.curto)} você marca só demonstração. Ela é agendada na ficha da administradora, como sempre, e cai sozinha na agenda dele.</span></div>
+        ${pessoaSel}${quando}${ocupHtml}
+        ${sel ? `<div class="agn-escolhida"><span class="pilha" style="gap:0"><b>${esc(sel.nome)}</b><span class="t12 fraco">${esc([sel.cidade, sel.uf].filter(Boolean).join(" - "))}</span></span><button type="button" class="mini" data-acao="ae-demo-trocar">Trocar</button></div>`
+        : `<div class="campo"><label for="ae-f-dbusca">Administradora</label><input id="ae-f-dbusca" data-ae-f="demoBusca" class="input" placeholder="Digite o nome" value="${esc(F.demoBusca || "")}" autocomplete="off"></div><div class="agn-achadas">${achadas.map((f) => `<button type="button" class="agn-li" data-acao="ae-demo-escolher" data-id="${f.id}"><span class="agn-li-t"><b>${esc(f.nome)}</b><span>${esc([f.cidade, f.uf].filter(Boolean).join(" - "))}</span></span></button>`).join("") || (q.length >= 2 ? '<p class="agn-vazio">Nenhuma administradora sua com esse nome.</p>' : "")}</div>`}
+        <div><button type="button" class="btn btn-primario" data-acao="ae-demo-ficha" ${sel ? "" : "disabled"}>Continuar: agendar a demo na ficha</button></div></aside>`;
+    }
+    const tipos = [...new Set([...E.tipos, ...F.tipos])];
+    return `<aside class="cartao painel ae-form" aria-label="${F.id ? "Editar compromisso" : "Novo compromisso"}"><button type="button" class="mini fechar-painel" data-acao="ae-fechar">Fechar ✕</button>
+      <div class="pilha" style="gap:2px"><h2>${F.id ? "Editar compromisso" : "Novo compromisso"}</h2><span class="t13 fraco">${alvos.length > 1 ? "Escolha de quem é a agenda." : "Entra na sua agenda e todo o time vê."}</span></div>
+      ${pessoaSel}${quando}${ocupHtml}
+      <div class="campo"><span class="rotulo">Tipo (pode marcar mais de um)</span><div class="ae-tipos">${tipos.map((t) => `<button type="button" class="ae-tipo" data-acao="ae-tipo" data-v="${esc(t)}" aria-pressed="${F.tipos.includes(t)}">${esc(t)}</button>`).join("")}</div>
+        <div class="linha-flex ae-novotipo"><input id="ae-f-novotipo" data-ae-f="novoTipo" class="input" maxlength="40" placeholder="Criar outro tipo" value="${esc(F.novoTipo || "")}"><button type="button" class="btn btn-sec" data-acao="ae-tipo-novo">Adicionar</button></div></div>
+      <div class="campo"><label for="ae-f-titulo">Administradora ou assunto</label><input id="ae-f-titulo" data-ae-f="titulo" class="input" maxlength="160" list="ae-adms" placeholder="Ex.: Atlântica Administradora" value="${esc(F.titulo)}"><datalist id="ae-adms">${[...new Set([...(S.ag.fichas || []).map((f) => f.nome), ...(S.op.lista || []).map((o) => o.nome)].filter(Boolean))].slice(0, 400).map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist></div>
+      <div class="campo"><label for="ae-f-end">Endereço</label><input id="ae-f-end" data-ae-f="endereco" class="input" maxlength="240" placeholder="Rua, número, bairro, cidade (ou Online)" value="${esc(F.endereco)}"></div>
+      <div class="campo"><label for="ae-f-obs">Observação</label><textarea id="ae-f-obs" data-ae-f="obs" class="input ae-txt" rows="3" maxlength="2000">${esc(F.obs)}</textarea></div>
+      <label class="ae-chk"><input type="checkbox" data-ae-f="urgente" ${F.urgente ? "checked" : ""}> Urgente / pedido do Matheus</label>
+      <div class="linha-flex"><button type="button" class="btn btn-primario" data-acao="ae-salvar" ${E.salvando ? "disabled" : ""}>${E.salvando ? "Salvando…" : F.confirmou ? "Salvar mesmo assim" : "Salvar"}</button><button type="button" class="btn btn-sec" data-acao="ae-fechar">Cancelar</button></div></aside>`;
+  }
+  function aeRedesenharForm() { const p = app.querySelector(".gaveta .ae-form"); if (!p) return render(); const foco = document.activeElement?.id, t = document.createElement("template"); t.innerHTML = aeFormHtml(); p.replaceWith(t.content.firstElementChild); if (foco) document.getElementById(foco)?.focus(); }
+  function aeRedesenharDet() { const p = app.querySelector(".gaveta .ae-det"); if (!p) return render(); const t = document.createElement("template"); t.innerHTML = aeDetalhe(); p.replaceWith(t.content.firstElementChild); }
+
+  async function aeSalvar() {
+    const E = S.ae, F = E.form; if (!F || E.salvando) return;
+    F.titulo = F.titulo.trim(); F.endereco = F.endereco.trim(); F.obs = F.obs.trim();
+    if (!F.tipos.length) { toast("Marque pelo menos um tipo."); return; }
+    if (!F.titulo) { toast("Escreva a administradora ou o assunto."); $("#ae-f-titulo")?.focus(); return; }
+    if (!F.dia || !F.ini || !F.fim) { toast("Preencha o dia, o início e o fim."); return; }
+    if (F.fim <= F.ini) { toast("O fim precisa ser depois do início."); $("#ae-f-fim")?.focus(); return; }
+    const choque = aeItens().find((i) => i.pessoa === F.pessoa && i.dia === F.dia && !i.status && !(i.k === "c" && i.id === F.id) && i.ini < F.fim && F.ini < i.fim);
+    if (choque && !F.confirmou) { F.confirmou = true; aeRedesenharForm(); toast(`${aePessoa(F.pessoa)?.curto || "A pessoa"} já tem ${choque.titulo} às ${choque.ini}. Clique de novo para salvar mesmo assim.`); return; }
+    const ficha = (S.ag.fichas || []).find((f) => f.nome === F.titulo);
+    const dados = { inicio: tsSP(F.dia, F.ini), fim: tsSP(F.dia, F.fim), tipos: F.tipos, titulo: F.titulo, endereco: F.endereco || null, obs: F.obs || null, urgente: F.urgente, ficha_id: ficha?.id || null };
+    E.salvando = true; aeRedesenharForm();
+    const q = F.id ? sb.from("compromissos").update(dados).eq("id", F.id) : sb.from("compromissos").insert({ ...dados, usuario_id: F.pessoa, criado_por: S.user.id });
+    const { data, error } = await q.select("*").single();
+    E.salvando = false;
+    if (error) { console.error(error); toast("Não foi possível salvar. Tente de novo."); aeRedesenharForm(); return; }
+    if (F.id) E.comps = E.comps.map((c) => (c.id === data.id ? data : c)); else E.comps.push(data);
+    E.comps.sort((a, b) => (a.inicio < b.inicio ? -1 : 1));
+    const quem = aePessoa(data.usuario_id); E.form = null; E.sel = null; E.ref = F.dia;
+    toast(F.id ? "Compromisso alterado." : data.usuario_id === S.user.id ? `Marcado na sua agenda: ${ddmm(F.dia)} às ${F.ini}.` : `Marcado na agenda de ${quem?.curto || "da pessoa"}: ${ddmm(F.dia)} às ${F.ini}.`);
+    render();
+  }
+  async function aeSalvarResultado(id) {
+    const E = S.ae, R = E.res, c = E.comps.find((x) => x.id === id); if (!R || !c || E.salvando) return;
+    if (!R.como) { toast("Escolha: realizada, remarcada ou cancelada."); return; }
+    if (R.como === "remarcada" && !c.status) {
+      if (!R.dia || !R.ini || !R.fim || R.fim <= R.ini) { toast("Escolha o novo dia e um horário com fim depois do início."); return; }
+      if (tsSP(R.dia, R.ini) === c.inicio || (R.dia + R.ini === localSP(c.inicio).slice(0, 16).replace("T", ""))) { toast("Escolha um dia ou horário diferente."); return; }
+    }
+    E.salvando = true; aeRedesenharDet();
+    let novo = null;
+    if (R.como === "remarcada" && !c.status) {
+      const ins = await sb.from("compromissos").insert({ usuario_id: c.usuario_id, criado_por: S.user.id, inicio: tsSP(R.dia, R.ini), fim: tsSP(R.dia, R.fim), tipos: c.tipos, titulo: c.titulo, ficha_id: c.ficha_id, endereco: c.endereco, obs: [c.obs, `Remarcado de ${ddmm(localSP(c.inicio).slice(0, 10))} às ${localSP(c.inicio).slice(11, 16)}.`].filter(Boolean).join("\n"), urgente: c.urgente }).select("*").single();
+      if (ins.error) { E.salvando = false; console.error(ins.error); toast("Não foi possível remarcar. Tente de novo."); aeRedesenharDet(); return; }
+      novo = ins.data;
+    }
+    const mud = { status: R.como, nota: (R.nota || "").trim() || null, resolvido_em: new Date().toISOString(), resolvido_por: S.user.id };
+    if (novo) mud.remarcado_para = novo.id;
+    const { data, error } = await sb.from("compromissos").update(mud).eq("id", c.id).select("*").single();
+    E.salvando = false;
+    if (error) { console.error(error); toast("Não foi possível salvar. Tente de novo."); aeRedesenharDet(); return; }
+    E.comps = E.comps.map((x) => (x.id === data.id ? data : x)); if (novo) E.comps.push(novo);
+    E.comps.sort((a, b) => (a.inicio < b.inicio ? -1 : 1));
+    E.res = null; E.sel = null;
+    toast(novo ? `Remarcado para ${ddmm(R.dia)} às ${R.ini}.` : "Salvo. Isso já entra no relatório.");
+    render();
+  }
+
+  app.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-acao]"); if (!b || b.tagName === "FORM" || !b.dataset.acao.startsWith("ae-")) return;
+    const E = S.ae;
+    switch (b.dataset.acao) {
+      case "ae-aba": E.aba = b.dataset.v; E.sel = null; E.form = null; render(); break;
+      case "ae-modo": E.modo = b.dataset.v; render(); break;
+      case "ae-recarregar": E.erro = false; carregarAE(); render(); break;
+      case "ae-pessoa": { const id = b.dataset.id; if (E.ocultos.has(id)) E.ocultos.delete(id); else E.ocultos.add(id); render(); break; }
+      case "ae-hoje": E.ref = hojeISO(); render(); break;
+      case "ae-nav": { const v = b.dataset.v; if (v.endsWith("m")) { const d = isoData(E.ref.slice(0, 8) + "01"); d.setUTCMonth(d.getUTCMonth() + (v.startsWith("-") ? -1 : 1)); E.ref = d.toISOString().slice(0, 10); } else E.ref = somaDias(E.ref, +v); render(); break; }
+      case "ae-irdia": E.ref = b.dataset.dia; E.modo = "dia"; render(); break;
+      case "ae-ver": E.sel = { k: b.dataset.k, id: b.dataset.k === "c" ? +b.dataset.id : +b.dataset.id }; E.res = null; E.apagar = null; render(); break;
+      case "ae-fechar": E.sel = null; E.form = null; E.res = null; E.apagar = null; render(); break;
+      case "ae-novo": E.form = aeNovoForm(); E.sel = null; render(); setTimeout(() => $("#ae-f-titulo")?.focus(), 40); break;
+      case "ae-editar": { const c = E.comps.find((x) => x.id === +b.dataset.id); if (!c || !aePodeMudar(c)) break; const l = localSP(c.inicio);
+        E.form = { id: c.id, pessoa: c.usuario_id, dia: l.slice(0, 10), ini: l.slice(11, 16), fim: localSP(c.fim).slice(11, 16), tipos: [...(c.tipos || [])], titulo: c.titulo, endereco: c.endereco || "", obs: c.obs || "", urgente: !!c.urgente, novoTipo: "", confirmou: false };
+        E.sel = null; render(); break; }
+      case "ae-tipo": { const F = E.form; if (!F) break; const t = b.dataset.v; F.tipos = F.tipos.includes(t) ? F.tipos.filter((x) => x !== t) : [...F.tipos, t]; b.setAttribute("aria-pressed", String(F.tipos.includes(t))); break; }
+      case "ae-tipo-novo": { const F = E.form; if (!F) break; const t = (F.novoTipo || "").trim().replace(/\s+/g, " "); if (t.length < 2) { toast("Escreva o nome do tipo."); break; }
+        const ja = E.tipos.find((x) => x.toLowerCase() === t.toLowerCase());
+        if (!ja) { const { error } = await sb.from("compromisso_tipos").insert({ nome: t }); if (error && error.code !== "23505") { console.error(error); toast("Não deu para criar o tipo."); break; } E.tipos.push(t); toast(`Tipo "${t}" criado para todo o time.`); }
+        const nome = ja || t; if (!F.tipos.includes(nome)) F.tipos.push(nome); F.novoTipo = ""; aeRedesenharForm(); break; }
+      case "ae-salvar": await aeSalvar(); break;
+      case "ae-res": { const c = E.comps.find((x) => x.id === +b.dataset.id); if (!c) break; const l = localSP(c.inicio);
+        E.res = { ...(E.res && E.res.id === c.id ? E.res : { id: c.id, nota: c.nota || "", dia: l.slice(0, 10), ini: l.slice(11, 16), fim: localSP(c.fim).slice(11, 16) }), como: b.dataset.v }; aeRedesenharDet(); break; }
+      case "ae-res-mudar": { const c = E.comps.find((x) => x.id === +b.dataset.id); if (!c) break; const l = localSP(c.inicio); E.res = { id: c.id, como: c.status === "remarcada" ? null : c.status, nota: c.nota || "", dia: l.slice(0, 10), ini: l.slice(11, 16), fim: localSP(c.fim).slice(11, 16) }; aeRedesenharDet(); break; }
+      case "ae-res-cancelar": E.res = null; aeRedesenharDet(); break;
+      case "ae-res-salvar": await aeSalvarResultado(+b.dataset.id); break;
+      case "ae-apagar": { const id = +b.dataset.id; if (E.apagar !== id) { E.apagar = id; aeRedesenharDet(); setTimeout(() => { if (E.apagar === id) { E.apagar = null; if (app.querySelector(".gaveta .ae-det")) aeRedesenharDet(); } }, 5000); break; }
+        const { error } = await sb.from("compromissos").delete().eq("id", id);
+        if (error) { console.error(error); toast("Não foi possível excluir."); break; }
+        E.comps = E.comps.filter((x) => x.id !== id); E.sel = null; E.apagar = null; toast("Compromisso excluído."); render(); break; }
+      case "ae-demo-res": S.vend.res = +b.dataset.id; S.vend.como = "realizada"; E.sel = null; render(); break;
+      case "ae-demo-escolher": if (E.form) { E.form.demoFicha = b.dataset.id; aeRedesenharForm(); } break;
+      case "ae-demo-trocar": if (E.form) { E.form.demoFicha = null; aeRedesenharForm(); setTimeout(() => $("#ae-f-dbusca")?.focus(), 30); } break;
+      case "ae-demo-ficha": { const F = E.form; if (!F?.demoFicha) break; const quando = `${F.dia}T${F.ini}`, id = F.demoFicha;
+        E.form = null; await abrirFicha(id); const L = S.lg; L.registrar = L.sel; L.passo = { k: L.sel, v: "demo" }; render();
+        const fm = app.querySelector('form[data-acao="lg-salvar"][data-aba]'); if (fm) { irPasso(fm, "demo", true); const inp = fm.querySelector("#rg-demo-em"); if (inp) { inp.value = quando; inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true })); } }
+        toast("Confira o dia e a hora e salve a demo. Ela cai sozinha na agenda do vendedor."); break; }
+    }
+  });
+  // campos do formulário e do "como foi": guardam no estado sem redesenhar (menos quando muda a pessoa ou o dia, que trocam o aviso de horários)
+  app.addEventListener("input", (ev) => {
+    const t = ev.target, E = S.ae;
+    if (t.dataset.aeF && E.form) {
+      const k = t.dataset.aeF; E.form[k] = t.type === "checkbox" ? t.checked : t.value;
+      if (k === "ini" && E.form.ini && (!E.form.fim || E.form.fim <= E.form.ini)) { E.form.fim = aeHHMM(Math.min(aeMin(E.form.ini) + 60, 23 * 60 + 59)); const f = $("#ae-f-fim"); if (f) f.value = E.form.fim; }
+      if (["dia", "ini", "fim", "pessoa"].includes(k)) E.form.confirmou = false;
+      if (k === "demoBusca") { clearTimeout(E.esperaBusca); E.esperaBusca = setTimeout(aeRedesenharForm, 200); }
+    } else if (t.dataset.aeR && E.res) E.res[t.dataset.aeR] = t.value;
+  });
+  app.addEventListener("change", (ev) => {
+    const t = ev.target, E = S.ae; if (!t.dataset.aeF || !E.form) return;
+    if (t.type === "checkbox") E.form[t.dataset.aeF] = t.checked;
+    if (["pessoa", "dia"].includes(t.dataset.aeF)) { E.form[t.dataset.aeF] = t.value; aeRedesenharForm(); }
+  });
+
   function recompensa() {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { toast(pendentesAgenda() ? "Mais um feito!" : "Agenda de hoje zerada!"); return; }
     const faltam = pendentesAgenda(), zerou = !faltam;
@@ -5236,6 +5559,7 @@
     if (ev.key !== "Escape" || S.cidMenu) return;
     if (S.sel) { S.sel = null; S.selRow = null; render(); return; }
     if (S.view === "adms" && (S.lg.sel || S.lg.novo)) { S.lg.sel = null; S.lg.novo = false; render(); }
+    if (S.view === "agenda" && (S.ae.sel || S.ae.form)) { Object.assign(S.ae, { sel: null, form: null, res: null, apagar: null }); render(); }
   });
   document.addEventListener("click", (ev) => { if (S.cidMenu && !ev.target.closest(".cid-campo")) { S.cidMenu = false; render(); } });
   app.addEventListener("click", async (ev) => {
@@ -5363,7 +5687,7 @@
     const V = S.vend; if (V.carregando) return; V.carregando = true; V.erro = false;
     try { const { data, error } = await sb.rpc("agenda_vendedor"); if (error) throw error; V.demos = (data || []).map((d) => ({ ...d, dia: d.demo_em ? localSP(d.demo_em).slice(0, 10) : "", hora: d.demo_em ? localSP(d.demo_em).slice(11, 16) : "" })); V.em = Date.now(); }
     catch (e) { console.error(e); V.erro = true; if (!silencioso) toast("Não deu para carregar as demonstrações."); }
-    finally { V.carregando = false; if (S.view === "inicio") renderDados(); }
+    finally { V.carregando = false; if (S.view === "inicio" || S.view === "agenda") renderDados(); }
   }
   const normSis = (s) => String(s || "").toLowerCase().replace(/group software|\(|\)/g, " ").replace(/condom[ií]nio21/, "cond21").trim().split(/\s+/)[0] || "";
   function telaInicioVendedor() {
@@ -7762,6 +8086,10 @@
 
   const VIEWS = ["inicio", "raiox", "ligacao", "guia", "pordentro", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "termos", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
   const ROTA = {
+    agenda: {
+      aba: [() => (S.ae.aba && S.ae.aba !== aeAbaPadrao() ? S.ae.aba : null), (v) => { if (v === "minha" || v === "equipe") S.ae.aba = v; }],
+      modo: [() => (aeAba() === "equipe" && S.ae.modo !== "semana" ? S.ae.modo : null), (v) => { if (["dia", "semana", "mes"].includes(v)) S.ae.modo = v; }],
+    },
     mapeamento: { emp: [() => S.sel, (v) => { S.rotaEmp = v; }] },
     adms: {
       ficha: [() => S.lg.sel, (v) => { S.lg.sel = v; }],
