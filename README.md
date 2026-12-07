@@ -541,3 +541,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Nova aba **Conversão** em Indicadores (só gestão): quantas ligações viram 1 demonstração e quantas demonstrações viram 1 contrato, no acumulado da equipe.
 - Funil (ligações → administradoras → demos → contratos), cartões de proporção com pontos, simulador da meta de **demos no mês** (padrão: a meta de 6 demos realizadas) e gráfico de demos por mês com a linha da meta.
 - Ligações = acumulado_base (tentativas antes de registrar) + contatos registrados depois dela. Não existe meta de contratos; o número de contratos no simulador é só previsão.
+
+## v164 — Meu dia do pós-vendas e relatórios de campo novos
+- **Meu dia** (menu do Carlos e do Ivan): botão "Registrar atendimento" com cliente da carteira (ou nome livre), como foi (presencial, ligação, WhatsApp, acesso remoto, e-mail), assuntos, o que foi feito, se ficou resolvido, como o cliente está (atualiza a carteira), oportunidade de venda e tempo (opcional). Mostra o que ficou em aberto (botão Resolvido), o que já fez hoje (Editar/Apagar) e a agenda do dia (Registrar já marca o compromisso como realizado).
+- Tabela nova `atendimentos` (sql/2026-12-07_atendimentos.sql): todos leem; cada um registra e muda os seus; o Gestor muda todos. O último contato da carteira passa a contar os atendimentos.
+- **Relatórios** do vendedor e do pós-vendas refeitos para o Matheus: frase-resumo e 4 números comparados com o período anterior, quadro "Precisa da sua atenção" (insatisfeitos, atendimentos em aberto, pedidos urgentes, demos sem "como foi", propostas paradas), gráficos e detalhe. Botão para mandar o resumo no WhatsApp.
+- **PDF**: página 1 é o resumo de um minuto; o detalhe começa na página 2 (blocos com `quebra: true`).

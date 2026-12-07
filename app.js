@@ -528,8 +528,8 @@
   // a tela logada: o topo e cada parte que pode mudar sozinha quando chegam dados ficam num "pedaço" (data-pedaco)
   function htmlLogado() {
     if (S.view !== "concorrencia") S.cc.abertura = false; // ao voltar para a Concorrência, a abertura toca de novo
-    if (S.view === "clientes" && !ehPos()) S.view = "inicio";
-    const tela = S.view === "inicio" ? telaInicio() : S.view === "mapeamento" ? telaMapeamento() : S.view === "raiox" ? telaRaioX() : S.view === "guia" ? telaGuia() : S.view === "ligacao" ? telaLigacao() : S.view === "pordentro" ? telaPorDentro() : S.view === "regiao" ? telaRegiao() : S.view === "listas" ? telaListas() : S.view === "adms" ? telaAdms() : S.view === "vendas" ? telaVendas() : S.view === "oportunidades" ? telaOportunidades() : S.view === "propostas" ? telaPropostas() : S.view === "termos" ? telaTermos() : S.view === "clientes" ? telaClientes() : S.view === "agenda" ? telaAgenda() : S.view === "relatorios" ? telaRelatorios() : S.view === "indicadores" ? telaIndicadores() : S.view === "concorrencia" ? telaConcorrencia() : telaEquipe();
+    if ((S.view === "clientes" || S.view === "meudia") && !ehPos()) S.view = "inicio";
+    const tela = S.view === "inicio" ? telaInicio() : S.view === "mapeamento" ? telaMapeamento() : S.view === "raiox" ? telaRaioX() : S.view === "guia" ? telaGuia() : S.view === "ligacao" ? telaLigacao() : S.view === "pordentro" ? telaPorDentro() : S.view === "regiao" ? telaRegiao() : S.view === "listas" ? telaListas() : S.view === "adms" ? telaAdms() : S.view === "vendas" ? telaVendas() : S.view === "oportunidades" ? telaOportunidades() : S.view === "propostas" ? telaPropostas() : S.view === "termos" ? telaTermos() : S.view === "clientes" ? telaClientes() : S.view === "meudia" ? telaMeuDia() : S.view === "agenda" ? telaAgenda() : S.view === "relatorios" ? telaRelatorios() : S.view === "indicadores" ? telaIndicadores() : S.view === "concorrencia" ? telaConcorrencia() : telaEquipe();
     return `<div data-pedaco="topo" class="pedaco">${topo()}</div><main class="${S.view === "inicio" ? "main-inicio" : ""}">${S.view === "inicio" ? tela : `<div data-pedaco="faixa" class="pedaco">${faixaAgenda()}</div><div data-pedaco="tela" class="pedaco">${S.voltarAtivo && !(S.view === "adms" && S.lg.sel) ? '<div class="voltar-barra"><button type="button" class="fc-voltar" data-acao="voltar">← Voltar</button></div>' : ""}${tela}</div>`}</main>`;
   }
   const PEDACOS = new Map();
@@ -580,6 +580,7 @@
     concorrencia: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
     adms: '<path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M3 21h18M8 7h4M8 11h4M8 15h4"/>',
     clientes: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    meudia: '<path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="m9 14 2 2 4-4"/>',
     vendas: '<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>',
     oportunidades: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
     propostas: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4M12 9.5v-1"/>',
@@ -588,7 +589,7 @@
     indicadores: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     equipe: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
   };
-  const NAV_GRUPOS = [["Geral", ["inicio", "agenda"]], ["Prospecção", ["mapeamento", "raiox", "regiao", "listas", "concorrencia", "ligacao", "guia", "pordentro"]], ["Carteira", ["adms", "clientes"]], ["Comercial", ["vendas", "oportunidades", "propostas", "termos"]], ["Análises", ["relatorios", "indicadores"]]];
+  const NAV_GRUPOS = [["Geral", ["inicio", "meudia", "agenda"]], ["Prospecção", ["mapeamento", "raiox", "regiao", "listas", "concorrencia", "ligacao", "guia", "pordentro"]], ["Carteira", ["adms", "clientes"]], ["Comercial", ["vendas", "oportunidades", "propostas", "termos"]], ["Análises", ["relatorios", "indicadores"]]];
   const navIco = (k) => `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONE[k] || NAV_ICONE.inicio}</svg>`;
   function topo() {
     const nAg = S.ag?.carregado ? pendentesAgenda() : 0;
@@ -597,7 +598,7 @@
     // [chave, nome, contador]
     let nav = [["inicio", "Início"], ["agenda", "Agenda", nAg], ["mapeamento", "Mapeamento"], ["raiox", "Raio-X"], ["regiao", "Região"], ["listas", "Listas"], ["concorrencia", "Concorrência", nCc], ["ligacao", "Na ligação"], ["guia", "Guia do SDR"], ["pordentro", "Por dentro da Adm"], ["adms", "Administradoras"], ["vendas", "Vendas"], ["oportunidades", rotuloNavOp()], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
     if (ehVendedor()) nav = nav.filter(([k]) => !["mapeamento", "regiao", "listas"].includes(k));
-    if (ehPos()) { nav.push(["clientes", "Clientes"]); nav = nav.filter(([k]) => ["inicio", "agenda", "clientes", "vendas", "adms", "relatorios", "ligacao", "guia", "pordentro"].includes(k)); }
+    if (ehPos()) { nav.push(["clientes", "Clientes"], ["meudia", "Meu dia"]); nav = nav.filter(([k]) => ["inicio", "meudia", "agenda", "clientes", "vendas", "adms", "relatorios", "ligacao", "guia", "pordentro"].includes(k)); }
     if (ehGestor()) nav = [["inicio", "Início"], ["agenda", "Agenda do time", nAg], ["oportunidades", "Oportunidades"], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"], ["ligacao", "Na ligação"], ["guia", "Guia do SDR"], ["pordentro", "Por dentro da Adm"]];
     const item = ([k, l, n]) => `<button type="button" class="nav-item" data-acao="ir" data-view="${k}" data-nome="${esc(l)}" ${k === "agenda" ? 'id="nav-agenda"' : ""} ${S.view === k ? 'aria-current="page"' : ""}>${navIco(k)}<span class="nav-rot">${l}</span>${n ? `<span class="contador"${n > 99 ? ' data-mini="99+"' : ""}>${fmtN(n)}</span>` : ""}</button>`;
     const grupos = NAV_GRUPOS.map(([g, ks]) => { const its = ks.map((k) => nav.find((x) => x[0] === k)).filter(Boolean); return its.length ? `<div class="nav-grupo"><span class="nav-gtit">${g}</span>${its.map(item).join("")}</div>` : ""; }).join("");
@@ -4305,7 +4306,7 @@
     // atas das reuniões (à parte: se falhar, a agenda abre igual)
     try { const desde = new Date(Date.now() - 120 * 864e5).toISOString(); const { data, error } = await sb.from("atas").select("id,compromisso_id,demo_id,titulo,dia,criado_por,origem,status,partes,duracao_seg,ata,texto,erro,criado_em").gte("criado_em", desde).order("criado_em", { ascending: false }).limit(2000); if (!error) E.atas = data || []; } catch { /* sem atas */ }
     if (!S.vend.demos && !S.vend.carregando) await carregarVendedor(true);
-    if (S.view === "agenda" || S.view === "relatorios") renderDados();
+    if (["agenda", "relatorios", "meudia"].includes(S.view)) renderDados();
   }
   // atualiza sozinha a cada minuto com a Agenda aberta (o Matheus acompanha em tempo real), menos com formulário aberto
   setInterval(() => { const E = S.ae; if (S.view === "agenda" && E.carregado && !E.form && !E.res && !E.sel && !E.verAta && document.visibilityState === "visible") { E.em = 0; carregarAE(true); carregarVendedor(true); } }, 60e3);
@@ -5023,6 +5024,334 @@
   app.addEventListener("input", (ev) => { if (ev.target.id === "cv-meta") cvSim(); });
   app.addEventListener("click", (ev) => { const b = ev.target.closest('[data-acao="in-aba"]'); if (!b) return; S.ind.aba = b.dataset.v; render(); });
 
+    /* ------------------------------------------------- Meu dia do pós-vendas + relatórios de campo v2 (v164) */
+  // Carlos e Ivan registram cada atendimento (presencial, ligação, WhatsApp, acesso remoto, e-mail).
+  // Isso, mais a Agenda, vira o relatório do dia, da semana e do mês que o Matheus lê.
+  const MD_IC = {
+    presencial: '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/>',
+    ligacao: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+    whatsapp: '<path d="M4 20l1.4-4.2A8 8 0 1 1 8.3 18.7z"/><path d="M9 9.5c.5 2 2 3.6 4 4.4l1.2-1 2 .8"/>',
+    remoto: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    demo: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="m10 8 4 2-4 2z"/><path d="M8 20h8"/>',
+    visita: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    proposta: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    contrato: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15l2 2 4-4"/>',
+  };
+  const mdIc = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MD_IC[k] || MD_IC.visita}</svg>`;
+  const MD_CANAIS = [["presencial", "Presencial", "#1E9E5A"], ["ligacao", "Ligação", "#2C63DB"], ["whatsapp", "WhatsApp", "#2FBF80"], ["remoto", "Acesso remoto", "#6A3FC4"], ["email", "E-mail", "#E2A43B"]];
+  const MD_CANAL = Object.fromEntries(MD_CANAIS.map(([k, l, c]) => [k, { l, c }]));
+  const MD_ASSUNTOS = [["relacionamento", "Visita de relacionamento"], ["suporte", "Suporte / dúvida"], ["problema", "Problema no sistema"], ["treinamento", "Treinamento"], ["implantacao", "Implantação"], ["financeiro", "Boleto / financeiro"], ["oferta", "Oferta de produto"]];
+  const MD_ASS = Object.fromEntries(MD_ASSUNTOS);
+  const MD_RES = { resolvido: ["Resolvido", "r3-ok"], andamento: ["Em andamento", "r3-am"], tecnico: ["Com o técnico", "r3-am"] };
+  const MD_SIT = { Satisfeito: ["Satisfeito", "r3-ok"], Acompanhamento: ["Em acompanhamento", "r3-az"], Insatisfeito: ["Insatisfeito", "r3-ver"] };
+  const MD_TEMPOS = [[15, "15 min"], [30, "30 min"], [60, "1 hora"], [120, "2 horas ou mais"]];
+  const r3Selo = (p) => (p ? `<span class="r3-s ${p[1]}">${p[0]}</span>` : "");
+  const r3Horas = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, "0") : ""}` : `${m} min`);
+  const r3Pl = (n, um, v) => `${fmtN(n)} ${n === 1 ? um : v}`;
+
+  S.atd = { lista: [], carregado: false, carregando: false, erro: false, em: 0 };
+  S.md = { f: null, salvando: false };
+  async function carregarAtend(silencioso) {
+    const A = S.atd; if (A.carregando || !S.user || !S.perfil?.aprovado) return; A.carregando = true; A.erro = false;
+    try {
+      const desde = new Date(Date.now() - 400 * 864e5).toISOString();
+      const { data, error } = await sb.from("atendimentos").select("*").gte("quando", desde).order("quando").limit(10000);
+      if (error) throw error;
+      A.lista = (data || []).map(mdPrep); A.carregado = true; A.em = Date.now();
+    } catch (e) { console.error(e); A.erro = true; if (!silencioso) toast("Não deu para carregar os atendimentos."); }
+    finally { A.carregando = false; if (["meudia", "relatorios"].includes(S.view)) renderDados(); }
+  }
+  const mdPrep = (a) => { const l = localSP(a.quando); return { ...a, dia: l.slice(0, 10), hora: l.slice(11, 16) }; };
+  const mdNomeCli = (a) => a.cliente || pvCliente(a.ficha_id)?.nome || "Cliente";
+  const mdCanalDe = (tipos) => { const t = (tipos || []).join(" ").toLowerCase(); return /liga|telefon/.test(t) ? "ligacao" : /whats/.test(t) ? "whatsapp" : /remot|online|virtual/.test(t) ? "remoto" : /e-?mail/.test(t) ? "email" : "presencial"; };
+
+  // ---------- Meu dia
+  function telaMeuDia() {
+    const A = S.atd, E = S.ae, hj = hojeISO();
+    if (!A.carregado && !A.carregando && !A.erro) carregarAtend(true); else if (A.carregado && !A.carregando && Date.now() - A.em > 60000) carregarAtend(true);
+    if (!S.pv.clientes && !S.pv.carregando && !S.pv.erro) carregarPos(true);
+    if (!E.carregado && !E.carregando) carregarAE(true);
+    const cab = `<div class="cabeca"><div class="pilha" style="gap:4px"><h1>Meu dia</h1><p class="fraco" style="margin:0">Tudo o que você fez hoje, além da agenda. É isso que vira o seu relatório.</p></div></div>`;
+    if (!A.carregado) return cab + `<div class="cartao vazio">${A.erro ? 'Não deu para carregar. <button type="button" class="mini" data-acao="md-recarregar">Tentar de novo</button>' : "Carregando…"}</div>`;
+    const meus = A.lista.filter((a) => a.usuario_id === S.user.id), hoje = meus.filter((a) => a.dia === hj).sort((a, b) => (a.quando < b.quando ? -1 : 1));
+    const abertas = meus.filter((a) => a.resolucao !== "resolvido").sort((a, b) => (a.quando < b.quando ? 1 : -1));
+    const pres = hoje.filter((a) => a.canal === "presencial").length, min = hoje.reduce((t, a) => t + (a.minutos || 0), 0);
+    const h = +localSP(new Date().toISOString()).slice(11, 13), saud = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite", nome = (S.perfil?.nome || "").split(/\s+/)[0];
+    const hero = `<section class="r3-dia-h"><div><small>Meu dia · ${DIAS[isoData(hj).getUTCDay()]}, ${ddmm(hj)}</small><h2>${saud}, ${esc(nome)}! ${hoje.length ? `Você já registrou ${r3Pl(hoje.length, "atendimento", "atendimentos")} hoje.` : "Nada registrado ainda hoje."}</h2>
+      <p>Registre tudo o que fizer: visita, ligação, WhatsApp, acesso remoto. Leva menos de 1 minuto.</p>
+      <div class="r3-cont"><span><b>${pres}</b> presencial</span><span><b>${hoje.length - pres}</b> a distância</span><span><b>${hoje.filter((a) => a.resolucao === "resolvido").length}</b> resolvidos</span>${min ? `<span><b>${r3Horas(min)}</b> de atendimento</span>` : ""}</div></div>
+      <button type="button" class="r3-btn-novo" data-acao="md-novo"><span>+</span>Registrar atendimento</button></section>`;
+    const atalhos = `<section class="r3-card"><h2>Registro rápido <small>um toque já abre com o canal marcado</small></h2><div class="r3-atalhos">${MD_CANAIS.map(([k, l]) => `<button type="button" data-acao="md-novo" data-canal="${k}">${mdIc(k)}${l}</button>`).join("")}</div></section>`;
+    const aberto = abertas.length ? `<section class="r3-card"><h2>Ficaram em aberto <small>marque quando resolver</small></h2><div class="r3-pend">${abertas.slice(0, 12).map((a) => `<div class="r3-pe"><span><b>${esc(mdNomeCli(a))}</b> · ${MD_RES[a.resolucao][0]}<small>${a.dia === hj ? "hoje" : ddmm(a.dia)} · ${esc(a.texto || (a.assuntos || []).map((k) => MD_ASS[k] || k).join(", "))}</small></span><button type="button" class="mini" data-acao="md-resolvido" data-id="${a.id}">Resolvido</button></div>`).join("")}</div></section>` : "";
+    const linha = (a) => `<div class="r3-at"><span class="r3-hr num">${a.hora}</span><span class="r3-ic r3-c-${a.canal}">${mdIc(a.canal)}</span><div><div class="r3-at-t"><b>${esc(mdNomeCli(a))}</b><span>${r3Selo(MD_RES[a.resolucao])} ${r3Selo(MD_SIT[a.situacao])}</span></div><div class="r3-at-s">${MD_CANAL[a.canal].l}${(a.assuntos || []).length ? " · " + a.assuntos.map((k) => MD_ASS[k] || k).join(" + ") : ""}${a.minutos ? " · " + r3Horas(a.minutos) : ""}</div>${a.texto ? `<p>${esc(a.texto)}</p>` : ""}${(a.oportunidades || []).length ? `<span class="r3-op">Oportunidade: ${esc(a.oportunidades.join(", "))}</span>` : ""}<div><button type="button" class="r3-lk" data-acao="md-editar" data-id="${a.id}">Editar</button></div></div></div>`;
+    const doDia = `<section class="r3-card"><h2>Hoje <small>na ordem em que aconteceu</small></h2>${hoje.length ? `<div class="r3-tl">${hoje.map(linha).join("")}</div>` : '<p class="r3-vz">Quando você registrar um atendimento, ele aparece aqui.</p>'}</section>`;
+    const ligados = new Set(A.lista.filter((a) => a.compromisso_id).map((a) => a.compromisso_id));
+    const ag = E.carregado ? aeItens().filter((i) => i.pessoa === S.user.id && i.dia === hj && i.k === "c" && i.status !== "remarcada" && i.status !== "cancelada") : [];
+    const agenda = `<section class="r3-card"><h2>Agenda de hoje <small>registrou, sai da lista de pendentes</small></h2>${!E.carregado ? '<p class="r3-vz">Carregando a agenda…</p>' : ag.length ? `<div class="r3-px">${ag.map((i) => `<div class="r3-pxi"><div class="r3-pd"><small>${i.ini}</small><b>${i.fim}</b></div><span><b>${esc(i.titulo)}</b>${i.urgente ? ' <span class="r3-s r3-ver">Urgente</span>' : ""}<small>${esc(i.tipos.join(" + "))}${i.end ? ` · ${esc(i.end)}` : ""}</small></span>${ligados.has(i.id) || i.status === "realizada" ? r3Selo(["Registrado", "r3-ok"]) : `<button type="button" class="mini" data-acao="md-do-comp" data-id="${i.id}">Registrar</button>`}</div>`).join("")}</div>` : '<p class="r3-vz">Nada marcado para hoje na agenda.</p>'}</section>`;
+    return cab + `<div class="r3 r3-meudia">${hero}${atalhos}${aberto}${doDia}${agenda}</div>` + (S.md.f ? gaveta(mdForm(), "md-fechar") : "");
+  }
+  function mdForm() {
+    const F = S.md.f, cli = F.ficha_id ? pvCliente(F.ficha_id) : null;
+    const ch = (g, v, l, cls, on) => `<button type="button" class="r3-chip ${cls || ""}" data-acao="md-ch" data-g="${g}" data-v="${esc(v)}" aria-pressed="${!!on}">${esc(l)}</button>`;
+    const busca = (F.busca || "").trim().toLowerCase();
+    const achados = busca.length >= 2 ? (S.pv.clientes || []).filter((c) => (c.nome || "").toLowerCase().includes(busca)).slice(0, 6) : [];
+    const campoCli = F.ficha_id || F.cliente_fixo
+      ? `<div class="r3-cli"><div><b>${esc(F.cliente)}</b><small>${cli ? esc([cli.cidade, cli.cliente_desde ? `cliente desde ${MESES[+cli.cliente_desde.slice(5, 7) - 1].slice(0, 3)}/${cli.cliente_desde.slice(0, 4)}` : "", cli.produtos.join(", ")].filter(Boolean).join(" · ")) : "da agenda"}</small></div><button type="button" class="r3-lk" data-acao="md-trocar">Trocar</button></div>`
+      : `<input id="md-busca" class="input" autocomplete="off" placeholder="Digite o nome do cliente" value="${esc(F.busca || "")}">${achados.length ? `<div class="r3-achados">${achados.map((c) => `<button type="button" data-acao="md-cli" data-id="${c.ficha_id}"><b>${esc(c.nome)}</b><small>${esc([c.cidade, c.uf].filter(Boolean).join(" - "))}</small></button>`).join("")}</div>` : busca.length >= 2 ? `<button type="button" class="r3-lk" data-acao="md-cli-livre">Usar "${esc(F.busca.trim())}" (não está na carteira)</button>` : ""}`;
+    return `<aside class="cartao painel r3-form" aria-label="${F.id ? "Editar atendimento" : "Registrar atendimento"}"><button type="button" class="mini fechar-painel" data-acao="md-fechar">Fechar ✕</button><div><h2>${F.id ? "Editar atendimento" : "Registrar atendimento"}</h2><p class="fraco t13" style="margin:2px 0 0">Entra no seu relatório e no histórico do cliente.</p></div>
+      <div class="r3-fl"><span>Cliente</span>${campoCli}</div>
+      <div class="r3-fl"><span>Como foi</span><div class="r3-canais">${MD_CANAIS.map(([k, l]) => `<button type="button" class="r3-canal" data-acao="md-ch" data-g="canal" data-v="${k}" aria-pressed="${F.canal === k}">${mdIc(k)}${k === "remoto" ? "Remoto" : l}</button>`).join("")}</div></div>
+      <div class="r3-fl"><span>Assunto <small>(pode marcar mais de um)</small></span><div class="r3-chips">${MD_ASSUNTOS.map(([k, l]) => ch("assuntos", k, l, "", F.assuntos.includes(k))).join("")}</div></div>
+      <div class="r3-fl"><label for="md-texto">O que foi feito</label><textarea id="md-texto" class="input" rows="3" maxlength="3000" placeholder="Ex.: Remessa voltando com erro. Corrigi o convênio e testei com eles.">${esc(F.texto || "")}</textarea></div>
+      <div class="r3-fl"><span>Ficou resolvido?</span><div class="r3-chips">${ch("resolucao", "resolvido", "Resolvido", "r3-cok", F.resolucao === "resolvido")}${ch("resolucao", "andamento", "Em andamento", "r3-cam", F.resolucao === "andamento")}${ch("resolucao", "tecnico", "Passei para o técnico", "r3-cam", F.resolucao === "tecnico")}</div></div>
+      <div class="r3-fl"><span>Como o cliente está</span><div class="r3-chips">${ch("situacao", "Satisfeito", "Satisfeito", "r3-cok", F.situacao === "Satisfeito")}${ch("situacao", "Acompanhamento", "Em acompanhamento", "", F.situacao === "Acompanhamento")}${ch("situacao", "Insatisfeito", "Insatisfeito", "r3-cve", F.situacao === "Insatisfeito")}</div></div>
+      <div class="r3-fl"><span>Viu oportunidade de venda? <small>(opcional)</small></span><div class="r3-chips">${PV_ADICIONAIS.map((p) => ch("oportunidades", p, p, "r3-cro", F.oportunidades.includes(p))).join("")}</div></div>
+      <div class="r3-fl"><span>Quanto tempo levou <small>(opcional)</small></span><div class="r3-chips">${MD_TEMPOS.map(([m, l]) => ch("minutos", m, l, "", F.minutos === m)).join("")}</div></div>
+      <div class="linha-flex" style="justify-content:space-between;margin-top:6px">${F.id ? `<button type="button" class="btn btn-sec" data-acao="md-apagar" data-id="${F.id}">${F.apagar ? "Toque de novo para apagar" : "Apagar"}</button>` : "<span></span>"}<div class="linha-flex"><button type="button" class="btn btn-sec" data-acao="md-fechar">Cancelar</button><button type="button" class="btn btn-primario" data-acao="md-salvar" ${S.md.salvando ? "disabled" : ""}>${S.md.salvando ? "Salvando…" : "Salvar atendimento"}</button></div></div></aside>`;
+  }
+  const mdNovo = (extra) => ({ id: null, ficha_id: null, cliente: "", busca: "", canal: "presencial", assuntos: [], texto: "", resolucao: "resolvido", situacao: null, oportunidades: [], minutos: null, compromisso_id: null, ...extra });
+  async function mdSalvar() {
+    const F = S.md.f; if (!F || S.md.salvando) return;
+    const tx = document.getElementById("md-texto"); if (tx) F.texto = tx.value;
+    if (!F.ficha_id && !(F.cliente || "").trim()) { toast("Escolha o cliente."); return; }
+    if (!F.assuntos.length) { toast("Marque pelo menos um assunto."); return; }
+    S.md.salvando = true; render();
+    const linha = { ficha_id: F.ficha_id, cliente: (F.cliente || "").trim() || null, canal: F.canal, assuntos: F.assuntos, texto: (F.texto || "").trim() || null, resolucao: F.resolucao, situacao: F.situacao, oportunidades: F.oportunidades, minutos: F.minutos, compromisso_id: F.compromisso_id };
+    try {
+      let salvo;
+      if (F.id) { const ant = S.atd.lista.find((a) => a.id === F.id); if (ant && ant.resolucao !== "resolvido" && F.resolucao === "resolvido") linha.resolvido_em = new Date().toISOString(); const r = await sb.from("atendimentos").update(linha).eq("id", F.id).select("*").single(); if (r.error) throw r.error; salvo = r.data; }
+      else { const r = await sb.from("atendimentos").insert({ ...linha, usuario_id: S.user.id }).select("*").single(); if (r.error) throw r.error; salvo = r.data; }
+      const p = mdPrep(salvo); S.atd.lista = S.atd.lista.filter((a) => a.id !== p.id).concat(p).sort((a, b) => (a.quando < b.quando ? -1 : 1));
+      // o compromisso da agenda que gerou o atendimento fica como realizado
+      const c = F.compromisso_id ? S.ae.comps.find((x) => x.id === F.compromisso_id) : null;
+      if (c && !c.status) { const r = await sb.from("compromissos").update({ status: "realizada", nota: linha.texto, resolvido_em: new Date().toISOString(), resolvido_por: S.user.id }).eq("id", c.id).select("*").single(); if (!r.error) S.ae.comps = S.ae.comps.map((x) => (x.id === c.id ? r.data : x)); }
+      // como o cliente está muda também na carteira
+      const cli = F.ficha_id ? pvCliente(F.ficha_id) : null;
+      if (F.situacao && cli?.negocio_id && cli.situacao !== F.situacao) { const r = await sb.rpc("situacao_cliente", { p_negocio: cli.negocio_id, p_etapa: F.situacao }); if (r.error) console.error(r.error); else cli.situacao = F.situacao; }
+      S.md.f = null; toast(F.id ? "Atendimento atualizado." : "Atendimento registrado. Já entra no relatório.");
+    } catch (e) { console.error(e); toast("Não foi possível salvar. Tente de novo."); }
+    finally { S.md.salvando = false; render(); }
+  }
+  app.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-acao]"); if (!b || b.tagName === "FORM" || !b.dataset.acao.startsWith("md-")) return;
+    const a = b.dataset.acao, F = S.md.f;
+    const guardaTexto = () => { const tx = document.getElementById("md-texto"); if (F && tx) F.texto = tx.value; };
+    switch (a) {
+      case "md-recarregar": carregarAtend(); break;
+      case "md-novo": S.md.f = mdNovo(b.dataset.canal ? { canal: b.dataset.canal } : {}); render(); setTimeout(() => document.getElementById("md-busca")?.focus(), 60); break;
+      case "md-fechar": S.md.f = null; render(); break;
+      case "md-editar": { const x = S.atd.lista.find((y) => y.id === +b.dataset.id); if (!x) break; S.md.f = mdNovo({ ...x, assuntos: [...(x.assuntos || [])], oportunidades: [...(x.oportunidades || [])], cliente: mdNomeCli(x), cliente_fixo: !x.ficha_id }); render(); break; }
+      case "md-do-comp": { const c = S.ae.comps.find((y) => y.id === +b.dataset.id); if (!c) break; S.md.f = mdNovo({ compromisso_id: c.id, ficha_id: c.ficha_id && pvCliente(c.ficha_id) ? c.ficha_id : null, cliente: pvCliente(c.ficha_id)?.nome || c.titulo, cliente_fixo: true, canal: mdCanalDe(c.tipos), texto: c.nota || "" }); render(); break; }
+      case "md-ch": { if (!F) break; guardaTexto(); const g = b.dataset.g, v = b.dataset.v;
+        if (g === "assuntos" || g === "oportunidades") F[g] = F[g].includes(v) ? F[g].filter((x) => x !== v) : F[g].concat(v);
+        else if (g === "minutos") F.minutos = F.minutos === +v ? null : +v;
+        else if (g === "situacao") F.situacao = F.situacao === v ? null : v;
+        else F[g] = v;
+        render(); break; }
+      case "md-cli": { if (!F) break; guardaTexto(); const c = pvCliente(b.dataset.id); F.ficha_id = b.dataset.id; F.cliente = c?.nome || ""; F.busca = ""; if (c?.situacao && MD_SIT[c.situacao] && !F.situacao) F.situacao = c.situacao; render(); break; }
+      case "md-cli-livre": if (!F) break; guardaTexto(); F.cliente = F.busca.trim(); F.cliente_fixo = true; F.ficha_id = null; render(); break;
+      case "md-trocar": if (!F) break; guardaTexto(); F.ficha_id = null; F.cliente = ""; F.cliente_fixo = false; F.busca = ""; render(); setTimeout(() => document.getElementById("md-busca")?.focus(), 60); break;
+      case "md-salvar": mdSalvar(); break;
+      case "md-apagar": { if (!F) break; if (!F.apagar) { guardaTexto(); F.apagar = true; render(); break; }
+        const { error } = await sb.from("atendimentos").delete().eq("id", F.id); if (error) { toast("Não deu para apagar."); break; }
+        S.atd.lista = S.atd.lista.filter((x) => x.id !== F.id); S.md.f = null; toast("Atendimento apagado."); render(); break; }
+      case "md-resolvido": { const id = +b.dataset.id; const { data, error } = await sb.from("atendimentos").update({ resolucao: "resolvido", resolvido_em: new Date().toISOString() }).eq("id", id).select("*").single();
+        if (error) { toast("Não deu para salvar."); break; } S.atd.lista = S.atd.lista.map((x) => (x.id === id ? mdPrep(data) : x)); toast("Marcado como resolvido."); render(); break; }
+    }
+  });
+  app.addEventListener("input", (ev) => {
+    if (ev.target.id === "md-texto" && S.md.f) { S.md.f.texto = ev.target.value; return; }
+    if (ev.target.id !== "md-busca" || !S.md.f) return;
+    clearTimeout(S.md.espera); S.md.espera = setTimeout(() => { const el = document.getElementById("md-busca"); if (!el) return; S.md.f.busca = el.value; const pos = el.selectionStart; render(); const n = document.getElementById("md-busca"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch { /* */ } } }, 180);
+  });
+
+  // ---------- Relatórios de campo v2: o que precisa do Matheus primeiro, depois números, depois detalhe
+  const r3Comp = (a, b, antN) => { if (!a && !b) return ""; if (!b) return '<i class="up">novo</i>'; const d = a - b; if (!d) return `<i>igual a ${antN}</i>`; return `<i class="${d > 0 ? "up" : "dn"}">${d > 0 ? "▲" : "▼"} ${fmtN(Math.abs(d))} vs ${antN}</i>`; };
+  const r3AntNome = (periodo, PA) => (periodo === "dia" ? "o dia anterior" : periodo === "semana" ? "a semana passada" : PA.rotulo.split(" de ")[0].toLowerCase());
+  function r3Barras(lista, verde) { const m = Math.max(1, ...lista.map((x) => x[1])); return lista.length ? `<div class="r3-bars">${lista.map(([k, v]) => `<div class="r3-br"><span>${esc(k)}</span><span class="r3-tr"><i class="${verde ? "v" : ""}" style="width:${Math.max(6, (v / m) * 100)}%"></i></span><em class="num">${fmtN(v)}</em></div>`).join("")}</div>` : '<p class="r3-vz">Nada no período.</p>'; }
+  function r3Split(partes) { const tot = partes.reduce((t, p) => t + p[1], 0); if (!tot) return '<p class="r3-vz">Nada no período.</p>'; return `<div class="r3-split">${partes.filter((p) => p[1]).map(([, v, c]) => `<s style="width:${(v / tot) * 100}%;background:${c}"></s>`).join("")}</div><div class="r3-lg">${partes.filter((p) => p[1]).map(([l, v, c]) => `<span><i style="background:${c}"></i>${esc(l)} <b>${fmtN(v)}</b></span>`).join("")}</div>`; }
+  function r3Grafico(serie, cores, nomes) {
+    const W = 560, H = 190, pl = 26, pb = 24, pt = 16, n = serie.length || 1, max = Math.max(4, ...serie.map((s) => s.v.reduce((t, x) => t + x, 0)));
+    const bw = (W - pl) / n, y = (v) => pt + (H - pt - pb) * (1 - v / max), passo = Math.max(1, Math.ceil(max / 4));
+    let g = ""; for (let v = 0; v <= max; v += passo) g += `<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#EEF1F6"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="#5B6475">${v}</text>`;
+    serie.forEach((s, i) => { let acc = 0; const x = pl + i * bw + bw * 0.22, w = bw * 0.56; s.v.forEach((v, j) => { if (!v) return; g += `<rect x="${x}" y="${y(acc + v)}" width="${w}" height="${y(acc) - y(acc + v)}" fill="${cores[j]}" rx="3"/>`; acc += v; }); g += `<text x="${x + w / 2}" y="${y(acc) - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="#0A1847">${acc || ""}</text><text x="${x + w / 2}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="#5B6475">${s.r}</text>`; });
+    return `<div class="r3-fig"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Gráfico por dia">${g}</svg></div><div class="r3-lg">${nomes.map((nm, j) => `<span><i style="background:${cores[j]}"></i>${nm}</span>`).join("")}</div>`;
+  }
+  function r3Serie(P, periodo, fn) {
+    const out = [];
+    if (periodo === "semana") { for (let d = P.ini; d <= somaDias(P.ini, 4); d = somaDias(d, 1)) out.push({ r: DIAS[isoData(d).getUTCDay()].slice(0, 3), v: fn(d, d) }); return out; }
+    let d = P.ini; while (d <= P.fim) { const f = somaDias(d, 6) > P.fim ? P.fim : somaDias(d, 6); out.push({ r: ddmm(d), v: fn(d, f) }); d = somaDias(f, 1); } return out;
+  }
+  // tudo o que o pós-vendas fez: os atendimentos + o que foi feito pela agenda e não virou atendimento
+  function r3PosLinhas(alvoId, ini, fim) {
+    const ligados = new Set(S.atd.lista.filter((a) => a.compromisso_id).map((a) => a.compromisso_id));
+    const L = S.atd.lista.filter((a) => a.usuario_id === alvoId && a.dia >= ini && a.dia <= fim).map((a) => ({ id: "a" + a.id, dia: a.dia, hora: a.hora, canal: a.canal, assuntos: (a.assuntos || []).map((k) => MD_ASS[k] || k), cli: mdNomeCli(a), chave: a.ficha_id || mdNomeCli(a).toLowerCase(), res: a.resolucao, sit: a.situacao, ops: a.oportunidades || [], min: a.minutos || 0, txt: a.texto || "", urgente: !!(a.compromisso_id && S.ae.comps.find((c) => c.id === a.compromisso_id)?.urgente), a }));
+    if (S.ae.carregado) for (const i of aeItens()) if (i.k === "c" && i.pessoa === alvoId && i.status === "realizada" && i.dia >= ini && i.dia <= fim && !ligados.has(i.id))
+      L.push({ id: "c" + i.id, dia: i.dia, hora: i.ini, canal: mdCanalDe(i.tipos), assuntos: i.tipos, cli: pvCliente(i.c.ficha_id)?.nome || i.titulo, chave: i.c.ficha_id || i.titulo.toLowerCase(), res: "resolvido", sit: null, ops: [], min: Math.max(0, aeMin(i.fim) - aeMin(i.ini)), txt: i.c.nota || "", urgente: i.urgente, agenda: true });
+    return L.sort((a, b) => (a.dia + a.hora < b.dia + b.hora ? -1 : 1));
+  }
+  function r3PosDados(alvoId, ini, fim) {
+    const L = r3PosLinhas(alvoId, ini, fim), clientes = new Map();
+    for (const x of L) { const c = clientes.get(x.chave) || { cli: x.cli, l: [] }; c.l.push(x); clientes.set(x.chave, c); }
+    const ult = [...clientes.values()].map((c) => ({ ...c, u: c.l[c.l.length - 1], sit: [...c.l].reverse().find((x) => x.sit)?.sit || null }));
+    const antes = (chave) => { const ant = S.atd.lista.filter((a) => a.usuario_id === alvoId && a.dia < ini && (a.ficha_id || mdNomeCli(a).toLowerCase()) === chave && a.situacao); return ant.length ? ant[ant.length - 1].situacao : null; };
+    const pres = L.filter((x) => x.canal === "presencial").length;
+    const naHora = L.filter((x) => x.res === "resolvido" && !(x.a?.resolvido_em)).length;
+    return {
+      L, ult, pres, dist: L.length - pres, naHora, min: L.reduce((t, x) => t + x.min, 0),
+      abertas: S.atd.lista.filter((a) => a.usuario_id === alvoId && a.dia <= fim && a.resolucao !== "resolvido"),
+      ins: ult.filter((c) => c.sit === "Insatisfeito"),
+      melhorou: ult.filter((c) => c.sit && c.sit !== "Insatisfeito" && antes(c.l[0].chave) === "Insatisfeito"),
+      ops: L.flatMap((x) => x.ops.map((o) => ({ o, cli: x.cli, dia: x.dia }))),
+      porCanal: MD_CANAIS.map(([k, l, c]) => [l, L.filter((x) => x.canal === k).length, c]),
+      porAss: Object.entries(L.reduce((m, x) => { x.assuntos.forEach((k) => (m[k] = (m[k] || 0) + 1)); return m; }, {})).sort((a, b) => b[1] - a[1]),
+      sitC: ["Satisfeito", "Acompanhamento", "Insatisfeito"].map((k) => [MD_SIT[k][0].replace("Em acompanhamento", "Acompanhamento"), ult.filter((c) => c.sit === k).length, { Satisfeito: "#1E9E5A", Acompanhamento: "#2C63DB", Insatisfeito: "#C2473D" }[k]]).concat([["Sem informação", ult.filter((c) => !c.sit).length, "#CBD4E3"]]),
+      urg: S.ae.carregado ? aeItens().filter((i) => i.pessoa === alvoId && i.urgente && i.dia >= ini && i.dia <= fim && i.status !== "remarcada") : [],
+    };
+  }
+  function r3Hero(alvo, P, frase, kpis) {
+    const cor = aePessoa(alvo.id)?.cor || "#2C63DB";
+    return `<section class="r3-hero"><div class="r3-h1"><div class="r3-av" style="--c:${cor}">${esc((alvo.nome || "?").trim()[0].toUpperCase())}</div><div><div class="r3-nm">${esc(alvo.nome)}</div><div class="r3-fn">${RC_FUNCOES[alvo.funcao]} · PRG Software</div></div><div class="r3-per"><small>${P.nome}</small><b>${P.rotulo}</b></div></div>
+      <p class="r3-frase">${frase}</p><div class="r3-kpis">${kpis.map((k) => `<div class="r3-kp"><b class="num">${k[0]}</b><span>${k[1]}</span>${k[2] || ""}</div>`).join("")}</div></section>`;
+  }
+  function r3Atencao(itens, okTxt, periodo) {
+    if (!itens.length) return `<section class="r3-atn r3-atn-ok"><h2><span class="r3-bola">✓</span>Nada precisa de você ${periodo === "dia" ? "hoje" : "agora"}</h2><p class="r3-vz">${okTxt}</p></section>`;
+    return `<section class="r3-atn"><h2><span class="r3-bola">${itens.length}</span>Precisa da sua atenção</h2><div class="r3-atn-l">${itens.map((i) => `<div class="r3-ai ${i.am ? "am" : ""}"><span class="r3-tg"></span><div><b>${esc(i.t)}</b><small>${esc(i.s)}</small>${i.e ? `<em>${esc(i.e)}</em>` : ""}</div></div>`).join("")}</div></section>`;
+  }
+  const r3Periodo = (periodo) => (periodo === "dia" ? "No dia" : periodo === "semana" ? "Na semana" : "No mês");
+  const r3Dias = (de, ate) => Math.max(0, Math.round((isoData(ate) - isoData(de)) / 864e5));
+
+  function r3Pos(alvo, P, periodo) {
+    const PA = periodoDe(periodo, somaDias(P.ini, -1)), antN = r3AntNome(periodo, PA), D = r3PosDados(alvo.id, P.ini, P.fim), A = r3PosDados(alvo.id, PA.ini, PA.fim);
+    const nome = (alvo.nome || "").split(/\s+/)[0], pct = D.L.length ? Math.round((D.naHora / D.L.length) * 100) : 0;
+    const frase = D.L.length ? `${r3Periodo(periodo)}, ${esc(nome)} atendeu <em>${r3Pl(D.ult.length, "cliente", "clientes")}</em> em <em>${r3Pl(D.L.length, "atendimento", "atendimentos")}</em> e resolveu <em>${pct}%</em> na hora.${D.ins.length ? ` <span class="r">${r3Pl(D.ins.length, "cliente está insatisfeito", "clientes estão insatisfeitos")}.</span>` : " Nenhum cliente insatisfeito."}` : `${r3Periodo(periodo)}, ${esc(nome)} ainda não registrou nenhum atendimento.`;
+    const kp = [[fmtN(D.ult.length), "clientes atendidos", r3Comp(D.ult.length, A.ult.length, antN)], [`${fmtN(D.pres)}<small> + ${fmtN(D.dist)}</small>`, "presenciais + a distância", D.min ? `<i>${r3Horas(D.min)} de atendimento</i>` : ""], [`${pct}%`, "resolvidos na hora", `<div class="r3-kp-bar"><s style="width:${pct}%"></s></div>`], [fmtN(D.ops.length), "oportunidades de venda", r3Comp(D.ops.length, A.ops.length, antN)]];
+    const at = [
+      ...D.ins.map((c) => ({ t: `${c.cli} está insatisfeito`, s: `${ddmm(c.u.dia)} · ${c.u.txt || c.u.assuntos.join(", ")}`, e: c.u.res === "resolvido" ? "Resolvido, mas acompanhar" : "Ainda sem solução" })),
+      ...D.urg.filter((i) => i.status !== "realizada").map((i) => ({ t: `Pedido urgente: ${i.titulo}`, s: `${ddmm(i.dia)} às ${i.ini} · ${i.tipos.join(" + ")}`, e: i.pend ? "Passou e não foi registrado" : "Ainda vai acontecer", am: !i.pend })),
+      ...D.abertas.filter((a) => !D.ins.some((c) => c.l[0].chave === (a.ficha_id || mdNomeCli(a).toLowerCase()))).slice(0, 6).map((a) => { const d = r3Dias(a.dia, P.fim > hojeISO() ? hojeISO() : P.fim); return { t: `${mdNomeCli(a)}: ${MD_RES[a.resolucao][0].toLowerCase()}`, s: a.texto || (a.assuntos || []).map((k) => MD_ASS[k] || k).join(", "), e: d ? `Aberto há ${r3Pl(d, "dia", "dias")}` : "Aberto hoje", am: true }; }),
+    ];
+    const tl = (lista) => { let h = "", ant = ""; for (const x of lista) { if (x.dia !== ant) { ant = x.dia; h += `<div class="r3-td"><span>${DIAS[isoData(x.dia).getUTCDay()]} · ${ddmm(x.dia)}</span><span>${r3Pl(lista.filter((y) => y.dia === x.dia).length, "atendimento", "atendimentos")}</span></div>`; }
+      h += `<div class="r3-at"><span class="r3-hr num">${x.hora}</span><span class="r3-ic r3-c-${x.canal}">${mdIc(x.canal)}</span><div><div class="r3-at-t"><b>${esc(x.cli)}</b><span>${r3Selo(MD_RES[x.res])} ${r3Selo(MD_SIT[x.sit])}</span></div><div class="r3-at-s">${MD_CANAL[x.canal].l}${x.assuntos.length ? " · " + esc(x.assuntos.join(" + ")) : ""}${x.min ? " · " + r3Horas(x.min) : ""}${x.agenda ? " · pela agenda" : ""}${x.urgente ? ' · <b class="r3-urg">Urgente, pedido do Matheus</b>' : ""}</div>${x.txt ? `<p>${esc(x.txt)}</p>` : ""}${x.ops.length ? `<span class="r3-op">Oportunidade: ${esc(x.ops.join(", "))}</span>` : ""}</div></div>`; } return h; };
+    const porCli = [...D.ult].sort((a, b) => (b.sit === "Insatisfeito") - (a.sit === "Insatisfeito") || b.l.length - a.l.length);
+    const tabela = `<table class="r3-tb"><thead><tr><th>Cliente</th><th>Atendimentos</th><th>O que foi feito</th><th>Como está</th></tr></thead><tbody>${porCli.map((c) => { const pr = c.l.filter((x) => x.canal === "presencial").length, ass = [...new Set(c.l.flatMap((x) => x.assuntos))]; return `<tr><td><b>${esc(c.cli)}</b></td><td class="num">${c.l.length}${pr ? ` <span class="r3-at-s">(${pr} presencial)</span>` : ""}</td><td>${esc(ass.join(", "))}${c.u.txt ? `<br><span class="r3-at-s">Último: ${esc(c.u.txt)}</span>` : ""}</td><td>${r3Selo(MD_SIT[c.sit]) || '<span class="r3-at-s">—</span>'}${c.u.res !== "resolvido" ? `<br>${r3Selo(MD_RES[c.u.res])}` : ""}</td></tr>`; }).join("")}</tbody></table>`;
+    const detalhe = periodo === "dia" ? `<section class="r3-card"><h2>O que fez no dia <small>na ordem em que aconteceu</small></h2>${D.L.length ? `<div class="r3-tl">${tl(D.L)}</div>` : '<p class="r3-vz">Nada registrado neste dia.</p>'}</section>`
+      : `<section class="r3-card"><h2>Clientes atendidos <small>insatisfeitos primeiro</small></h2>${porCli.length ? tabela : '<p class="r3-vz">Nada registrado neste período.</p>'}</section>${D.L.length ? `<details class="r3-card r3-det"><summary>Ver todos os ${fmtN(D.L.length)} atendimentos, um por um</summary><div class="r3-tl">${tl(D.L)}</div></details>` : ""}`;
+    const graf = periodo === "dia" ? "" : `<section class="r3-card"><h2>Atendimentos ${periodo === "semana" ? "por dia" : "por semana"}</h2>${r3Grafico(r3Serie(P, periodo, (a, b) => { const l = D.L.filter((x) => x.dia >= a && x.dia <= b); const p = l.filter((x) => x.canal === "presencial").length; return [p, l.length - p]; }), ["#1E9E5A", "#2C63DB"], ["Presencial", "A distância"])}</section>`;
+    const lado = `<section class="r3-card"><h2>Como os clientes estão <small>${r3Pl(D.ult.length, "cliente", "clientes")}</small></h2>${r3Split(D.sitC)}${D.melhorou.length ? `<div class="r3-mud">${D.melhorou.map((c) => `<div class="r3-md">${r3Selo(MD_SIT.Insatisfeito)} → ${r3Selo(MD_SIT[c.sit])} <b>${esc(c.cli)}</b></div>`).join("")}</div>` : ""}</section>
+      <section class="r3-card"><h2>Como atendeu</h2>${r3Split(D.porCanal)}<h2 style="margin-top:18px">Assuntos</h2>${r3Barras(D.porAss)}</section>
+      <section class="r3-card"><h2>Oportunidades de venda <small>para o comercial</small></h2>${D.ops.length ? `<div class="r3-mud">${D.ops.map((x) => `<div class="r3-md"><span class="r3-s r3-ro">${esc(x.o)}</span><b>${esc(x.cli)}</b><span class="r3-at-s">${ddmm(x.dia)}</span></div>`).join("")}</div>` : '<p class="r3-vz">Nenhuma no período.</p>'}</section>`;
+    return { frase, kp, at, D, porCli, html: { graf, detalhe, lado }, okTxt: "Nenhum cliente insatisfeito e nenhum atendimento em aberto." };
+  }
+
+  // vendedor: demonstrações e compromissos da agenda, propostas e contratos das administradoras que ele apresentou
+  S.r3 = { fichas: "", propostas: [], contratos: [], carregando: false };
+  async function r3CarregarVendas(fichas) {
+    const R = S.r3, chave = fichas.slice().sort().join(","); if (R.carregando || R.fichas === chave) return; R.carregando = true;
+    try {
+      const ids = fichas.slice(0, 300);
+      const [p, c] = await Promise.all([
+        ids.length ? sb.from("propostas").select("id,ficha_id,administradora,mensal,tipo,criado_em").in("ficha_id", ids).order("criado_em") : { data: [] },
+        ids.length ? sb.from("registros").select("id,ficha_id,data,texto").eq("tipo", "contrato").in("ficha_id", ids) : { data: [] },
+      ]);
+      R.propostas = (p.data || []).map((x) => ({ ...x, dia: localSP(x.criado_em).slice(0, 10) })); R.contratos = c.data || []; R.fichas = chave;
+    } catch (e) { console.error(e); } finally { R.carregando = false; if (S.view === "relatorios") renderDados(); }
+  }
+  function r3VenDados(alvoId, ini, fim) {
+    const itens = aeItens().filter((i) => i.pessoa === alvoId), noP = itens.filter((i) => i.dia >= ini && i.dia <= fim && i.status !== "remarcada");
+    const ehDemo = (i) => i.k === "d" || i.tipos.some((t) => /demonstra/i.test(t));
+    const demos = noP.filter(ehDemo), real = demos.filter((i) => i.status === "realizada"), outros = noP.filter((i) => !ehDemo(i) && i.status === "realizada");
+    const fichasDemo = new Set(itens.filter((i) => i.k === "d").map((i) => i.d?.ficha_id).filter(Boolean));
+    const nomeFicha = (id) => itens.find((i) => i.k === "d" && i.d?.ficha_id === id)?.titulo || "Administradora";
+    const props = S.r3.propostas.filter((p) => fichasDemo.has(p.ficha_id) && p.dia >= ini && p.dia <= fim);
+    const ctr = S.r3.contratos.filter((c) => fichasDemo.has(c.ficha_id) && c.data >= ini && c.data <= fim);
+    const mesIni = fim.slice(0, 8) + "01", demosMes = itens.filter((i) => ehDemo(i) && i.status === "realizada" && i.dia >= mesIni && i.dia <= fim).length;
+    return { noP, demos, real, outros, props, ctr, nomeFicha, demosMes, semRes: itens.filter((i) => i.pend && i.dia <= fim), urg: noP.filter((i) => i.urgente), fichasDemo };
+  }
+  function r3Ven(alvo, P, periodo) {
+    const PA = periodoDe(periodo, somaDias(P.ini, -1)), antN = r3AntNome(periodo, PA), D = r3VenDados(alvo.id, P.ini, P.fim), A = r3VenDados(alvo.id, PA.ini, PA.fim);
+    r3CarregarVendas([...D.fichasDemo]);
+    const nome = (alvo.nome || "").split(/\s+/)[0], meta = +(S.ind?.d?.metas?.demos_realizadas_mes ?? 6) || 6;
+    const frase = `${r3Periodo(periodo)}, ${esc(nome)} fez <em>${r3Pl(D.real.length, "demonstração", "demonstrações")}</em>${D.outros.length ? ` e <em>${r3Pl(D.outros.length, "outro compromisso", "outros compromissos")}</em>` : ""}${D.props.length ? `, saíram <em>${r3Pl(D.props.length, "proposta", "propostas")}</em>` : ""}${D.ctr.length ? ` e <em>fechou ${r3Pl(D.ctr.length, "contrato", "contratos")}</em>` : ""}. ${periodo === "mes" ? `Meta de ${meta} demos: <em>${D.demosMes >= meta ? "batida" : `${D.demosMes} de ${meta}`}</em>.` : `No mês já são <em>${D.demosMes} de ${meta}</em> demos da meta.`}`;
+    const kp = [[fmtN(D.real.length), "demonstrações realizadas", `<div class="r3-kp-bar"><s style="width:${Math.min(100, (D.demosMes / meta) * 100)}%"></s></div><i class="${D.demosMes >= meta ? "up" : ""}">${D.demosMes >= meta ? `meta de ${meta} batida (${D.demosMes})` : `${D.demosMes} de ${meta} da meta do mês`}</i>`],
+      [fmtN(D.outros.length), "visitas e reuniões", r3Comp(D.outros.length, A.outros.length, antN)], [fmtN(D.props.length), "propostas das demos dele", r3Comp(D.props.length, A.props.length, antN)], [fmtN(D.ctr.length), "contratos fechados", r3Comp(D.ctr.length, A.ctr.length, antN)]];
+    const at = [
+      ...D.semRes.map((i) => ({ t: `${ehDemoI(i) ? "Demo" : "Compromisso"} sem "como foi": ${i.titulo}`, s: `${ddmm(i.dia)} às ${i.ini} · ${i.tipos.join(" + ")}`, e: r3Dias(i.dia, hojeISO()) ? `Há ${r3Pl(r3Dias(i.dia, hojeISO()), "dia", "dias")}` : "Hoje" })),
+      ...D.urg.filter((i) => i.status !== "realizada" && !i.pend).map((i) => ({ t: `Pedido urgente: ${i.titulo}`, s: `${ddmm(i.dia)} às ${i.ini}`, e: "Ainda vai acontecer", am: true })),
+      ...S.r3.propostas.filter((p) => D.fichasDemo.has(p.ficha_id) && p.dia <= somaDias(P.fim, -7) && p.dia >= somaDias(P.fim, -45) && !S.r3.contratos.some((c) => c.ficha_id === p.ficha_id)).slice(-3).map((p) => ({ t: `Proposta sem contrato: ${p.administradora || D.nomeFicha(p.ficha_id)}`, s: `Enviada em ${ddmm(p.dia)}${p.mensal ? ` · ${p.mensal}/mês` : ""}`, e: `Há ${r3Pl(r3Dias(p.dia, P.fim > hojeISO() ? hojeISO() : P.fim), "dia", "dias")}`, am: true })),
+    ];
+    const ev = [...D.noP.map((i) => ({ dia: i.dia, hora: i.ini, tipo: ehDemoI(i) ? "demo" : "visita", cli: i.titulo, sub: i.tipos.join(" + ") + (i.prods?.length ? ` · ${i.prods.join(", ")}` : ""), txt: (i.k === "c" ? i.c.nota : i.d?.nota) || "", st: i.status === "realizada" ? ["Aconteceu", "r3-ok"] : i.status === "cancelada" ? ["Não aconteceu", "r3-ver"] : i.pend ? ["Falta o como foi", "r3-am"] : ["Agendado", "r3-ci"], urgente: i.urgente })),
+      ...D.props.map((p) => ({ dia: p.dia, hora: localSP(p.criado_em).slice(11, 16), tipo: "proposta", cli: p.administradora || D.nomeFicha(p.ficha_id), sub: "Proposta enviada", txt: [p.tipo, p.mensal ? `${p.mensal}/mês` : ""].filter(Boolean).join(" · "), st: ["Enviada", "r3-az"] })),
+      ...D.ctr.map((c) => ({ dia: c.data, hora: "", tipo: "contrato", cli: D.nomeFicha(c.ficha_id), sub: "Contrato fechado", txt: c.texto || "", st: ["Fechado", "r3-ok"] }))].sort((a, b) => (a.dia + a.hora < b.dia + b.hora ? -1 : 1));
+    const icCls = { demo: "ligacao", visita: "presencial", proposta: "email", contrato: "whatsapp" };
+    let tl = "", ant = ""; for (const x of ev) { if (x.dia !== ant) { ant = x.dia; tl += `<div class="r3-td"><span>${DIAS[isoData(x.dia).getUTCDay()]} · ${ddmm(x.dia)}</span></div>`; }
+      tl += `<div class="r3-at"><span class="r3-hr num">${x.hora}</span><span class="r3-ic r3-c-${icCls[x.tipo]}">${mdIc(x.tipo)}</span><div><div class="r3-at-t"><b>${esc(x.cli)}</b>${r3Selo(x.st)}</div><div class="r3-at-s">${esc(x.sub)}${x.urgente ? ' · <b class="r3-urg">Urgente, pedido do Matheus</b>' : ""}</div>${x.txt ? `<p>${esc(x.txt)}</p>` : ""}</div></div>`; }
+    const porProd = {}; D.real.forEach((i) => (i.prods?.length ? i.prods : ["Sem produto marcado"]).forEach((p) => (porProd[p] = (porProd[p] || 0) + 1)));
+    const graf = periodo === "dia" ? "" : `<section class="r3-card"><h2>Atividade ${periodo === "semana" ? "por dia" : "por semana"}</h2>${r3Grafico(r3Serie(P, periodo, (a, b) => [D.real.filter((i) => i.dia >= a && i.dia <= b).length, D.outros.filter((i) => i.dia >= a && i.dia <= b).length, D.props.filter((p) => p.dia >= a && p.dia <= b).length]), ["#2C63DB", "#1E9E5A", "#E2A43B"], ["Demos", "Visitas e reuniões", "Propostas"])}</section>`;
+    const detalhe = `<section class="r3-card"><h2>Tudo o que fez <small>na ordem em que aconteceu</small></h2>${ev.length ? `<div class="r3-tl">${tl}</div>` : '<p class="r3-vz">Nada na agenda neste período.</p>'}</section>`;
+    const lado = `<section class="r3-card"><h2>Da demo ao contrato</h2>${r3Barras([["Demos agendadas", D.demos.length], ["Demos realizadas", D.real.length], ["Propostas", D.props.length], ["Contratos", D.ctr.length]])}</section>
+      <section class="r3-card"><h2>Demos por produto</h2>${r3Barras(Object.entries(porProd).sort((a, b) => b[1] - a[1]), true)}</section>`;
+    return { frase, kp, at, D, ev, html: { graf, detalhe, lado }, okTxt: "Todas as demos têm o \"como foi\" e nenhuma proposta está parada." };
+  }
+  const ehDemoI = (i) => i.k === "d" || i.tipos.some((t) => /demonstra/i.test(t));
+
+  function telaRelCampo2(alvo, ctrl, barra, P, secObs) {
+    const E = S.ae, R = S.rl, periodo = R.periodo;
+    ctrl = ctrl.replace("Montados sozinhos com as ligações registradas.", "Em cima, o que precisa da sua atenção. Depois os números. Embaixo, o detalhe.");
+    if (!E.carregado) { if (!E.carregando) carregarAE(true); return ctrl + barra + `<div class="cartao vazio">Carregando a agenda…</div>`; }
+    if (alvo.funcao === "pos_vendas") { if (!S.atd.carregado) { if (!S.atd.carregando) carregarAtend(true); return ctrl + barra + `<div class="cartao vazio">Carregando os atendimentos…</div>`; } if (!S.pv.clientes && !S.pv.carregando) carregarPos(true); }
+    const X = alvo.funcao === "pos_vendas" ? r3Pos(alvo, P, periodo) : r3Ven(alvo, P, periodo);
+    R._campo = r3Pdf(alvo, P, periodo, X);
+    R._campoTxt = r3TextoWpp(alvo, P, X);
+    const verAta = E.verAta ? (() => { const h = aeAtaHtml(); return h ? gaveta(h, "ae-ata-fechar") : ""; })() : "";
+    const zap = `<div class="r3-zap"><button type="button" class="btn btn-sec" data-acao="r3-wpp">Mandar resumo no WhatsApp</button></div>`;
+    return ctrl + barra + `<div class="r3">${zap}${r3Hero(alvo, P, X.frase, X.kp)}${r3Atencao(X.at, X.okTxt, periodo)}<div class="r3-g2"><div class="r3-col">${X.html.graf}${X.html.detalhe}</div><div class="r3-col">${X.html.lado}<div class="rc2-obs">${secObs}</div></div></div></div>` + verAta;
+  }
+  const r3Limpo = (h) => String(h).replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  function r3TextoWpp(alvo, P, X) {
+    const l = [`*${P.nome} · ${alvo.nome}*`, P.rotulo, "", r3Limpo(X.frase), ""];
+    l.push(...X.kp.map((k) => `• ${r3Limpo(k[0])} ${k[1]}`));
+    if (X.at.length) { l.push("", `*Precisa da sua atenção (${X.at.length})*`); X.at.forEach((i) => l.push(`• ${i.t}${i.e ? ` (${i.e})` : ""}`)); } else l.push("", "Nada pendente.");
+    return l.join("\n");
+  }
+  app.addEventListener("click", (ev) => { const b = ev.target.closest('[data-acao="r3-wpp"]'); if (!b || !S.rl._campoTxt) return; window.open(`https://wa.me/?text=${encodeURIComponent(S.rl._campoTxt)}`, "_blank", "noopener"); });
+
+  // PDF: a página 1 se lê em um minuto; a partir da 2, o detalhe
+  function r3Pdf(alvo, P, periodo, X) {
+    const B = [], add = (html, gap = 8, junto = false, quebra = false) => B.push({ html, gap, junto, quebra });
+    const kps = X.kp.map((k) => `<div><b>${k[0]}</b><span>${k[1]}</span>${(k[2] || "").replace(/<div class="r3-kp-bar">.*?<\/div>/, "")}</div>`).join("");
+    add(`<section class="r3p-hero"><div class="r3p-top"><div><div class="r3p-logo">PRG SOFTWARE · ${esc(P.nome.toUpperCase())}</div><div class="r3p-nm">${esc(alvo.nome)}</div><div class="r3p-fn">${RC_FUNCOES[alvo.funcao]}</div></div><div class="r3p-per"><small>Período</small><b>${P.rotulo}</b></div></div><p class="r3p-frase">${X.frase}</p><div class="r3p-k">${kps}</div></section>`, 0);
+    if (X.at.length) { add(`<h3 class="r3p-h r">Precisa da sua atenção (${X.at.length})</h3>`, 6, true); add(`<div class="r3p-atn">${X.at.map((i) => `<div class="r3p-ai ${i.am ? "am" : ""}"><b>${esc(i.t)}</b><small>${esc(i.e ? i.e + " · " : "")}${esc(i.s.length > 120 ? i.s.slice(0, 118) + "…" : i.s)}</small></div>`).join("")}</div>`, 0); }
+    else add(`<h3 class="r3p-h">Precisa da sua atenção</h3><p class="r3p-okk">✓ Nada pendente.</p>`, 6);
+    const caixa = (t, h) => `<div class="r3p-box"><h3 class="r3p-h">${t}</h3>${h}</div>`;
+    const rel = relDe(periodo, P.ini), obs = (rel?.observacoes || []).filter((o) => o.titulo || o.texto);
+    if (alvo.funcao === "pos_vendas") {
+      const D = X.D;
+      add(`<div class="r3p-2">${caixa("Como os clientes estão", r3Split(D.sitC))}${caixa("Como atendeu", r3Split(D.porCanal))}</div>`, 6);
+      add(`<div class="r3p-2">${caixa("Assuntos", r3Barras(D.porAss.slice(0, 6)))}${caixa("Oportunidades de venda", D.ops.length ? `<div class="r3p-lista">${D.ops.slice(0, 7).map((x) => `<p><b class="r3p-roxo">${esc(x.o)}</b> · ${esc(x.cli)} · ${ddmm(x.dia)}</p>`).join("")}</div>` : '<p class="r3-vz">Nenhuma no período.</p>')}</div>`, 6);
+      if (obs.length) { add(`<h3 class="r3p-h">Observações</h3>`, 8, true); add(`<div class="rp-obs">${obs.map((o) => `<div class="rp-card"><h3>${esc(o.titulo)}</h3><p>${esc(o.texto)}</p></div>`).join("")}</div>`, 0); }
+      const cab = periodo === "dia" ? ["Hora", "Cliente", "O que foi feito", "Situação"] : ["Qtd.", "Cliente", "O que foi feito", "Situação"];
+      add(`<h3 class="r3p-h">${periodo === "dia" ? "O que fez no dia" : "Clientes atendidos"}</h3><div class="r3p-tr r3p-th"><span>${cab.join("</span><span>")}</span></div>`, 8, true, true);
+      const linhas = periodo === "dia" ? D.L.map((x) => [`<b>${x.hora}</b>`, `<b>${esc(x.cli)}</b><br>${MD_CANAL[x.canal].l}${x.min ? " · " + r3Horas(x.min) : ""}`, `${esc(x.assuntos.join(", "))}${x.txt ? `. ${esc(x.txt)}` : ""}${x.ops.length ? ` <b class="r3p-roxo">Oportunidade: ${esc(x.ops.join(", "))}</b>` : ""}`, `${r3Selo(MD_RES[x.res])}${x.sit ? "<br>" + r3Selo(MD_SIT[x.sit]) : ""}`])
+        : X.porCli.map((c) => [`<b>${c.l.length}</b>`, `<b>${esc(c.cli)}</b>`, `${esc([...new Set(c.l.flatMap((x) => x.assuntos))].join(", "))}${c.u.txt ? `. ${esc(c.u.txt)}` : ""}`, `${r3Selo(MD_SIT[c.sit]) || "—"}${c.u.res !== "resolvido" ? "<br>" + r3Selo(MD_RES[c.u.res]) : ""}`]);
+      if (!linhas.length) add(`<p class="rp-vazio">Nada registrado neste período.</p>`, 0);
+      linhas.forEach((l, i) => add(`<div class="r3p-tr ${i % 2 ? "r3p-par" : ""}"><span>${l.join("</span><span>")}</span></div>`, 0));
+    } else {
+      const D = X.D;
+      add(`<div class="r3p-2">${caixa("Da demo ao contrato", r3Barras([["Demos agendadas", D.demos.length], ["Demos realizadas", D.real.length], ["Propostas", D.props.length], ["Contratos", D.ctr.length]]))}${caixa("Demos realizadas", D.real.length ? `<div class="r3p-lista">${D.real.slice(0, 7).map((i) => `<p><b>${esc(i.titulo)}</b> · ${ddmm(i.dia)}${i.prods?.length ? ` · ${esc(i.prods.join(", "))}` : ""}</p>`).join("")}</div>` : '<p class="r3-vz">Nenhuma no período.</p>')}</div>`, 6);
+      if (obs.length) { add(`<h3 class="r3p-h">Observações</h3>`, 8, true); add(`<div class="rp-obs">${obs.map((o) => `<div class="rp-card"><h3>${esc(o.titulo)}</h3><p>${esc(o.texto)}</p></div>`).join("")}</div>`, 0); }
+      add(`<h3 class="r3p-h">Tudo o que fez</h3><div class="r3p-tr r3p-th"><span>Quando</span><span>Administradora</span><span>O que foi</span><span>Resultado</span></div>`, 8, true, true);
+      if (!X.ev.length) add(`<p class="rp-vazio">Nada na agenda neste período.</p>`, 0);
+      X.ev.forEach((x, i) => add(`<div class="r3p-tr ${i % 2 ? "r3p-par" : ""}"><span><b>${ddmm(x.dia)}</b><br>${x.hora}</span><span><b>${esc(x.cli)}</b><br>${esc(x.sub)}</span><span>${esc(x.txt || "—")}</span><span>${r3Selo(x.st)}</span></div>`, 0));
+    }
+    const proxIni = somaDias(P.fim > hojeISO() ? hojeISO() : P.fim, 1), proxFim = somaDias(proxIni, 6);
+    const prox = aeItens().filter((i) => i.pessoa === alvo.id && i.dia >= proxIni && i.dia <= proxFim && !i.status);
+    add(`<h3 class="r3p-h">Próximos dias na agenda (${ddmm(proxIni)} a ${ddmm(proxFim)})</h3>`, 9, true);
+    add(prox.length ? `<div class="r3p-px">${prox.slice(0, 16).map((i) => `<p><b>${DIAS[isoData(i.dia).getUTCDay()].slice(0, 3)} ${ddmm(i.dia)} · ${i.ini}</b> ${esc(i.tipos.join(" + "))} · ${esc(i.titulo)}${i.urgente ? " · <b class=\"r3-urg\">Urgente</b>" : ""}</p>`).join("")}</div>` : `<p class="rp-vazio">Nada marcado.</p>`, 0);
+    return { B, P, quem: alvo.nome };
+  }
+
   function recompensa() {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { toast(pendentesAgenda() ? "Mais um feito!" : "Agenda de hoje zerada!"); return; }
     const faltam = pendentesAgenda(), zerou = !faltam;
@@ -5237,7 +5566,7 @@
       return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="4" fill="${i < 2 ? "#16306F" : "#2C63DB"}"/><text x="${x + bw / 2}" y="${y - 8}" text-anchor="middle" font-size="16" font-weight="700" fill="#0A1847">${fmtN(v)}</text><text x="${x + bw / 2}" y="${H + 20}" text-anchor="middle" font-size="12" fill="#5B6475">${esc(l)}</text>`; }).join("")}<line x1="10" x2="${W - 10}" y1="${H}" y2="${H}" stroke="#CBD3E1"/></svg>`;
   }
   function telaRelatorios() {
-    const L = S.lg, R = S.rl; R._campo = null;
+    const L = S.lg, R = S.rl; R._campo = null; R._campoTxt = null;
     const ctrl = `<div class="cabeca rel-controles"><div class="pilha" style="gap:4px"><h1>Relatórios</h1><p class="fraco" style="margin:0">Montados sozinhos com as ligações registradas. Escreva as observações e baixe em PDF para mandar.</p></div>
       <div class="linha-flex" style="align-items:flex-end">${seletorPessoa("rl-dono")}</div></div>`;
     if (!L.carregado) { if (!L.carregando) carregarLig(); return ctrl + `<div class="cartao vazio">Carregando…</div>`; }
@@ -5264,7 +5593,7 @@
     const secObs = `<section class="rel-pg ${obs.length || R.editObs ? "" : "rel-sem-print"}"><div class="linha-flex" style="justify-content:space-between"><h2 class="rel-h">Observações ${P.curto}</h2>${edita && !R.editObs && donoAtual() !== "todos" ? `<button type="button" class="mini rel-tela" data-acao="rl-obs-editar">${obs.length ? "Editar" : "Escrever observações"}</button>` : ""}</div>${obsHtml}</section>`;
     // vendedor e pós-vendas: relatório de campo, montado com a agenda
     const campo = relCampoAlvo();
-    if (campo) return telaRelCampo(campo, ctrl, barra, P, secObs);
+    if (campo) return telaRelCampo2(campo, ctrl, barra, P, secObs);
 
     const nums = [["follow_up", "Follow-ups"], ["primeira_ligacao", "Novas administradoras contatadas"], ["demo_realizada", "Demonstrações realizadas"], ["demo_agendada", "Demonstrações agendadas"], ["sem_contato", "Sem contato"], ["negativa", "Negativas"]];
     const numsHtml = R.editAj && edita ? `<form data-acao="rl-aj" class="pilha" style="gap:12px"><span class="t13 fraco">Use só se algum número precisar de correção (por exemplo, ligações que não foram registradas). Deixe em branco para o sistema contar sozinho.</span>
@@ -5459,7 +5788,7 @@
         // um título vai junto com o que vem depois dele
         const grupo = [i]; while (B[grupo[grupo.length - 1]].junto && grupo[grupo.length - 1] + 1 < B.length) grupo.push(grupo[grupo.length - 1] + 1);
         const h = grupo.reduce((t, k, j) => t + alt[k] + (j || pags[pags.length - 1].length ? gap(k) : 0), 0);
-        if (usado + h > ALT && pags[pags.length - 1].length) { pags.push([]); usado = 0; }
+        if ((usado + h > ALT || B[i].quebra) && pags[pags.length - 1].length) { pags.push([]); usado = 0; }
         const pg = pags[pags.length - 1];
         grupo.forEach((k) => { usado += alt[k] + (pg.length ? gap(k) : 0); pg.push(k); });
         i = grupo[grupo.length - 1];
@@ -6249,7 +6578,7 @@
       P.clientes = c.data || []; P.visitas = (v.data || []).map((x) => ({ ...x, dia: localSP(x.quando).slice(0, 10), hora: localSP(x.quando).slice(11, 16) }));
       P.adicionais = a.data || []; P.produtos = p.data || []; P.pessoas = pe.data || []; P.em = Date.now();
     } catch (e) { console.error(e); P.erro = true; if (!silencioso) toast("Não deu para carregar os clientes."); }
-    finally { P.carregando = false; if (["inicio", "clientes", "agenda"].includes(S.view)) renderDados(); }
+    finally { P.carregando = false; if (["inicio", "clientes", "agenda", "meudia", "relatorios"].includes(S.view)) renderDados(); }
   }
   const pvCliente = (id) => (S.pv.clientes || []).find((c) => c.ficha_id === id);
   const pvTel = (c) => nacional(c.whatsapp || "") || nacional(String(c.numero_responsavel || "").split(/[\/,;]/)[0]) || nacional(String(c.telefones || "").split(/[\/,;]/)[0]);
@@ -6282,7 +6611,7 @@
     const proxC = prox ? pvCliente(prox.ficha_id) : null;
     const sub = [prox && proxC ? `Próxima: ${prox.dia === hj ? "hoje" : ddmm(prox.dia)} às ${prox.hora}, ${esc(proxC.nome)}` : "", insat ? pl(insat, "cliente insatisfeito precisa de atenção", "clientes insatisfeitos precisam de atenção") : "", pend.length ? pl(pend.length, "visita sem resultado", "visitas sem resultado") : ""].filter(Boolean).join(" · ");
     const hero = `<section class="vn-hero"><div><span class="agn-oi">${ICONE_SOL} ${saud}, ${esc(nome)}!</span><p class="agn-foco">${partes.length ? `Hoje você tem ${partes.join(" e ")}.` : "Hoje você não tem visitas marcadas."}</p>${sub ? `<span class="agn-sub">${sub}</span>` : ""}</div>
-      <div class="linha-flex">${prox ? `<a class="btn pv-bt" href="#pv-v-${prox.id}">Ver a próxima</a>` : ""}<button type="button" class="btn btn-sec" data-acao="ir" data-view="clientes">Meus clientes</button></div></section>`;
+      <div class="linha-flex">${prox ? `<a class="btn pv-bt" href="#pv-v-${prox.id}">Ver a próxima</a>` : ""}<button type="button" class="btn btn-sec" data-acao="ir" data-view="meudia">Registrar atendimento</button><button type="button" class="btn btn-sec" data-acao="ir" data-view="clientes">Meus clientes</button></div></section>`;
     const falta = (v) => { const ms = new Date(v.quando) - Date.now(); if (ms < -30 * 60e3) return "Já passou"; if (ms < 0) return "Agora"; const m = Math.round(ms / 60e3); return m < 60 ? `Daqui a ${m} min` : m < 1440 ? `Daqui a ${Math.round(m / 60)} h` : ""; };
     const cartao = (v) => { const c = pvCliente(v.ficha_id) || { nome: "Cliente", produtos: [] }, w = pvTel(c), faltam = PV_ADICIONAIS.filter((p) => c.produtos.length && !c.produtos.includes(p)).slice(0, 2);
       return `<article class="pv-vis ${v.tipo === "ligacao" ? "pv-vis-lig" : ""}" id="pv-v-${v.id}"><div class="vn-demo-t"><span>${v.tipo === "visita" ? "Visita presencial" : "Ligação de acompanhamento"}</span>${falta(v) ? `<span class="vn-pill">${falta(v)}</span>` : ""}</div>
@@ -8534,7 +8863,7 @@
     }, 250);
   });
 
-  const VIEWS = ["inicio", "raiox", "ligacao", "guia", "pordentro", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "termos", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
+  const VIEWS = ["inicio", "meudia", "raiox", "ligacao", "guia", "pordentro", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "termos", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
   const ROTA = {
     agenda: {
       aba: [() => (S.ae.aba && S.ae.aba !== aeAbaPadrao() ? S.ae.aba : null), (v) => { if (v === "minha" || v === "equipe") S.ae.aba = v; }],
