@@ -4674,8 +4674,8 @@
     const caminho = `${ataId}/${String(n).padStart(3, "0")}.${ext}`;
     let erro;
     for (let t = 0; t < 3; t++) {
-      const up = await sb.storage.from("reunioes").upload(caminho, blob, { contentType: blob.type || `audio/${ext}`, upsert: true });
-      if (!up.error) { erro = null; break; }
+      const up = await sb.storage.from("reunioes").upload(caminho, blob, { contentType: blob.type || `audio/${ext}`, upsert: false });
+      if (!up.error || /exist|duplicate/i.test(up.error.message || "") || String(up.error.statusCode) === "409") { erro = null; break; }
       erro = up.error; await new Promise((r) => setTimeout(r, 1500 * (t + 1)));
     }
     if (erro) throw erro;
