@@ -98,8 +98,8 @@
   }
   let buscandoPessoas = null;
   function garantirPessoas() {
-    if (S.perfil?.papel !== "admin" || S.lg.pessoas) return Promise.resolve();
-    if (!buscandoPessoas) buscandoPessoas = sb.from("perfis").select("id,nome").eq("aprovado", true).order("nome").then(({ data }) => { S.lg.pessoas = data || []; }).finally(() => { buscandoPessoas = null; });
+    if ((S.perfil?.papel !== "admin" && S.perfil?.funcao !== "gestor") || S.lg.pessoas) return Promise.resolve();
+    if (!buscandoPessoas) buscandoPessoas = sb.from("perfis").select("id,nome,funcao").eq("aprovado", true).order("nome").then(({ data }) => { S.lg.pessoas = data || []; }).finally(() => { buscandoPessoas = null; });
     return buscandoPessoas;
   }
   async function carregarSocios(basicos) {
@@ -597,7 +597,7 @@
     // [chave, nome, contador]
     let nav = [["inicio", "Início"], ["agenda", "Agenda", nAg], ["mapeamento", "Mapeamento"], ["raiox", "Raio-X"], ["regiao", "Região"], ["listas", "Listas"], ["concorrencia", "Concorrência", nCc], ["ligacao", "Na ligação"], ["guia", "Guia do SDR"], ["pordentro", "Por dentro da Adm"], ["adms", "Administradoras"], ["vendas", "Vendas"], ["oportunidades", rotuloNavOp()], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
     if (ehVendedor()) nav = nav.filter(([k]) => !["mapeamento", "regiao", "listas"].includes(k));
-    if (ehPos()) { nav.push(["clientes", "Clientes"]); nav = nav.filter(([k]) => ["inicio", "agenda", "clientes", "vendas", "adms", "ligacao", "guia", "pordentro"].includes(k)); }
+    if (ehPos()) { nav.push(["clientes", "Clientes"]); nav = nav.filter(([k]) => ["inicio", "agenda", "clientes", "vendas", "adms", "relatorios", "ligacao", "guia", "pordentro"].includes(k)); }
     if (ehGestor()) nav = [["inicio", "Início"], ["agenda", "Agenda do time", nAg], ["oportunidades", "Oportunidades"], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"], ["ligacao", "Na ligação"], ["guia", "Guia do SDR"], ["pordentro", "Por dentro da Adm"]];
     const item = ([k, l, n]) => `<button type="button" class="nav-item" data-acao="ir" data-view="${k}" data-nome="${esc(l)}" ${k === "agenda" ? 'id="nav-agenda"' : ""} ${S.view === k ? 'aria-current="page"' : ""}>${navIco(k)}<span class="nav-rot">${l}</span>${n ? `<span class="contador"${n > 99 ? ' data-mini="99+"' : ""}>${fmtN(n)}</span>` : ""}</button>`;
     const grupos = NAV_GRUPOS.map(([g, ks]) => { const its = ks.map((k) => nav.find((x) => x[0] === k)).filter(Boolean); return its.length ? `<div class="nav-grupo"><span class="nav-gtit">${g}</span>${its.map(item).join("")}</div>` : ""; }).join("");
@@ -4305,7 +4305,7 @@
     // atas das reuniões (à parte: se falhar, a agenda abre igual)
     try { const desde = new Date(Date.now() - 120 * 864e5).toISOString(); const { data, error } = await sb.from("atas").select("id,compromisso_id,demo_id,titulo,dia,criado_por,origem,status,partes,duracao_seg,ata,texto,erro,criado_em").gte("criado_em", desde).order("criado_em", { ascending: false }).limit(2000); if (!error) E.atas = data || []; } catch { /* sem atas */ }
     if (!S.vend.demos && !S.vend.carregando) await carregarVendedor(true);
-    if (S.view === "agenda") renderDados();
+    if (S.view === "agenda" || S.view === "relatorios") renderDados();
   }
   // atualiza sozinha a cada minuto com a Agenda aberta (o Matheus acompanha em tempo real), menos com formulário aberto
   setInterval(() => { const E = S.ae; if (S.view === "agenda" && E.carregado && !E.form && !E.res && !E.sel && !E.verAta && document.visibilityState === "visible") { E.em = 0; carregarAE(true); carregarVendedor(true); } }, 60e3);
@@ -4844,6 +4844,97 @@
     if (i && f) grArquivo(i, f);
   });
 
+  /* ------------------------------------------------- Relatório de campo (v162) */
+  // Vendedor e pós-vendas: o relatório sai sozinho da agenda (compromissos, "como foi", demonstrações e atas).
+  // É o que cada um contava na reunião de sexta; o Gestor escolhe a pessoa em "De quem" e vê o mesmo relatório.
+  const RC_FUNCOES = { vendedor: "Vendedor", pos_vendas: "Pós-vendas" };
+  function relCampoAlvo() {
+    const d = donoAtual(); if (!d || d === "todos") return null;
+    const f = d === S.user.id ? S.perfil?.funcao : (S.lg.pessoas || []).find((p) => p.id === d)?.funcao;
+    return RC_FUNCOES[f] ? { id: d, nome: nomePessoa(d) || "", funcao: f } : null;
+  }
+  function relCampoDados(alvoId, P) {
+    const todos = aeItens().filter((i) => i.pessoa === alvoId);
+    const itens = todos.filter((i) => i.dia >= P.ini && i.dia <= P.fim);
+    const real = itens.filter((i) => i.status === "realizada");
+    const ehDemo = (i) => i.k === "d" || i.tipos.some((t) => /demonstra/i.test(t));
+    const conta = (arr, chave) => { const m = new Map(); arr.forEach((i) => chave(i).forEach((k) => m.set(k, (m.get(k) || 0) + 1))); return [...m].sort((a, b) => b[1] - a[1]); };
+    const atasDe = (i) => aeAtasDe(i).filter((a) => a.status === "pronta");
+    const passos = [];
+    for (const i of itens) for (const a of atasDe(i)) for (const p of Array.isArray(a.ata?.proximos_passos) ? a.ata.proximos_passos : []) if (p?.o_que) passos.push({ ...p, adm: i.titulo });
+    const proxIni = somaDias(P.fim, 1), proxFim = somaDias(P.fim, 7);
+    return {
+      itens, real, passos,
+      total: itens.filter((i) => i.status !== "remarcada").length,
+      realizados: real.length,
+      remarcados: itens.filter((i) => i.status === "remarcada").length,
+      cancelados: itens.filter((i) => i.status === "cancelada").length,
+      pendentes: itens.filter((i) => i.pend).length,
+      demos: real.filter(ehDemo).length,
+      adms: new Set(real.map((i) => i.titulo.trim().toLowerCase())).size,
+      urgentes: itens.filter((i) => i.urgente && i.status !== "remarcada"),
+      atas: itens.reduce((t, i) => t + atasDe(i).length, 0),
+      porTipo: conta(real, (i) => i.tipos.map((t) => (/demonstra/i.test(t) ? "Demonstração" : t))),
+      porProduto: conta(real, (i) => i.prods || []),
+      proximos: todos.filter((i) => i.dia >= proxIni && i.dia <= proxFim && !i.status),
+      proxIni, proxFim, atasDe,
+    };
+  }
+  const rcResultado = (i) => aeStatusTxt(i) || "Agendado";
+  function telaRelCampo(alvo, ctrl, barra, P, secObs) {
+    const E = S.ae, R = S.rl;
+    ctrl = ctrl.replace("Montados sozinhos com as ligações registradas.", "Montados sozinhos com a agenda e o \"como foi\" de cada compromisso.");
+    if (!E.carregado) { if (!E.carregando) carregarAE(true); return ctrl + barra + `<div class="cartao vazio">Carregando a agenda…</div>`; }
+    const D = relCampoDados(alvo.id, P), funcao = RC_FUNCOES[alvo.funcao], dia = R.periodo === "dia";
+    const capa = `<section class="rel-pg rel-capa"><span class="rel-sobre">${P.nome}</span><span class="rel-grande">${P.rotulo}</span>${P.sub ? `<span class="rel-sub">${P.sub[0].toUpperCase() + P.sub.slice(1)}</span>` : ""}
+      <p class="fraco">Resumo das visitas, demonstrações e atendimentos ${P.curto.toLowerCase()}, montado sozinho com a agenda e o "como foi" de cada compromisso.</p><span class="t13"><b>${esc(alvo.nome)}</b> · ${funcao} · PRG Software · Grupo WorkOffice</span></section>`;
+    const nums = [[D.realizados, "Atendimentos realizados"], [D.adms, "Administradoras atendidas"], [D.demos, "Demonstrações realizadas"], [D.remarcados, "Remarcados"], [D.cancelados, "Cancelados / não aconteceu"], [D.atas, "Atas de reunião"]];
+    const chips = (t, arr) => (arr.length ? `<div class="rc-chips"><b class="t13">${t}</b>${arr.map(([k, n]) => `<span class="rc-chip">${esc(k)} <b>${fmtN(n)}</b></span>`).join("")}</div>` : "");
+    const avisoPend = D.pendentes ? `<p class="rc-aviso rel-tela">${fmtN(D.pendentes)} ${D.pendentes === 1 ? "compromisso está" : "compromissos estão"} sem o "como foi". ${alvo.id === S.user.id ? "Preencha na Agenda para entrar aqui como realizado." : "Eles aparecem abaixo como pendentes."}</p>` : "";
+    const secNums = `<section class="rel-pg"><h2 class="rel-h">Resultados ${P.curto}</h2>
+      <p class="rel-lead"><b>${fmtN(D.realizados)}</b> ${D.realizados === 1 ? "atendimento realizado" : "atendimentos realizados"}${D.adms ? ` em <b>${fmtN(D.adms)}</b> ${D.adms === 1 ? "administradora" : "administradoras diferentes"}` : ""}${D.total > D.realizados ? `, de <b>${fmtN(D.total)}</b> na agenda` : ""}.</p>
+      <div class="rel-nums">${nums.map(([v, l]) => `<div><span class="rel-num">${fmtN(v)}</span><span class="rel-num-l">${l}</span></div>`).join("")}</div>${avisoPend}
+      ${chips("Por tipo:", D.porTipo)}${chips("Por produto:", D.porProduto)}</section>`;
+    const linhaTab = (i) => { const atas = D.atasDe(i), resumo = atas[0]?.ata?.resumo || "";
+      const sub = i.end || "";
+      return `<tr><td class="num">${dia ? "" : `${ddmm(i.dia)}<br>`}${i.ini}</td><td><b>${esc(i.titulo)}</b>${i.urgente ? ' <span class="ae-urg">Urgente</span>' : ""}${sub ? `<br><span class="t12 fraco">${esc(sub)}</span>` : ""}</td><td>${esc(i.tipos.join(" + "))}${i.prods?.length ? `<br><span class="t12 rc-prod">${esc(i.prods.join(", "))}</span>` : ""}</td><td><span class="ae-st ${aeStatusCls(i) || "ae-st-re"}">${rcResultado(i)}</span></td><td class="rel-anot">${esc((i.k === "c" ? i.c.nota : i.d?.nota) || "")}${resumo ? `<span class="rc-ata"><b>Ata:</b> ${esc(resumo)}</span>` : ""}${atas.length ? `<button type="button" class="mini rel-tela" data-acao="rc-ata" data-id="${atas[0].id}">Ver ata</button>` : ""}</td></tr>`; };
+    const tab = (arr, vazio) => (arr.length ? `<div class="rolagem"><table class="tab-simples rel-tab rc-tab"><thead><tr><th>${dia ? "Hora" : "Dia"}</th><th>Administradora</th><th>Tipo / produto</th><th>Resultado</th><th>O que aconteceu</th></tr></thead><tbody>${arr.map(linhaTab).join("")}</tbody></table></div>` : `<div class="vazio" style="padding:20px">${vazio}</div>`);
+    const secLista = `<section class="rel-pg"><h2 class="rel-h">Atendimentos ${P.curto}</h2>${tab(D.itens, dia ? "Nada na agenda neste dia." : "Nada na agenda neste período.")}</section>`;
+    const secUrg = D.urgentes.length ? `<section class="rel-pg"><h2 class="rel-h">Pedidos urgentes do Matheus</h2><div class="rc-lista">${D.urgentes.map((i) => `<div class="rc-li"><span><b>${esc(i.titulo)}</b><span class="t12 fraco"> · ${ddmm(i.dia)} às ${i.ini}</span></span><span class="ae-st ${aeStatusCls(i) || "ae-st-re"}">${rcResultado(i)}</span></div>`).join("")}</div></section>` : "";
+    const secPassos = D.passos.length ? `<section class="rel-pg"><h2 class="rel-h">Próximos passos combinados nas reuniões</h2><div class="rc-lista">${D.passos.map((p) => `<div class="rc-li"><span><b>${esc(p.o_que)}</b><span class="t12 fraco"> · ${esc(p.adm)}${p.quem ? ` · ${esc(p.quem)}` : ""}${p.prazo ? ` · prazo: ${esc(p.prazo)}` : ""}</span></span></div>`).join("")}</div></section>` : "";
+    const secProx = `<section class="rel-pg"><h2 class="rel-h">Agenda dos próximos dias</h2><p class="fraco t13" style="margin:0 0 8px">De ${ddmm(D.proxIni)} a ${ddmm(D.proxFim)}</p>${D.proximos.length ? `<div class="rc-lista">${D.proximos.map((i) => `<div class="rc-li"><span><b class="num">${DIAS[isoData(i.dia).getUTCDay()].slice(0, 3)} ${ddmm(i.dia)} · ${i.ini}</b> ${esc(i.titulo)}<span class="t12 fraco"> · ${esc(i.tipos.join(" + "))}${i.prods?.length ? ` · ${esc(i.prods.join(", "))}` : ""}</span></span>${i.urgente ? '<span class="ae-urg">Urgente</span>' : ""}</div>`).join("")}</div>` : '<p class="fraco">Nada marcado ainda.</p>'}</section>`;
+    R._campo = rcPdf(alvo, P, D);
+    const verAta = E.verAta ? (() => { const h = aeAtaHtml(); return h ? gaveta(h, "ae-ata-fechar") : ""; })() : "";
+    return ctrl + barra + `<div class="relatorio">${capa}${secObs}${secNums}${secLista}${secUrg}${secPassos}${secProx}</div>` + verAta;
+  }
+  // PDF no mesmo layout dos relatórios da SDR (A4 em pé)
+  function rcPdf(alvo, P, D) {
+    const R = S.rl, dia = R.periodo === "dia", B = [], add = (html, gap = 8, junto = false) => B.push({ html, gap, junto });
+    const quem = alvo.nome, rel = relDe(R.periodo, P.ini), obs = (rel?.observacoes || []).filter((o) => o.titulo || o.texto);
+    const grande = dia ? `<b>${ddmm(P.ini)}</b> <small>${P.sub}</small>` : R.periodo === "semana" ? `<b>${ddmm(P.ini)}</b> – ${ddmm(somaDias(P.ini, 4))}` : `<b>${P.rotulo.split(" de ")[0]}</b> ${P.ini.slice(0, 4)}`;
+    add(`<section class="rp-capa"><p class="rp-t rp-sobre">${P.nome}</p><p class="rp-t rp-data">${grande}</p><p class="rp-subt">Resumo das visitas, demonstrações e atendimentos ${dia ? "do dia" : "do período"}.</p><p class="rp-quem"><b>${esc(quem)}</b> · ${RC_FUNCOES[alvo.funcao]} · PRG Software</p></section>`, 0);
+    if (obs.length) { add(`<h2 class="rp-t rp-h">Observações ${P.curto}</h2>`, 9, true); add(`<div class="rp-obs">${obs.map((o) => `<div class="rp-card"><h3>${esc(o.titulo)}</h3><p>${esc(o.texto)}</p></div>`).join("")}</div>`, 0); }
+    add(`<h2 class="rp-t rp-h">Resultados ${P.curto}</h2><p class="rp-lead"><b>${fmtN(D.realizados)} ${D.realizados === 1 ? "atendimento realizado" : "atendimentos realizados"}</b>${D.adms ? ` em <b>${fmtN(D.adms)} ${D.adms === 1 ? "administradora" : "administradoras"}</b>` : ""}${D.total > D.realizados ? `, de ${fmtN(D.total)} na agenda` : ""}.</p>`, 9, true);
+    add(`<div class="rp-nums">${[[D.realizados, "Realizados"], [D.adms, "Administradoras"], [D.demos, "Demonstrações"], [D.remarcados, "Remarcados"], [D.cancelados, "Cancelados"], [D.atas, "Atas"]].map(([v, l]) => `<div><b>${fmtN(v)}</b><span>${l}</span></div>`).join("")}</div>`, 0);
+    const lin = (t, arr) => (arr.length ? `<p class="rc-pdf-linha"><b>${t}</b> ${arr.map(([k, n]) => `${esc(k)} (${fmtN(n)})`).join(" · ")}</p>` : "");
+    if (D.porTipo.length || D.porProduto.length) add(lin("Por tipo:", D.porTipo) + lin("Por produto:", D.porProduto), 4);
+    add(`<h2 class="rp-t rp-h">Atendimentos ${P.curto}</h2>`, 9, true);
+    const cols = `<colgroup><col style="width:30%"><col style="width:22%"><col style="width:14%"><col></colgroup>`;
+    if (!D.itens.length) add(`<p class="rp-vazio">Nada na agenda ${dia ? "neste dia" : "neste período"}.</p>`, 0);
+    else {
+      add(`<table class="rp-tab rp-tab-cab">${cols}<thead><tr><th>Administradora</th><th>Tipo / produto</th><th>Resultado</th><th>O que aconteceu</th></tr></thead></table>`, 0, true);
+      D.itens.forEach((i, k) => { const resumo = D.atasDe(i)[0]?.ata?.resumo || "", nota = (i.k === "c" ? i.c.nota : i.d?.nota) || "";
+        const sub = [dia ? i.ini : `${ddmm(i.dia)} ${i.ini}`, i.end, i.urgente ? "Urgente" : ""].filter(Boolean).map(esc).join(" · ");
+        add(`<table class="rp-tab${k === D.itens.length - 1 ? " rp-tab-fim" : ""}">${cols}<tbody><tr><td><b>${esc(i.titulo)}</b><small>${sub}</small></td><td>${esc(i.tipos.join(" + "))}${i.prods?.length ? `<small>${esc(i.prods.join(", "))}</small>` : ""}</td><td><span class="rp-sel ${i.status === "cancelada" ? "rp-no" : ""}">${rcResultado(i)}</span></td><td>${esc(nota)}${resumo ? `<small><b>Ata:</b> ${esc(resumo)}</small>` : ""}</td></tr></tbody></table>`, 0); });
+    }
+    if (D.urgentes.length) { add(`<h2 class="rp-t rp-h">Pedidos urgentes do Matheus</h2>`, 9, true); add(`<div class="rc-pdf-lista">${D.urgentes.map((i) => `<p><b>${esc(i.titulo)}</b> · ${ddmm(i.dia)} às ${i.ini} · ${rcResultado(i)}</p>`).join("")}</div>`, 0); }
+    if (D.passos.length) { add(`<h2 class="rp-t rp-h">Próximos passos combinados</h2>`, 9, true); add(`<div class="rc-pdf-lista">${D.passos.map((p) => `<p><b>${esc(p.o_que)}</b> · ${esc(p.adm)}${p.quem ? ` · ${esc(p.quem)}` : ""}${p.prazo ? ` · prazo: ${esc(p.prazo)}` : ""}</p>`).join("")}</div>`, 0); }
+    add(`<h2 class="rp-t rp-h">Agenda dos próximos dias</h2>`, 9, true);
+    add(D.proximos.length ? `<div class="rc-pdf-lista">${D.proximos.map((i) => `<p><b>${DIAS[isoData(i.dia).getUTCDay()].slice(0, 3)} ${ddmm(i.dia)} · ${i.ini}</b> ${esc(i.titulo)} · ${esc(i.tipos.join(" + "))}${i.prods?.length ? ` · ${esc(i.prods.join(", "))}` : ""}${i.urgente ? " · Urgente" : ""}</p>`).join("")}</div>` : `<p class="rp-vazio">Nada marcado de ${ddmm(D.proxIni)} a ${ddmm(D.proxFim)}.</p>`, 0);
+    return { B, P, quem };
+  }
+  app.addEventListener("click", (ev) => { const b = ev.target.closest('[data-acao="rc-ata"]'); if (!b) return; S.ae.verAta = +b.dataset.id; S.ae.transcricao = null; render(); });
+
   function recompensa() {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { toast(pendentesAgenda() ? "Mais um feito!" : "Agenda de hoje zerada!"); return; }
     const faltam = pendentesAgenda(), zerou = !faltam;
@@ -5058,7 +5149,7 @@
       return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="4" fill="${i < 2 ? "#16306F" : "#2C63DB"}"/><text x="${x + bw / 2}" y="${y - 8}" text-anchor="middle" font-size="16" font-weight="700" fill="#0A1847">${fmtN(v)}</text><text x="${x + bw / 2}" y="${H + 20}" text-anchor="middle" font-size="12" fill="#5B6475">${esc(l)}</text>`; }).join("")}<line x1="10" x2="${W - 10}" y1="${H}" y2="${H}" stroke="#CBD3E1"/></svg>`;
   }
   function telaRelatorios() {
-    const L = S.lg, R = S.rl;
+    const L = S.lg, R = S.rl; R._campo = null;
     const ctrl = `<div class="cabeca rel-controles"><div class="pilha" style="gap:4px"><h1>Relatórios</h1><p class="fraco" style="margin:0">Montados sozinhos com as ligações registradas. Escreva as observações e baixe em PDF para mandar.</p></div>
       <div class="linha-flex" style="align-items:flex-end">${seletorPessoa("rl-dono")}</div></div>`;
     if (!L.carregado) { if (!L.carregando) carregarLig(); return ctrl + `<div class="cartao vazio">Carregando…</div>`; }
@@ -5083,6 +5174,9 @@
     } else obsHtml = obs.length ? `<div class="rel-obs">${obs.map((o) => `<div class="rel-obs-card"><b>${esc(o.titulo)}</b><span>${esc(o.texto)}</span></div>`).join("")}</div>`
       : `<div class="vazio rel-tela" style="padding:20px">Nenhuma observação escrita para este período.</div>`;
     const secObs = `<section class="rel-pg ${obs.length || R.editObs ? "" : "rel-sem-print"}"><div class="linha-flex" style="justify-content:space-between"><h2 class="rel-h">Observações ${P.curto}</h2>${edita && !R.editObs && donoAtual() !== "todos" ? `<button type="button" class="mini rel-tela" data-acao="rl-obs-editar">${obs.length ? "Editar" : "Escrever observações"}</button>` : ""}</div>${obsHtml}</section>`;
+    // vendedor e pós-vendas: relatório de campo, montado com a agenda
+    const campo = relCampoAlvo();
+    if (campo) return telaRelCampo(campo, ctrl, barra, P, secObs);
 
     const nums = [["follow_up", "Follow-ups"], ["primeira_ligacao", "Novas administradoras contatadas"], ["demo_realizada", "Demonstrações realizadas"], ["demo_agendada", "Demonstrações agendadas"], ["sem_contato", "Sem contato"], ["negativa", "Negativas"]];
     const numsHtml = R.editAj && edita ? `<form data-acao="rl-aj" class="pilha" style="gap:12px"><span class="t13 fraco">Use só se algum número precisar de correção (por exemplo, ligações que não foram registradas). Deixe em branco para o sistema contar sozinho.</span>
@@ -5196,6 +5290,7 @@
     return `<div class="rp-demo"><h4>${esc(f.nome)}</h4>${linha ? `<span>${linha}</span>` : ""}${l2 ? `<span>${l2}</span>` : ""}${l3 ? `<span>${l3}</span>` : ""}${extra}</div>`;
   }
   function pdfBlocos() {
+    if (S.rl._campo) return S.rl._campo;
     const L = S.lg, R = S.rl, D = R._pdf; if (!D) return null;
     const { P, m, val, ajustado, obs, quem, ag, re, ordenados } = D, dia = R.periodo === "dia";
     const B = [], add = (html, gap = 8, junto = false) => B.push({ html, gap, junto });
@@ -5950,7 +6045,7 @@
     const V = S.vend; if (V.carregando) return; V.carregando = true; V.erro = false;
     try { const { data, error } = await sb.rpc("agenda_vendedor"); if (error) throw error; V.demos = (data || []).map((d) => ({ ...d, dia: d.demo_em ? localSP(d.demo_em).slice(0, 10) : "", hora: d.demo_em ? localSP(d.demo_em).slice(11, 16) : "" })); V.em = Date.now(); }
     catch (e) { console.error(e); V.erro = true; if (!silencioso) toast("Não deu para carregar as demonstrações."); }
-    finally { V.carregando = false; if (S.view === "inicio" || S.view === "agenda") renderDados(); }
+    finally { V.carregando = false; if (["inicio", "agenda", "relatorios"].includes(S.view)) renderDados(); }
   }
   const normSis = (s) => String(s || "").toLowerCase().replace(/group software|\(|\)/g, " ").replace(/condom[ií]nio21/, "cond21").trim().split(/\s+/)[0] || "";
   function telaInicioVendedor() {

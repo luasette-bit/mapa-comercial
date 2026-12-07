@@ -532,3 +532,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Quem grava (ou o Gestor) gera/tenta de novo; todo o time lê. O áudio é apagado depois de 30 dias (fica a ata e a transcrição).
 - Chaves (segredos do Supabase, Edge Functions → Secrets): `OPENAI_API_KEY` e `ANTHROPIC_API_KEY`. Sem elas o áudio fica guardado e a ata é gerada depois pelo botão **Gerar ata**.
 - SQL: `sql/2026-12-07_atas.sql`. Função: `funcoes/ata-reuniao/index.ts` (na pasta do projeto).
+
+## Relatório de campo (v162)
+- Em **Relatórios**, quem tem a função **Vendedor** ou **Pós-vendas** vê o relatório diário, semanal e mensal montado sozinho com a agenda: atendimentos realizados, administradoras atendidas, demonstrações, remarcados, cancelados e atas; contagem por tipo e por produto; a lista dos atendimentos com o "como foi" e o resumo da ata (botão Ver ata); os pedidos urgentes do Matheus; os próximos passos combinados nas atas; e a agenda dos 7 dias seguintes. Observações por período (as mesmas da SDR) e **Baixar PDF** no layout A4 dos relatórios.
+- Pós-vendas ganhou o item Relatórios no menu. O Gestor (e a admin) escolhe a pessoa em **De quem** (`garantirPessoas` agora carrega a equipe também para o Gestor); para a SDR e "Equipe toda" o relatório continua o de ligações.
