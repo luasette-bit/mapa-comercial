@@ -4268,7 +4268,7 @@
   // Minha agenda / Equipe na página Agenda. Compromissos de cada pessoa ficam em `compromissos` (visita, treinamento,
   // reunião...); as demonstrações continuam vindo das fichas (agenda_vendedor) e caem na linha de quem apresenta.
   // Todos veem a agenda de todos; cada um muda só a sua; quem tem a função Gestor muda a de todos (regra também no banco).
-  S.ae = { aba: null, modo: "semana", ref: hojeISO(), ocultos: new Set(), carregado: false, carregando: false, erro: false, em: 0, comps: [], pessoas: [], tipos: [], sel: null, form: null, res: null, salvando: false, apagar: null };
+  S.ae = { aba: null, modo: "semana", ref: hojeISO(), ocultos: new Set(), carregado: false, carregando: false, erro: false, em: 0, comps: [], pessoas: [], tipos: [], produtos: [], sel: null, form: null, res: null, salvando: false, apagar: null };
   const AE_CORES = ["#2C63DB", "#1E7A46", "#C2570F", "#5B2A86", "#0E7C86", "#B0367A", "#0A1847", "#8A6A00"];
   const AE_FUNCAO = { vendedor: "Vendedor", pos_vendas: "Pós-vendas", sdr: "SDR", gestor: "Gestor" };
   const AE_ORDEM = { vendedor: 1, pos_vendas: 2, sdr: 3, gestor: 4 };
@@ -4287,12 +4287,15 @@
     const E = S.ae; if (E.carregando || !S.user || !S.perfil?.aprovado) return; E.carregando = true; E.erro = false;
     try {
       const desde = new Date(Date.now() - 120 * 864e5).toISOString();
-      const [p, c, t] = await Promise.all([
+      const [p, c, t, pr] = await Promise.all([
         sb.from("perfis").select("id,nome,funcao").eq("aprovado", true),
         sb.from("compromissos").select("*").gte("inicio", desde).order("inicio").limit(5000),
         sb.from("compromisso_tipos").select("nome,ordem").order("ordem").order("nome"),
+        sb.from("produtos").select("nome").eq("ativo", true).order("nome"),
       ]);
       if (p.error || c.error || t.error) throw p.error || c.error || t.error;
+      const PRIM = ["SCC Online", "SCL Online", "SFP Win", "Workoffice"];
+      E.produtos = [...new Set([...PRIM, ...((pr.data || []).map((x) => x.nome))])].filter((n) => PRIM.includes(n) || (pr.data || []).some((x) => x.nome === n));
       const ps = (p.data || []).slice().sort((a, b) => (AE_ORDEM[a.funcao] || 9) - (AE_ORDEM[b.funcao] || 9) || a.nome.localeCompare(b.nome, "pt-BR"));
       E.pessoas = ps.map((x, i) => ({ ...x, cor: AE_CORES[i % AE_CORES.length], curto: x.nome.split(/\s+/)[0] }));
       E.comps = c.data || []; E.tipos = (t.data || []).map((x) => x.nome);
@@ -4310,14 +4313,14 @@
     const E = S.ae, out = [], hj = hojeISO(), agora = aeHora();
     for (const c of E.comps) {
       const l = localSP(c.inicio), lf = localSP(c.fim), dia = l.slice(0, 10), ini = l.slice(11, 16), fim = lf.slice(0, 10) === dia ? lf.slice(11, 16) : "23:59";
-      out.push({ k: "c", id: c.id, pessoa: c.usuario_id, dia, ini, fim, titulo: c.titulo, tipos: c.tipos || [], urgente: c.urgente, status: c.status, end: c.endereco, c });
+      out.push({ k: "c", id: c.id, pessoa: c.usuario_id, dia, ini, fim, titulo: c.titulo, tipos: c.tipos || [], prods: c.produtos || [], urgente: c.urgente, status: c.status, end: c.endereco, c });
     }
     const vend = E.pessoas.filter((p) => p.funcao === "vendedor");
     for (const d of S.vend.demos || []) {
       if (!d.dia || !["agendada", "realizada", "nao_realizada"].includes(d.status)) continue;
       const ap = String(d.apresentador || "").trim().toLowerCase().split(/\s+/)[0];
       const p = E.pessoas.find((x) => x.curto.toLowerCase() === ap) || (ap ? null : vend[0]); if (!p) continue; // quem apresenta ainda sem conta: entra quando a conta for aprovada
-      out.push({ k: "d", id: d.demo_id, pessoa: p.id, dia: d.dia, ini: d.hora, fim: aeHHMM(Math.min(aeMin(d.hora) + 60, 23 * 60 + 59)), titulo: d.nome, tipos: [d.formato === "presencial" ? "Demonstração presencial" : "Demonstração virtual"], urgente: false, status: d.status === "realizada" ? "realizada" : d.status === "nao_realizada" ? "cancelada" : null, end: [d.cidade, d.uf].filter(Boolean).join(" - "), d });
+      out.push({ k: "d", id: d.demo_id, pessoa: p.id, dia: d.dia, ini: d.hora, fim: aeHHMM(Math.min(aeMin(d.hora) + 60, 23 * 60 + 59)), titulo: d.nome, tipos: [d.formato === "presencial" ? "Demonstração presencial" : "Demonstração virtual"], prods: ["SCC Online"], urgente: false, status: d.status === "realizada" ? "realizada" : d.status === "nao_realizada" ? "cancelada" : null, end: [d.cidade, d.uf].filter(Boolean).join(" - "), d });
     }
     for (const i of out) i.pend = !i.status && (i.dia < hj || (i.dia === hj && i.fim <= agora));
     return out.sort((a, b) => (a.dia + a.ini < b.dia + b.ini ? -1 : 1));
@@ -4329,7 +4332,7 @@
     const p = aePessoa(i.pessoa), cls = i.status === "cancelada" || i.status === "remarcada" ? "ae-ev-off" : i.status ? "ae-ev-feito" : "";
     return `<button type="button" class="ae-ev ${cls}" style="--c:${p?.cor || "#5B6475"}" data-acao="ae-ver" data-k="${i.k}" data-id="${i.id}" title="${esc(`${i.ini}–${i.fim} · ${p?.curto || ""} · ${i.titulo}`)}">
       <span class="ae-ev-h num">${i.ini}–${i.fim}${comPessoa && p ? ` · ${esc(p.curto)}` : ""}</span>${i.urgente ? '<span class="ae-urg">Urgente</span>' : ""}
-      <b>${esc(i.titulo)}</b><span class="ae-ev-t">${esc(i.tipos.join(" + "))}</span>${i.pend ? '<span class="ae-pend">falta o "como foi"</span>' : ""}</button>`;
+      <b>${esc(i.titulo)}</b><span class="ae-ev-t">${esc(i.tipos.join(" + "))}${i.prods?.length ? ` · <span class="ae-ev-p">${esc(i.prods.join(", "))}</span>` : ""}</span>${i.pend ? '<span class="ae-pend">falta o "como foi"</span>' : ""}</button>`;
   }
   function aeCab(sub) {
     const novo = aeAba() === "minha" && aeMinhaDeSdr()
@@ -4399,7 +4402,7 @@
     todos.sort((a, b) => (a.dia + a.ini < b.dia + b.ini ? -1 : 1));
     const pend = todos.filter((i) => i.pend), prox = todos.filter((i) => i.dia >= hj && !i.pend);
     const linha = (i) => { const p = aePessoa(i.pessoa), stt = aeStatusTxt(i);
-      return `<button type="button" class="ae-li" style="--c:${i.k === "r" ? "#5B6475" : p?.cor || "#2C63DB"}" data-acao="${i.k === "r" ? "ag-abrir" : "ae-ver"}" data-k="${i.k}" data-id="${i.id}"><span class="ae-li-h num">${i.dia < hj ? ddmm(i.dia) : i.ini}${i.k !== "r" && i.dia >= hj ? `<small>${i.fim}</small>` : ""}</span><span class="ae-li-t"><b>${esc(i.titulo)}</b>${i.urgente ? '<span class="ae-urg">Urgente</span>' : ""}${i.end ? `<small>${esc(i.end)}</small>` : ""}<span class="ae-tags">${i.tipos.map((t) => `<span>${esc(t)}</span>`).join("")}</span></span>${stt ? `<span class="ae-st ${aeStatusCls(i)}">${stt}</span>` : ""}</button>`; };
+      return `<button type="button" class="ae-li" style="--c:${i.k === "r" ? "#5B6475" : p?.cor || "#2C63DB"}" data-acao="${i.k === "r" ? "ag-abrir" : "ae-ver"}" data-k="${i.k}" data-id="${i.id}"><span class="ae-li-h num">${i.dia < hj ? ddmm(i.dia) : i.ini}${i.k !== "r" && i.dia >= hj ? `<small>${i.fim}</small>` : ""}</span><span class="ae-li-t"><b>${esc(i.titulo)}</b>${i.urgente ? '<span class="ae-urg">Urgente</span>' : ""}${i.end ? `<small>${esc(i.end)}</small>` : ""}<span class="ae-tags">${i.tipos.map((t) => `<span>${esc(t)}</span>`).join("")}${(i.prods || []).map((t) => `<span class="ae-tag-p">${esc(t)}</span>`).join("")}</span></span>${stt ? `<span class="ae-st ${aeStatusCls(i)}">${stt}</span>` : ""}</button>`; };
     const grupos = new Map(); for (const i of prox) { if (!grupos.has(i.dia)) grupos.set(i.dia, []); grupos.get(i.dia).push(i); }
     const nomeDia = (d) => (d === hj ? "Hoje" : d === somaDias(hj, 1) ? "Amanhã" : DIAS[isoData(d).getUTCDay()][0].toUpperCase() + DIAS[isoData(d).getUTCDay()].slice(1));
     return `<div class="ae-minha">${pend.length ? `<section class="cartao ae-bloco ae-bloco-pe"><h2>Falta contar como foi · ${pend.length}</h2><p class="t12 fraco">É isso que monta o seu relatório da semana sozinho.</p>${pend.map(linha).join("")}</section>` : ""}
@@ -4413,7 +4416,7 @@
     if (i.k === "d") {
       const d = i.d, minha = S.ag.fichas.some((f) => f.id === d.ficha_id), pode = d.status === "agendada" && (i.pessoa === S.user.id || aeSouGestor());
       return `<aside class="cartao painel ae-det" aria-label="Demonstração">${cab}
-        <dl class="ae-info"><dt>Quando</dt><dd>${quando}</dd><dt>Tipo</dt><dd>${esc(i.tipos[0])}</dd><dt>Cidade</dt><dd>${esc(i.end || "—")}</dd><dt>Sistema</dt><dd>${esc(d.sistema || "—")}</dd><dt>Responsável</dt><dd>${esc(d.responsavel || "—")}</dd><dt>Agendada por</dt><dd>${esc(d.agendada_por || "—")}</dd>${d.nota ? `<dt>Anotação</dt><dd>${esc(d.nota)}</dd>` : ""}</dl>
+        <dl class="ae-info"><dt>Quando</dt><dd>${quando}</dd><dt>Tipo</dt><dd>${esc(i.tipos[0])}</dd><dt>Produto</dt><dd><span class="ae-tags"><span class="ae-tag-p">SCC Online</span></span></dd><dt>Cidade</dt><dd>${esc(i.end || "—")}</dd><dt>Sistema</dt><dd>${esc(d.sistema || "—")}</dd><dt>Responsável</dt><dd>${esc(d.responsavel || "—")}</dd><dt>Agendada por</dt><dd>${esc(d.agendada_por || "—")}</dd>${d.nota ? `<dt>Anotação</dt><dd>${esc(d.nota)}</dd>` : ""}</dl>
         <div class="ae-caixa"><h3>Como foi</h3>${d.status === "agendada" ? (pode ? `<p class="t13 fraco" style="margin:0">Quem apresenta registra o resultado. Entra nos relatórios e em Oportunidades como sempre.</p><div><button type="button" class="btn btn-primario" data-acao="ae-demo-res" data-id="${d.demo_id}">Registrar resultado</button></div>` : `<p class="t13 fraco" style="margin:0">${esc(p?.curto || "Quem apresenta")} registra o resultado depois da demonstração.</p>`) : `<p style="margin:0"><span class="ae-st ${aeStatusCls(i)}">${aeStatusTxt(i)}</span></p>`}</div>
         <div class="ae-caixa ae-ata"><h3>Ata da reunião</h3><p class="t12 fraco" style="margin:0">Em breve: gravar a reunião e ver a ata pronta aqui, para mandar por e-mail ou WhatsApp.</p><div class="linha-flex"><button type="button" class="btn btn-sec" disabled>Gravar reunião</button><button type="button" class="btn btn-sec" disabled>Ver ata</button></div></div>
         ${minha ? `<div class="linha-flex"><button type="button" class="btn btn-sec" data-acao="ag-abrir" data-id="${d.ficha_id}">Abrir a ficha</button></div>` : ""}</aside>`;
@@ -4430,7 +4433,7 @@
         <div class="linha-flex"><button type="button" class="btn btn-primario" data-acao="ae-res-salvar" data-id="${c.id}" ${E.salvando ? "disabled" : ""}>${E.salvando ? "Salvando…" : "Salvar"}</button>${R && c.status ? `<button type="button" class="btn btn-sec" data-acao="ae-res-cancelar">Cancelar</button>` : ""}</div>`; }
     const apagando = E.apagar === c.id;
     return `<aside class="cartao painel ae-det" aria-label="Compromisso">${cab}
-      <dl class="ae-info"><dt>Quando</dt><dd>${quando}</dd><dt>Tipo</dt><dd><span class="ae-tags">${i.tipos.map((t) => `<span>${esc(t)}</span>`).join("")}</span></dd>${c.endereco ? `<dt>Endereço</dt><dd>${esc(c.endereco)}</dd>` : ""}${c.obs ? `<dt>Observação</dt><dd>${esc(c.obs)}</dd>` : ""}<dt>Marcado por</dt><dd>${esc(por?.curto || "—")}</dd></dl>
+      <dl class="ae-info"><dt>Quando</dt><dd>${quando}</dd><dt>Tipo</dt><dd><span class="ae-tags">${i.tipos.map((t) => `<span>${esc(t)}</span>`).join("")}</span></dd>${i.prods.length ? `<dt>Produto</dt><dd><span class="ae-tags">${i.prods.map((t) => `<span class="ae-tag-p">${esc(t)}</span>`).join("")}</span></dd>` : ""}${c.endereco ? `<dt>Endereço</dt><dd>${esc(c.endereco)}</dd>` : ""}${c.obs ? `<dt>Observação</dt><dd>${esc(c.obs)}</dd>` : ""}<dt>Marcado por</dt><dd>${esc(por?.curto || "—")}</dd></dl>
       <div class="ae-caixa"><h3>Como foi</h3>${como}</div>
       <div class="ae-caixa ae-ata"><h3>Ata da reunião</h3><p class="t12 fraco" style="margin:0">Em breve: gravar a reunião (com o aviso "o cliente foi avisado da gravação?") e ver a ata pronta aqui, para mandar por e-mail ou WhatsApp.</p><div class="linha-flex"><button type="button" class="btn btn-sec" disabled>Gravar reunião</button><button type="button" class="btn btn-sec" disabled>Ver ata</button></div></div>
       ${pode ? `<div class="linha-flex"><button type="button" class="btn btn-sec" data-acao="ae-editar" data-id="${c.id}">Editar</button><button type="button" class="btn btn-perigo" data-acao="ae-apagar" data-id="${c.id}">${apagando ? "Clique de novo para excluir" : "Excluir"}</button></div>` : `<p class="ae-aviso">Você está vendo a agenda de ${esc(aePessoa(c.usuario_id)?.curto || "outra pessoa")}. Só ${esc(aePessoa(c.usuario_id)?.curto || "a pessoa")} e o Gestor podem mudar este compromisso.</p>`}</aside>`;
@@ -4441,7 +4444,7 @@
     const eu = S.user.id, E = S.ae, hj = hojeISO();
     const dia = base?.dia || (aeAba() === "equipe" && E.modo === "dia" ? E.ref : hj);
     let ini = "09:00"; if (dia === hj) { const m = Math.ceil((aeMin(aeHora()) + 30) / 30) * 30; if (m < 22 * 60) ini = aeHHMM(m); }
-    return { id: null, pessoa: base?.pessoa || eu, dia, ini, fim: aeHHMM(aeMin(ini) + 60), tipos: ["Visita"], titulo: "", endereco: "", obs: "", urgente: false, novoTipo: "", confirmou: false, demoFicha: null, demoBusca: "" };
+    return { id: null, pessoa: base?.pessoa || eu, dia, ini, fim: aeHHMM(aeMin(ini) + 60), tipos: ["Visita"], produtos: [], titulo: "", endereco: "", obs: "", urgente: false, novoTipo: "", confirmou: false, demoFicha: null, demoBusca: "", demoProd: ["SCC Online"] };
   }
   function aeFormHtml() {
     const F = S.ae.form, E = S.ae, eu = S.user.id, ges = aeSouGestor();
@@ -4450,16 +4453,26 @@
     const ocup = (F.pessoa !== eu || ges) ? aeItens().filter((i) => i.pessoa === F.pessoa && i.dia === F.dia && i.status !== "cancelada" && i.status !== "remarcada" && !(i.k === "c" && i.id === F.id)) : [];
     const ocupHtml = (F.pessoa !== eu || ges) && alvo ? `<p class="ae-aviso"><b>Agenda de ${esc(alvo.curto)} em ${ddmm(F.dia)}:</b> ${ocup.length ? ocup.map((i) => `ocupado ${i.ini}–${i.fim}`).join(" · ") + ". O resto do dia está livre." : "o dia todo livre."}</p>` : "";
     const pessoaSel = alvos.length > 1 ? `<div class="campo"><label for="ae-f-pessoa">Na agenda de</label><select id="ae-f-pessoa" data-ae-f="pessoa" class="input" ${F.id ? "disabled" : ""}>${alvos.map((p) => `<option value="${p.id}" ${p.id === F.pessoa ? "selected" : ""}>${esc(p.nome)}${AE_FUNCAO[p.funcao] ? ` (${AE_FUNCAO[p.funcao]})` : ""}</option>`).join("")}</select></div>` : "";
-    const quando = `<div class="ae-tres"><div class="campo"><label for="ae-f-dia">Dia</label><input id="ae-f-dia" data-ae-f="dia" type="date" class="input" value="${esc(F.dia)}" required></div><div class="campo"><label for="ae-f-ini">Início</label><input id="ae-f-ini" data-ae-f="ini" type="time" class="input" value="${esc(F.ini)}" required></div>${demo ? "" : `<div class="campo"><label for="ae-f-fim">Fim</label><input id="ae-f-fim" data-ae-f="fim" type="time" class="input" value="${esc(F.fim)}" required></div>`}</div>`;
+    const demoComFim = `<div class="campo"><label for="ae-f-fim">Fim</label><input id="ae-f-fim" data-ae-f="fim" type="time" class="input" value="${esc(F.fim)}" required></div>`, demoSemFim = "<!--sem-fim-->";
+    const quando = `<div class="ae-tres"><div class="campo"><label for="ae-f-dia">Dia</label><input id="ae-f-dia" data-ae-f="dia" type="date" class="input" value="${esc(F.dia)}" required></div><div class="campo"><label for="ae-f-ini">Início</label><input id="ae-f-ini" data-ae-f="ini" type="time" class="input" value="${esc(F.ini)}" required></div>${demo ? demoSemFim : demoComFim}</div>`;
+    const prodChips = (lista, acao) => `<div class="ae-tipos">${E.produtos.map((t) => `<button type="button" class="ae-tipo ae-prod" data-acao="${acao}" data-v="${esc(t)}" aria-pressed="${lista.includes(t)}">${esc(t)}</button>`).join("")}</div>`;
     if (demo) {
-      const q = (F.demoBusca || "").trim().toLowerCase(), fichas = S.ag.fichas || [], sel = F.demoFicha ? fichas.find((f) => f.id === F.demoFicha) : null;
-      const achadas = q.length >= 2 ? fichas.filter((f) => `${f.nome} ${f.cidade || ""}`.toLowerCase().includes(q)).slice(0, 8) : [];
+      // SCC Online = demo do funil, agendada na ficha (conta nos relatórios e nos indicadores); os outros produtos entram direto na agenda dele
+      const q = (F.demoBusca || "").trim(), ql = q.toLowerCase(), fichas = S.ag.fichas || [], sel = F.demoFicha ? fichas.find((f) => f.id === F.demoFicha) : null;
+      const pelaFicha = F.demoProd.includes("SCC Online");
+      const achadas = ql.length >= 2 ? fichas.filter((f) => `${f.nome} ${f.cidade || ""}`.toLowerCase().includes(ql)).slice(0, 8) : [];
+      const livre = !pelaFicha && F.demoLivre ? F.demoLivre : "";
+      const escolhida = sel ? `<b>${esc(sel.nome)}</b><span class="t12 fraco">${esc([sel.cidade, sel.uf].filter(Boolean).join(" - "))}</span>` : livre ? `<b>${esc(livre)}</b><span class="t12 fraco">Sem ficha</span>` : "";
+      const pronto = pelaFicha ? !!sel : !!(sel || livre) && F.demoProd.length > 0;
       return `<aside class="cartao painel ae-form" aria-label="Agendar demonstração"><button type="button" class="mini fechar-painel" data-acao="ae-fechar">Fechar ✕</button>
-        <div class="pilha" style="gap:2px"><h2>Demonstração para ${esc(alvo.curto)}</h2><span class="t13 fraco">Na agenda de ${esc(alvo.curto)} você marca só demonstração. Ela é agendada na ficha da administradora, como sempre, e cai sozinha na agenda dele.</span></div>
-        ${pessoaSel}${quando}${ocupHtml}
-        ${sel ? `<div class="agn-escolhida"><span class="pilha" style="gap:0"><b>${esc(sel.nome)}</b><span class="t12 fraco">${esc([sel.cidade, sel.uf].filter(Boolean).join(" - "))}</span></span><button type="button" class="mini" data-acao="ae-demo-trocar">Trocar</button></div>`
-        : `<div class="campo"><label for="ae-f-dbusca">Administradora</label><input id="ae-f-dbusca" data-ae-f="demoBusca" class="input" placeholder="Digite o nome" value="${esc(F.demoBusca || "")}" autocomplete="off"></div><div class="agn-achadas">${achadas.map((f) => `<button type="button" class="agn-li" data-acao="ae-demo-escolher" data-id="${f.id}"><span class="agn-li-t"><b>${esc(f.nome)}</b><span>${esc([f.cidade, f.uf].filter(Boolean).join(" - "))}</span></span></button>`).join("") || (q.length >= 2 ? '<p class="agn-vazio">Nenhuma administradora sua com esse nome.</p>' : "")}</div>`}
-        <div><button type="button" class="btn btn-primario" data-acao="ae-demo-ficha" ${sel ? "" : "disabled"}>Continuar: agendar a demo na ficha</button></div></aside>`;
+        <div class="pilha" style="gap:2px"><h2>Demonstração para ${esc(alvo.curto)}</h2><span class="t13 fraco">Na agenda de ${esc(alvo.curto)} você marca só demonstração.</span></div>
+        ${pessoaSel}
+        <div class="campo"><span class="rotulo">De qual produto? (pode marcar mais de um)</span>${prodChips(F.demoProd, "ae-dprod")}<span class="t12 fraco">${pelaFicha ? "Com SCC Online a demo é agendada na ficha, como sempre: conta nos relatórios e cai sozinha na agenda dele." : "Sem SCC Online a demo entra direto na agenda dele."}</span></div>
+        ${quando.replace(demoSemFim, pelaFicha ? demoSemFim : demoComFim)}${ocupHtml}
+        ${escolhida ? `<div class="agn-escolhida"><span class="pilha" style="gap:0">${escolhida}</span><button type="button" class="mini" data-acao="ae-demo-trocar">Trocar</button></div>`
+        : `<div class="campo"><label for="ae-f-dbusca">Administradora</label><input id="ae-f-dbusca" data-ae-f="demoBusca" class="input" placeholder="Digite o nome" value="${esc(F.demoBusca || "")}" autocomplete="off"></div><div class="agn-achadas">${achadas.map((f) => `<button type="button" class="agn-li" data-acao="ae-demo-escolher" data-id="${f.id}"><span class="agn-li-t"><b>${esc(f.nome)}</b><span>${esc([f.cidade, f.uf].filter(Boolean).join(" - "))}</span></span></button>`).join("")}${!pelaFicha && q.length >= 2 ? `<button type="button" class="agn-li" data-acao="ae-demo-livre"><span class="agn-li-t"><b>Usar "${esc(q)}"</b><span>Sem ficha</span></span></button>` : ""}${!achadas.length && pelaFicha && q.length >= 2 ? '<p class="agn-vazio">Nenhuma administradora sua com esse nome.</p>' : ""}</div>`}
+        ${pelaFicha ? "" : `<div class="campo"><label for="ae-f-end">Endereço</label><input id="ae-f-end" data-ae-f="endereco" class="input" maxlength="240" placeholder="Rua, número, cidade (ou Online)" value="${esc(F.endereco)}"></div><div class="campo"><label for="ae-f-obs">Observação</label><textarea id="ae-f-obs" data-ae-f="obs" class="input ae-txt" rows="3" maxlength="2000">${esc(F.obs)}</textarea></div>`}
+        <div>${pelaFicha ? `<button type="button" class="btn btn-primario" data-acao="ae-demo-ficha" ${pronto ? "" : "disabled"}>Continuar: agendar a demo na ficha</button>` : `<button type="button" class="btn btn-primario" data-acao="ae-salvar" ${pronto && !E.salvando ? "" : "disabled"}>${E.salvando ? "Salvando…" : `Salvar na agenda de ${esc(alvo.curto)}`}</button>`}</div></aside>`;
     }
     const tipos = [...new Set([...E.tipos, ...F.tipos])];
     return `<aside class="cartao painel ae-form" aria-label="${F.id ? "Editar compromisso" : "Novo compromisso"}"><button type="button" class="mini fechar-painel" data-acao="ae-fechar">Fechar ✕</button>
@@ -4467,6 +4480,7 @@
       ${pessoaSel}${quando}${ocupHtml}
       <div class="campo"><span class="rotulo">Tipo (pode marcar mais de um)</span><div class="ae-tipos">${tipos.map((t) => `<button type="button" class="ae-tipo" data-acao="ae-tipo" data-v="${esc(t)}" aria-pressed="${F.tipos.includes(t)}">${esc(t)}</button>`).join("")}</div>
         <div class="linha-flex ae-novotipo"><input id="ae-f-novotipo" data-ae-f="novoTipo" class="input" maxlength="40" placeholder="Criar outro tipo" value="${esc(F.novoTipo || "")}"><button type="button" class="btn btn-sec" data-acao="ae-tipo-novo">Adicionar</button></div></div>
+      <div class="campo"><span class="rotulo">Produto ou serviço (opcional, pode marcar mais de um)</span>${prodChips(F.produtos, "ae-prod")}</div>
       <div class="campo"><label for="ae-f-titulo">Administradora ou assunto</label><input id="ae-f-titulo" data-ae-f="titulo" class="input" maxlength="160" list="ae-adms" placeholder="Ex.: Atlântica Administradora" value="${esc(F.titulo)}"><datalist id="ae-adms">${[...new Set([...(S.ag.fichas || []).map((f) => f.nome), ...(S.op.lista || []).map((o) => o.nome)].filter(Boolean))].slice(0, 400).map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist></div>
       <div class="campo"><label for="ae-f-end">Endereço</label><input id="ae-f-end" data-ae-f="endereco" class="input" maxlength="240" placeholder="Rua, número, bairro, cidade (ou Online)" value="${esc(F.endereco)}"></div>
       <div class="campo"><label for="ae-f-obs">Observação</label><textarea id="ae-f-obs" data-ae-f="obs" class="input ae-txt" rows="3" maxlength="2000">${esc(F.obs)}</textarea></div>
@@ -4478,6 +4492,8 @@
 
   async function aeSalvar() {
     const E = S.ae, F = E.form; if (!F || E.salvando) return;
+    const alvo = aePessoa(F.pessoa), modoDemo = !F.id && F.pessoa !== S.user.id && !aeSouGestor() && alvo?.funcao === "vendedor";
+    if (modoDemo) { const fx = F.demoFicha ? (S.ag.fichas || []).find((f) => f.id === F.demoFicha) : null; F.tipos = ["Demonstração"]; F.produtos = F.demoProd.slice(); F.titulo = fx?.nome || F.demoLivre || ""; }
     F.titulo = F.titulo.trim(); F.endereco = F.endereco.trim(); F.obs = F.obs.trim();
     if (!F.tipos.length) { toast("Marque pelo menos um tipo."); return; }
     if (!F.titulo) { toast("Escreva a administradora ou o assunto."); $("#ae-f-titulo")?.focus(); return; }
@@ -4485,8 +4501,8 @@
     if (F.fim <= F.ini) { toast("O fim precisa ser depois do início."); $("#ae-f-fim")?.focus(); return; }
     const choque = aeItens().find((i) => i.pessoa === F.pessoa && i.dia === F.dia && !i.status && !(i.k === "c" && i.id === F.id) && i.ini < F.fim && F.ini < i.fim);
     if (choque && !F.confirmou) { F.confirmou = true; aeRedesenharForm(); toast(`${aePessoa(F.pessoa)?.curto || "A pessoa"} já tem ${choque.titulo} às ${choque.ini}. Clique de novo para salvar mesmo assim.`); return; }
-    const ficha = (S.ag.fichas || []).find((f) => f.nome === F.titulo);
-    const dados = { inicio: tsSP(F.dia, F.ini), fim: tsSP(F.dia, F.fim), tipos: F.tipos, titulo: F.titulo, endereco: F.endereco || null, obs: F.obs || null, urgente: F.urgente, ficha_id: ficha?.id || null };
+    const ficha = (F.demoFicha && (S.ag.fichas || []).find((f) => f.id === F.demoFicha)) || (S.ag.fichas || []).find((f) => f.nome === F.titulo);
+    const dados = { inicio: tsSP(F.dia, F.ini), fim: tsSP(F.dia, F.fim), tipos: F.tipos, produtos: F.produtos || [], titulo: F.titulo, endereco: F.endereco || null, obs: F.obs || null, urgente: F.urgente, ficha_id: ficha?.id || null };
     E.salvando = true; aeRedesenharForm();
     const q = F.id ? sb.from("compromissos").update(dados).eq("id", F.id) : sb.from("compromissos").insert({ ...dados, usuario_id: F.pessoa, criado_por: S.user.id });
     const { data, error } = await q.select("*").single();
@@ -4508,7 +4524,7 @@
     E.salvando = true; aeRedesenharDet();
     let novo = null;
     if (R.como === "remarcada" && !c.status) {
-      const ins = await sb.from("compromissos").insert({ usuario_id: c.usuario_id, criado_por: S.user.id, inicio: tsSP(R.dia, R.ini), fim: tsSP(R.dia, R.fim), tipos: c.tipos, titulo: c.titulo, ficha_id: c.ficha_id, endereco: c.endereco, obs: [c.obs, `Remarcado de ${ddmm(localSP(c.inicio).slice(0, 10))} às ${localSP(c.inicio).slice(11, 16)}.`].filter(Boolean).join("\n"), urgente: c.urgente }).select("*").single();
+      const ins = await sb.from("compromissos").insert({ usuario_id: c.usuario_id, criado_por: S.user.id, inicio: tsSP(R.dia, R.ini), fim: tsSP(R.dia, R.fim), tipos: c.tipos, produtos: c.produtos || [], titulo: c.titulo, ficha_id: c.ficha_id, endereco: c.endereco, obs: [c.obs, `Remarcado de ${ddmm(localSP(c.inicio).slice(0, 10))} às ${localSP(c.inicio).slice(11, 16)}.`].filter(Boolean).join("\n"), urgente: c.urgente }).select("*").single();
       if (ins.error) { E.salvando = false; console.error(ins.error); toast("Não foi possível remarcar. Tente de novo."); aeRedesenharDet(); return; }
       novo = ins.data;
     }
@@ -4539,7 +4555,7 @@
       case "ae-fechar": E.sel = null; E.form = null; E.res = null; E.apagar = null; render(); break;
       case "ae-novo": E.form = aeNovoForm(); E.sel = null; render(); setTimeout(() => $("#ae-f-titulo")?.focus(), 40); break;
       case "ae-editar": { const c = E.comps.find((x) => x.id === +b.dataset.id); if (!c || !aePodeMudar(c)) break; const l = localSP(c.inicio);
-        E.form = { id: c.id, pessoa: c.usuario_id, dia: l.slice(0, 10), ini: l.slice(11, 16), fim: localSP(c.fim).slice(11, 16), tipos: [...(c.tipos || [])], titulo: c.titulo, endereco: c.endereco || "", obs: c.obs || "", urgente: !!c.urgente, novoTipo: "", confirmou: false };
+        E.form = { id: c.id, pessoa: c.usuario_id, dia: l.slice(0, 10), ini: l.slice(11, 16), fim: localSP(c.fim).slice(11, 16), tipos: [...(c.tipos || [])], produtos: [...(c.produtos || [])], titulo: c.titulo, endereco: c.endereco || "", obs: c.obs || "", urgente: !!c.urgente, novoTipo: "", confirmou: false };
         E.sel = null; render(); break; }
       case "ae-tipo": { const F = E.form; if (!F) break; const t = b.dataset.v; F.tipos = F.tipos.includes(t) ? F.tipos.filter((x) => x !== t) : [...F.tipos, t]; b.setAttribute("aria-pressed", String(F.tipos.includes(t))); break; }
       case "ae-tipo-novo": { const F = E.form; if (!F) break; const t = (F.novoTipo || "").trim().replace(/\s+/g, " "); if (t.length < 2) { toast("Escreva o nome do tipo."); break; }
@@ -4558,7 +4574,10 @@
         E.comps = E.comps.filter((x) => x.id !== id); E.sel = null; E.apagar = null; toast("Compromisso excluído."); render(); break; }
       case "ae-demo-res": S.vend.res = +b.dataset.id; S.vend.como = "realizada"; E.sel = null; render(); break;
       case "ae-demo-escolher": if (E.form) { E.form.demoFicha = b.dataset.id; aeRedesenharForm(); } break;
-      case "ae-demo-trocar": if (E.form) { E.form.demoFicha = null; aeRedesenharForm(); setTimeout(() => $("#ae-f-dbusca")?.focus(), 30); } break;
+      case "ae-demo-trocar": if (E.form) { E.form.demoFicha = null; E.form.demoLivre = ""; aeRedesenharForm(); setTimeout(() => $("#ae-f-dbusca")?.focus(), 30); } break;
+      case "ae-demo-livre": if (E.form) { E.form.demoLivre = (E.form.demoBusca || "").trim(); aeRedesenharForm(); } break;
+      case "ae-prod": { const F = E.form; if (!F) break; const t = b.dataset.v; F.produtos = F.produtos.includes(t) ? F.produtos.filter((x) => x !== t) : [...F.produtos, t]; b.setAttribute("aria-pressed", String(F.produtos.includes(t))); break; }
+      case "ae-dprod": { const F = E.form; if (!F) break; const t = b.dataset.v; F.demoProd = F.demoProd.includes(t) ? F.demoProd.filter((x) => x !== t) : [...F.demoProd, t]; if (F.demoProd.includes("SCC Online")) F.demoLivre = ""; aeRedesenharForm(); break; }
       case "ae-demo-ficha": { const F = E.form; if (!F?.demoFicha) break; const quando = `${F.dia}T${F.ini}`, id = F.demoFicha;
         E.form = null; await abrirFicha(id); const L = S.lg; L.registrar = L.sel; L.passo = { k: L.sel, v: "demo" }; render();
         const fm = app.querySelector('form[data-acao="lg-salvar"][data-aba]'); if (fm) { irPasso(fm, "demo", true); const inp = fm.querySelector("#rg-demo-em"); if (inp) { inp.value = quando; inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true })); } }

@@ -518,3 +518,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Demonstrações não passam por `compromissos`: continuam vindo de `agenda_vendedor()` e caem na linha de quem apresenta. A SDR marca demo para o vendedor pela ficha (como sempre) ou pela Agenda: "+ Novo compromisso" → "Na agenda de: Leonardo" mostra os horários ocupados dele e abre a aba Agendar demo da ficha já com o dia e a hora. O resultado da demo é registrado por quem apresenta (ou o gestor) com o mesmo painel do Início do vendedor (`resultado_demo`).
 - Espaço da **ata** reservado no compromisso e na demo (Gravar reunião / Ver ata desativados até a etapa 3).
 - SQL: `sql/2026-12-07_agenda_equipe.sql` (na pasta do projeto). A prévia v158 (roteiro de visitas na Região) continua em `previa/`, fora desta versão.
+
+## Agenda da equipe: produto e demonstração de qualquer produto (v160)
+- Todo compromisso pode ter **Produto ou serviço** (`compromissos.produtos`, mais de um): SCC Online, SCL Online, SFP Win e Workoffice primeiro, depois os outros produtos ativos da tabela `produtos`. Aparece em roxo na agenda, na lista e no detalhe, para o Matheus ver de qual produto é cada visita, treinamento ou demo. Novo tipo **Demonstração**.
+- Demo que a SDR marca para o vendedor pela Agenda: escolhe o produto. Com **SCC Online** continua indo para a ficha (conta nos relatórios e nos indicadores, como sempre); sem SCC Online entra direto na agenda do vendedor como compromisso "Demonstração" (com ou sem ficha). Banco: `pode_marcar_demo_para()` deixa a SDR criar só esse tipo na agenda de quem é Vendedor; mudar continua só com o dono ou o Gestor.
+- SQL: `sql/2026-12-07_agenda_produtos.sql`.
