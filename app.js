@@ -4945,11 +4945,18 @@
   // Quantas ligações viram uma demonstração e quantas demonstrações viram um contrato, no acumulado da equipe.
   // Ligações = a contagem trazida para o sistema (acumulado_base) + as tentativas registradas depois dela.
   const CV_TENT = new Set(["conversou", "sem_contato", "negativa", "demo_agendada"]);
+  async function cvCarregar(k) {
+    const I = S.ind; if (I.convCarregando === k) return; I.convCarregando = k; I.convErro = false;
+    const r = await sb.rpc("conversao_dados", { p_quem: k || null });
+    I.convCarregando = null;
+    if (r.error) { console.error(r.error); I.convErro = true; } else (I.convPor = I.convPor || {})[k] = r.data;
+    if (S.view === "indicadores") render();
+  }
   function cvDados() {
     // o funil conta cada administradora uma vez; os contatos do mês (fora do funil) vêm calculados do banco (conversao_dados)
     const D = S.ind.d, K = S.ind.conv || {};
-    const real = (D.demosRaw || []).filter((d) => d.status === "realizada" && d.realizada_em);
-    const ctr = [...new Map((D.regs || []).filter((r) => r.tipo === "contrato").map((r) => [r.ficha_id, r])).values()];
+    const real = (K.demos || []).filter((d) => d.status === "realizada" && d.realizada_em);
+    const ctr = K.contratos || [];
     const dias = ctr.map((r) => { const ds = real.filter((d) => d.ficha_id === r.ficha_id && d.realizada_em <= r.data).map((d) => d.realizada_em).sort(); return ds.length ? Math.round((isoData(r.data) - isoData(ds[0])) / 864e5) : null; }).filter((x) => x != null);
     const hj = hojeISO(), mesAtual = hj.slice(0, 7);
     const meses = []; const ini = real.length ? real.map((d) => d.realizada_em).sort()[0].slice(0, 7) : mesAtual;
@@ -4960,14 +4967,20 @@
       demos: real.length, ctr: ctr.length, dias, meses, mesesCtr: new Set(ctr.map((r) => r.data.slice(0, 7))), porMes: completos.length ? completos.reduce((t, x) => t + x[1], 0) / completos.length : real.length, meta, desde: ini };
   }
   function secConversao() {
-    if (!S.ind.conv) return `<div class="cartao vazio">${S.ind.convErro ? "Não deu para carregar os números da conversão." : "Carregando…"}</div>`;
+    const I = S.ind, k = I.cvQuem || "", pes = I.pessoasCv || [];
+    const sel = `<div class="cv-quem"><span class="t12 fraco">De quem</span><div class="cv-abas" role="tablist" aria-label="De quem">${[["", "Comercial (todos)"], ...pes.map((x) => [x.id, x.nome.split(/\s+/)[0]])].map(([v, l]) => `<button type="button" role="tab" data-acao="cv-quem" data-v="${v}" aria-selected="${k === v}">${esc(l)}</button>`).join("")}</div></div>`;
+    I.conv = (I.convPor || {})[k];
+    if (!I.conv) { if (!I.convErro) cvCarregar(k); return sel + `<div class="cartao vazio">${I.convErro ? 'Não deu para carregar os números da conversão. <button type="button" class="mini" data-acao="cv-quem" data-v="' + k + '">Tentar de novo</button>' : "Carregando…"}</div>`; }
+    const vend = pes.find((x) => x.id === k)?.funcao === "vendedor", quemNome = pes.find((x) => x.id === k)?.nome.split(/\s+/)[0];
     const C = cvDados(), f = (n, c = 0) => (isFinite(n) ? n.toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c }) : "—");
     const admDemo = C.demos ? C.faladas / C.demos : NaN, tentDemo = C.demos ? C.tentadas / C.demos : NaN, demCtr = C.ctr ? C.demos / C.ctr : NaN, admCtr = C.ctr ? C.faladas / C.ctr : NaN;
     const media = C.dias.length ? C.dias.reduce((a, b) => a + b, 0) / C.dias.length : NaN;
     const mesNome = (m) => MESES[+m.slice(5, 7) - 1].slice(0, 3);
     const desde = `${mesNome(C.desde)}/${C.desde.slice(0, 4)}`;
-    const et = [[C.tentadas, "administradoras que tentei contatar", 0.1], [C.faladas, "administradoras com quem falei", 0.14], [C.demos, "demonstrações realizadas", 0.2], [C.ctr, "contratos fechados", 1]];
-    const tx = [null, C.tentadas ? C.faladas / C.tentadas : NaN, C.faladas ? C.demos / C.faladas : NaN, C.demos ? C.ctr / C.demos : NaN];
+    const eu = k && !vend ? "tentei contatar" : k ? "tentou contatar" : "tentamos contatar", eu2 = k && !vend ? "falei" : k ? "falou" : "falamos";
+    const et = [[C.tentadas, `administradoras que ${eu}`, 0.1], [C.faladas, `administradoras com quem ${eu2}`, 0.14], [C.demos, vend ? "demonstrações que apresentou" : k ? "demonstrações que agendou e aconteceram" : "demonstrações realizadas", 0.2], [C.ctr, "contratos fechados", 1]];
+    const pc = (a, b) => (b && a / b <= 1 ? a / b : NaN);
+    const tx = [null, pc(C.faladas, C.tentadas), pc(C.demos, C.faladas), pc(C.ctr, C.demos)];
     const pontos = (n, vd) => { const q = Math.max(1, Math.min(60, Math.round(n) || 1)); return `<div class="cv-pontos ${vd ? "cv-vd" : ""}" aria-hidden="true">${Array.from({ length: q }, (_, i) => `<i class="${i === q - 1 ? "cv-um" : ""}" style="animation-delay:${i * 18}ms"></i>`).join("")}</div>`; };
     // contatos do mês
     const ct = C.ct, mesAt = hojeISO().slice(0, 7), tot = (m) => (+m.lig || 0) + (+m.msg || 0);
@@ -4982,25 +4995,25 @@
     S.ind._cv = { admDemo, tentDemo, demCtr, porMes: C.porMes, meta: C.meta, meses: C.meses, mesesCtr: C.mesesCtr, ct };
     const metaIni = S.ind.cvMeta || C.meta;
     requestAnimationFrame(() => { cvSim(); cvGrafico(); cvGrafico2(); });
-    return `<div class="cv">
-      <section class="cv-hero" aria-label="Funil de conversão"><div class="cv-ht"><div><small>O caminho até o contrato</small><h2>Hoje, <em>1 contrato</em> vem de cerca de <em>${f(Math.round(admCtr))} administradoras</em> com quem falamos e <em>${f(Math.round(demCtr))} demonstrações</em>.</h2></div><span class="cv-hper">Acumulado de ${desde} até hoje</span></div>
+    return sel + `<div class="cv">
+      <section class="cv-hero" aria-label="Funil de conversão"><div class="cv-ht"><div><small>O caminho até o contrato</small><h2>${vend ? `${esc(quemNome)} apresentou <em>${f(C.demos)} ${C.demos === 1 ? "demonstração" : "demonstrações"}</em> e fechou <em>${f(C.ctr)} ${C.ctr === 1 ? "contrato" : "contratos"}</em>: <em>1 a cada ${f(Math.round(demCtr))}</em> demos.` : `Hoje, <em>1 contrato</em> vem de cerca de <em>${f(Math.round(admCtr))} administradoras</em> com quem ${k ? "falei" : "falamos"} e <em>${f(Math.round(demCtr))} demonstrações</em>.`}</h2></div><span class="cv-hper">Acumulado de ${desde} até hoje</span></div>
         <div class="cv-funil">${et.map(([v, l, a]) => `<div class="cv-et" style="--a:${a}"><b class="num">${f(v)}</b><span>${l}</span></div>`).join("")}</div>
-        <div class="cv-taxas">${tx.map((t) => `<div class="cv-tx">${t == null ? "" : `<b>${f(t * 100, 1)}%</b> passam`}</div>`).join("")}</div></section>
-      <div class="cv-duas">
-        <section class="cv-card cv-rz" aria-label="Administradoras por demonstração"><div class="cv-rzt"><span class="cv-ic cv-az"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><div><small>Prospecção</small><b>Administradoras para agendar uma demonstração</b></div></div>
+        <div class="cv-taxas">${tx.map((t) => `<div class="cv-tx">${t == null || !isFinite(t) ? "" : `<b>${f(t * 100, 1)}%</b> passam`}</div>`).join("")}</div></section>
+      <div class="cv-duas ${vend ? "cv-uma" : ""}">
+        ${vend ? "" : `<section class="cv-card cv-rz" aria-label="Administradoras por demonstração"><div class="cv-rzt"><span class="cv-ic cv-az"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><div><small>Prospecção</small><b>Administradoras para agendar uma demonstração</b></div></div>
           <p class="cv-frase">A cada <span class="cv-big num">${f(Math.round(admDemo))}</span> administradoras <br>com quem falo, sai <span style="color:var(--link)">1 demonstração</span>.</p>${pontos(admDemo)}
           <div class="cv-leg"><span><i style="background:#DCE4F2"></i>administradora com quem falei</span><span><i style="background:#2C63DB"></i>demonstração</span></div>
-          <div class="cv-mini"><div><b class="num">${f(C.faladas ? (C.demos / C.faladas) * 100 : NaN, 1)}%</b><span>das administradoras viram demo</span></div><div><b class="num">${f(C.ctDemo, 1)}</b><span>contatos, em média, até agendar a demo</span></div><div><b class="num">${f(C.diasDemo)}</b><span>dias, em média, do 1º contato à demo</span></div></div></section>
+          <div class="cv-mini"><div><b class="num">${f(C.faladas ? (C.demos / C.faladas) * 100 : NaN, 1)}%</b><span>das administradoras viram demo</span></div><div><b class="num">${f(C.ctDemo, 1)}</b><span>contatos, em média, até agendar a demo</span></div><div><b class="num">${f(C.diasDemo)}</b><span>dias, em média, do 1º contato à demo</span></div></div></section>`}
         <section class="cv-card cv-rz" aria-label="Demonstrações por contrato"><div class="cv-rzt"><span class="cv-ic cv-vdi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15l2 2 4-4"/></svg></span><div><small>Fechamento</small><b>Demonstrações para fechar um contrato</b></div></div>
           <p class="cv-frase">A cada <span class="cv-big cv-bigvd num">${f(Math.round(demCtr))}</span> demonstrações, <br>sai <span style="color:#1E9E5A">1 contrato</span>.</p>${pontos(demCtr, true)}
           <div class="cv-leg"><span><i style="background:#DCE4F2"></i>demonstração</span><span><i style="background:#1E9E5A"></i>contrato</span></div>
           <div class="cv-mini"><div><b class="num">${f(C.demos ? (C.ctr / C.demos) * 100 : NaN, 1)}%</b><span>das demos viram contrato</span></div><div><b class="num">${isFinite(media) ? `${f(Math.round(media))} dias` : "—"}</b><span>em média da demo ao contrato</span></div><div><b class="num">${C.dias.length ? `${Math.min(...C.dias)} a ${Math.max(...C.dias)}` : "—"}</b><span>dias: o mais rápido e o mais longo</span></div></div></section>
       </div>
-      <section class="cv-card cv-sim" aria-label="Simulador da meta de demonstrações"><div>
+      ${vend ? "" : `<section class="cv-card cv-sim" aria-label="Simulador da meta de demonstrações"><div>
           <h2>Quanto precisa para bater a meta?</h2><p>A meta é de <b>${f(C.meta)} demonstrações realizadas por mês</b>. Mexa no número de demos e veja com quantas administradoras isso pede para falar, pelas proporções de hoje.</p>
           <div class="cv-ctl"><label for="cv-meta">Demos no mês <b class="num" id="cv-mv">${metaIni}</b></label><input id="cv-meta" type="range" min="1" max="20" value="${metaIni}"><div class="cv-marcas"><span>1</span><span>meta ${f(C.meta)}</span><span>20</span></div></div></div>
-        <div class="cv-res"><div class="cv-rs cv-forte"><b class="num" id="cv-fal">—</b><span>administradoras para falar no mês</span></div><div class="cv-rs"><b class="num" id="cv-ten">—</b><span>administradoras para tentar contatar</span></div><div class="cv-rs"><b class="num" id="cv-dia">—</b><span>administradoras novas por dia útil (21 dias)</span></div><div class="cv-rs"><b class="num" id="cv-sem">—</b><span>demos por semana</span></div><p class="cv-hoje" id="cv-hoje"></p></div></section>
-      <section class="cv-card cv-gr" aria-label="Contatos do mês"><div class="cv-grt"><h2>Contatos do mês <span class="cv-fora">fora do funil</span></h2><span class="t12 fraco">todas as vezes que falamos com uma administradora, mesmo que seja a mesma várias vezes no mês</span></div>
+        <div class="cv-res"><div class="cv-rs cv-forte"><b class="num" id="cv-fal">—</b><span>administradoras para falar no mês</span></div><div class="cv-rs"><b class="num" id="cv-ten">—</b><span>administradoras para tentar contatar</span></div><div class="cv-rs"><b class="num" id="cv-dia">—</b><span>administradoras novas por dia útil (21 dias)</span></div><div class="cv-rs"><b class="num" id="cv-sem">—</b><span>demos por semana</span></div><p class="cv-hoje" id="cv-hoje"></p></div></section>`}
+      <section class="cv-card cv-gr" aria-label="Contatos do mês"><div class="cv-grt"><h2>Contatos do mês <span class="cv-fora">fora do funil</span></h2><span class="t12 fraco">todas as vezes que ${k ? (vend ? "ele falou" : "você falou") : "falamos"} com uma administradora, mesmo que seja a mesma várias vezes no mês</span></div>
         <div class="cv-ck">${ck.map(([c, v, l, sub]) => `<div class="cv-ckk ${c}"><b class="num">${v}</b><span>${l}</span><small>${sub}</small></div>`).join("")}</div>
         <div class="cv-fig"><svg id="cv-graf2" role="img" aria-label="Contatos por mês"></svg></div>
         <div class="cv-leg"><span><i style="background:#2C63DB;border-radius:3px"></i>ligação para administradora nova</span><span><i style="background:#39B3F0;border-radius:3px"></i>ligação de follow-up</span><span><i style="background:#2FBF80;border-radius:3px"></i>mensagem (WhatsApp)</span></div></section>
@@ -5016,6 +5029,7 @@
     const h = document.getElementById("cv-hoje");
     if (h) h.innerHTML = `Hoje a média é de <b>${f(V.porMes, 1)} demos por mês</b> (meta: ${f(V.meta)}). Para <b>${d} ${d === 1 ? "demo" : "demos"}</b> no mês, seria preciso falar com cerca de <b>${f(fal)} administradoras</b>, ${d > V.porMes ? `<b>${f(d / V.porMes, 1)} vezes</b> o ritmo de hoje` : "dentro do ritmo de hoje"}.`;
   }
+  app.addEventListener("click", (ev) => { const b = ev.target.closest('[data-acao="cv-quem"]'); if (!b) return; S.ind.cvQuem = b.dataset.v || ""; S.ind.convErro = false; render(); });
   let cvRo2 = null;
   function cvGrafico2() {
     const s = document.getElementById("cv-graf2"), V = S.ind._cv; if (!s || !V) return;
@@ -7292,7 +7306,7 @@
       for (const r of [etapas, funis, metas, pessoas]) if (r.error) throw r.error;
       I.d = montarBase({ regs, demos, fichas, negocios, hist, etapas: etapas.data || [], funis: funis.data || [], metas: metas.data || [], pessoas: pessoas.data || [], props: props.error ? [] : props.data || [], ops: ops.error ? [] : ops.data || [] });
       I.d.demosRaw = demos; I.base = base.error ? [] : base.data || [];
-      if (ehGestao()) { const cv = await sb.rpc("conversao_dados"); if (cv.error) { console.error(cv.error); I.convErro = true; } else { I.conv = cv.data; I.convErro = false; } }
+      I.pessoasCv = (pessoas.data || []).filter((x) => x.funcao === "sdr" || x.funcao === "vendedor"); I.convPor = {};
       I.em = Date.now();
     } catch (e) { console.error(e); I.erro = true; if (!silencioso) toast("Não deu para carregar os indicadores. Tente de novo."); }
     finally { I.carregando = false; if (S.view === "indicadores" || (S.view === "inicio" && ehGestor())) renderDados(); }

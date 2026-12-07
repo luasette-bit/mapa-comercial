@@ -549,3 +549,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - **PDF**: página 1 é o resumo de um minuto; o detalhe começa na página 2 (blocos com `quebra: true`).
 - **Conversão v2**: o funil conta administradoras (cada uma uma vez): tentei contatar → falei → demos → contratos. Quadro novo "Contatos do mês" (fora do funil) com ligações de administradora nova, follow-ups e mensagens, mês a mês, calculado no banco pela função `conversao_dados()` (Agendor + registros do sistema). Simulador da meta de demos em administradoras por mês.
 - Equipe: o botão de aprovar mostra a função da pessoa ("Aprovar como Gestor").
+
+## v165 — Conversão por pessoa
+- Seletor "De quem" na aba Conversão: Comercial (todos), cada SDR e cada vendedor (Carlos e Ivan, do pós-vendas, não entram).
+- SDR: as administradoras e contatos dela, as demos que agendou e os contratos que saíram delas. Vendedor: os contatos dele, as demos que apresentou (inclusive as que ele mesmo agendou) e os contratos dessas administradoras. No Comercial, cada demo e contrato conta uma vez.
+- Função `conversao_dados(p_quem uuid)` no banco (migração "conversao_dados_por_pessoa"); contatos do Agendor ficam com o responsável de lá; o Matheus (gestor) fica de fora.

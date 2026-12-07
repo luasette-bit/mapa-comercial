@@ -4232,3 +4232,6 @@ main > .pedaco > .lista, main > .lista { flex: none; }
 .cv-ckk.cv-forte { background: linear-gradient(135deg, #16306F, #2C63DB); }
 .cv-ckk.cv-forte b { color: #fff; } .cv-ckk.cv-forte span { color: #CFE0FA; } .cv-ckk.cv-forte small { color: #9DC4F5; }
 .cv-gr .cv-leg { margin-top: 10px; }
+.cv-quem { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -4px 0 14px; }
+.cv-quem .cv-abas { margin: 0; }
+.cv-duas.cv-uma { grid-template-columns: 1fr; }
