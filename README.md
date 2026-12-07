@@ -547,3 +547,5 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Tabela nova `atendimentos` (sql/2026-12-07_atendimentos.sql): todos leem; cada um registra e muda os seus; o Gestor muda todos. O último contato da carteira passa a contar os atendimentos.
 - **Relatórios** do vendedor e do pós-vendas refeitos para o Matheus: frase-resumo e 4 números comparados com o período anterior, quadro "Precisa da sua atenção" (insatisfeitos, atendimentos em aberto, pedidos urgentes, demos sem "como foi", propostas paradas), gráficos e detalhe. Botão para mandar o resumo no WhatsApp.
 - **PDF**: página 1 é o resumo de um minuto; o detalhe começa na página 2 (blocos com `quebra: true`).
+- **Conversão v2**: o funil conta administradoras (cada uma uma vez): tentei contatar → falei → demos → contratos. Quadro novo "Contatos do mês" (fora do funil) com ligações de administradora nova, follow-ups e mensagens, mês a mês, calculado no banco pela função `conversao_dados()` (Agendor + registros do sistema). Simulador da meta de demos em administradoras por mês.
+- Equipe: o botão de aprovar mostra a função da pessoa ("Aprovar como Gestor").

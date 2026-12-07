@@ -1,0 +1,4 @@
+-- v164: números da aba Conversão, calculados no banco (função conversao_dados(), só gestão).
+-- Contato = ligação ou anotação do Agendor (WhatsApp = mensagem; tarefas ficam de fora) ou contato registrado no sistema.
+-- A mesma administradora no mesmo dia conta uma vez. O primeiro contato de cada administradora é "nova"; os seguintes, follow-up.
+-- (texto completo aplicado pela migração "conversao_dados" no Supabase)
