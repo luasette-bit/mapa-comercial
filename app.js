@@ -695,6 +695,7 @@
         <form class="mapear-campo" data-acao="mapear-form" autocomplete="off">
           <div class="campo"><label for="f-mapear">Mapear cidade de ${esc(S.uf)}</label><input id="f-mapear" class="input" placeholder="Ex.: Santos" maxlength="80" value="${esc(S.mapeando ? S.mapeando.cidade : (S.cidade || ""))}" ${S.mapeando ? "disabled" : ""}></div>
           <button type="submit" class="btn btn-primario" ${S.mapeando ? "disabled" : ""}>${ICONE.pin} Mapear</button>
+          <button type="button" class="btn btn-sec" data-acao="mapear-estado" ${S.mapeando ? "disabled" : ""}>${ICONE.pin} Mapear o estado inteiro</button>
         </form>
         <button type="button" class="btn btn-sec" data-acao="exportar" ${filtrados(S.rows).length ? "" : "disabled"}>${ICONE.excel} Exportar Excel</button>
       </div>
@@ -6481,8 +6482,14 @@
         break;
       }
       case "mapear-estado": {
+        if (S.mapeando) break;
         if (!b.dataset.certeza) {
+          const uf = S.uf;
+          await cidadesIbge(uf);
+          if (uf !== S.uf) break;
+          if (!(IBGE.get(uf) || []).length) { toast("Não consegui carregar a lista de cidades agora. Tente de novo em instantes."); break; }
           const n = cidadesDoEstado().filter((c) => !c.mapeada && !c.semEmpresas).length;
+          if (!n) { toast(`Todas as cidades de ${ufNome(uf)} já foram mapeadas.`); break; }
           b.dataset.certeza = "1";
           b.innerHTML = `${ICONE.pin} Confirmar: procurar ${fmtN(n)} cidades (leva uns ${fmtN(Math.max(1, Math.ceil(n * 5 / 60)))} min; deixe esta aba aberta)`;
           break;
@@ -6544,7 +6551,17 @@
   });
   app.addEventListener("submit", async (ev) => {
     const f = ev.target;
-    if (f.dataset.acao === "mapear-form") { ev.preventDefault(); mapearCidade($("#f-mapear").value); }
+    if (f.dataset.acao === "mapear-form") {
+      ev.preventDefault();
+      const v = $("#f-mapear").value, k = norm(v).replace(/\s+/g, " ");
+      // pedido do estado inteiro digitado no campo: não procura uma cidade com esse nome
+      if (/^(todas?|todos?|tudo|todas as cidades|estado|estado (todo|inteiro)|o estado (todo|inteiro)|todo o estado|(o )?estado de .+|.+ (todo|inteiro|inteira)|(todo|toda) (o |a )?.+)$/.test(k)) {
+        const bt = f.querySelector('[data-acao="mapear-estado"]');
+        if (bt) { $("#f-mapear").value = ""; bt.click(); toast("Para mapear todas as cidades, confirme no botão Mapear o estado inteiro."); }
+        return;
+      }
+      mapearCidade(v);
+    }
     if (f.dataset.acao === "criar-usuario") {
       ev.preventDefault();
       const btn = f.querySelector("button"); btn.disabled = true;

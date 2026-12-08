@@ -558,3 +558,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v166 — Como ganhar da Condomob
 - Cartão "Como ganhar da Condomob" na ficha (mesmo modelo dos outros concorrentes): aviso de que a Condomob agora é a Superlógica (CNPJ incorporado em dez/2025; na proposta entra "estudo de conversão"), tabela falha deles × nossa solução, preço e contrato, o que fica onde e seis argumentos (queda de novembro/2026, suporte, Condomob agora é Superlógica, fiscal e DP, banco do condomínio, rotina no automático e receita para a adm).
 - Apelidos novos que viram "CondoMob": Condomob Financeiro, Condomob Social e Condomob Condomínios.
+
+## v167 — Mapear o estado inteiro à vista
+- Botão "Mapear o estado inteiro" ao lado do Mapear (antes só existia escondido dentro do seletor de cidade). No primeiro clique ele carrega as cidades do IBGE e mostra quantas faltam e quanto tempo leva; no segundo, começa (as cidades com mais empresas primeiro).
+- Se digitarem no campo "todas", "todo", "estado", "estado de Goiás", "Goiás todo" ou parecido, o sistema não procura uma cidade com esse nome: aciona o estado inteiro e pede a confirmação.
