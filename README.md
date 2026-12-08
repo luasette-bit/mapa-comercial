@@ -554,3 +554,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Seletor "De quem" na aba Conversão: Comercial (todos), cada SDR e cada vendedor (Carlos e Ivan, do pós-vendas, não entram).
 - SDR: as administradoras e contatos dela, as demos que agendou e os contratos que saíram delas. Vendedor: os contatos dele, as demos que apresentou (inclusive as que ele mesmo agendou) e os contratos dessas administradoras. No Comercial, cada demo e contrato conta uma vez.
 - Função `conversao_dados(p_quem uuid)` no banco (migração "conversao_dados_por_pessoa"); contatos do Agendor ficam com o responsável de lá; o Matheus (gestor) fica de fora.
+
+## v166 — Como ganhar da Condomob
+- Cartão "Como ganhar da Condomob" na ficha (mesmo modelo dos outros concorrentes): aviso de que a Condomob agora é a Superlógica (CNPJ incorporado em dez/2025; na proposta entra "estudo de conversão"), tabela falha deles × nossa solução, preço e contrato, o que fica onde e seis argumentos (queda de novembro/2026, suporte, Condomob agora é Superlógica, fiscal e DP, banco do condomínio, rotina no automático e receita para a adm).
+- Apelidos novos que viram "CondoMob": Condomob Financeiro, Condomob Social e Condomob Condomínios.
