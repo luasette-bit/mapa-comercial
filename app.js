@@ -6058,7 +6058,7 @@
       return `Demonstração ${pres} realizada: <b>${extenso(r.data, horaDe(r, f))}</b>`; };
     // capa
     const grande = dia ? `<b>${ddmm(P.ini)}</b> <small>${P.sub}</small>` : R.periodo === "semana" ? `<b>${ddmm(P.ini)}</b> – ${ddmm(somaDias(P.ini, 4))}` : `<b>${P.rotulo.split(" de ")[0]}</b> ${P.ini.slice(0, 4)}`;
-    add(`<section class="rp-capa"><p class="rp-t rp-sobre">${P.nome}</p><p class="rp-t rp-data">${grande}</p><p class="rp-subt">${dia ? "Resumo das atividades de prospecção e follow-ups realizadas no dia." : "Resumo das atividades de prospecção, follow-ups e oportunidades em andamento no período."}</p><p class="rp-quem"><b>${esc(quem || "")}</b>${donoAtual() === "todos" ? "" : " · SDR"} · PRG Software</p></section>`, 0);
+    add(`<section class="rp-capa${dia ? " rp-capa-dia" : ""}"><p class="rp-t rp-sobre">${P.nome}</p><p class="rp-t rp-data">${grande}</p><p class="rp-subt">${dia ? "Resumo das atividades de prospecção e follow-ups realizadas no dia." : "Resumo das atividades de prospecção, follow-ups e oportunidades em andamento no período."}</p><p class="rp-quem"><b>${esc(quem || "")}</b>${donoAtual() === "todos" ? "" : " · SDR"} · PRG Software</p></section>`, 0);
     // observações
     if (obs.length) { add(`<h2 class="rp-t rp-h">Observações ${P.curto}</h2>`, 9, true); add(`<div class="rp-obs">${obs.map((o) => `<div class="rp-card"><h3>${esc(o.titulo)}</h3><p>${esc(o.texto)}</p></div>`).join("")}</div>`, 0); }
     // resultados
@@ -6067,16 +6067,18 @@
     add(`<div class="rp-nums">${[["follow_up", "Follow-ups"], ["primeira_ligacao", "Novas administradoras"], ["sem_contato", "Sem contato"], ["demo_agendada", "Demos agendadas"], ["demo_realizada", "Demos realizadas"], ["negativa", "Negativas"]].map(([k, l]) => `<div><b>${fmtN(val(k))}</b><span>${l}</span></div>`).join("")}</div>`, 0);
     // ligações do dia (só no diário)
     if (dia) {
-      const todos = donoAtual() === "todos", cols = `<colgroup><col style="width:32%"><col style="width:17%"><col></colgroup>`;
-      add(`<h2 class="rp-t rp-h">Ligações do Dia</h2>`, 9, true);
+      const todos = donoAtual() === "todos";
+      const corDe = (r) => r.tipo === "sem_contato" ? ["#E0A100", "#FFF4D1", "#8A6300"] : RES[r.tipo]?.c === "s-errado" ? ["#D2402F", "#FBE3E0", "#A1281B"]
+        : r.tipo === "demo_agendada" || r.tipo === "demo_realizada" || r.tipo === "contrato" ? ["#3257B8", "#D5DCF6", "#1F2E7A"] : r.tipo === "anotacao" ? ["#9AA3B5", "#EEF1F7", "#4A5366"] : ["#1E9E5A", "#DDF2E5", "#1E7A46"];
+      const nOk = ordenados.filter((r) => r.tipo !== "sem_contato").length, nSc = ordenados.length - nOk;
+      add(`<h2 class="rp-t rp-h">Ligações do Dia</h2>${ordenados.length ? `<div class="rp-lig-res">${nOk ? `<span style="background:#DDF2E5;color:#1E7A46">${nOk} ${nOk === 1 ? "contato realizado" : "contatos realizados"}</span>` : ""}${nSc ? `<span style="background:#FFF4D1;color:#8A6300">${nSc} sem contato</span>` : ""}</div>` : ""}`, 9, true);
       if (!ordenados.length) add(`<p class="rp-vazio">Nenhuma ligação registrada neste dia.</p>`, 0);
-      else {
-        add(`<table class="rp-tab rp-tab-cab">${cols}<thead><tr><th>Administradora</th><th>Resultado</th><th>Anotação</th></tr></thead></table>`, 0, true);
-        ordenados.forEach((r, i) => { const f = L.fichaPorId.get(r.ficha_id) || {};
-          const tipo = contaComoContato(r) ? (r.nova ? "Contato novo" : "Follow-up") : r.tipo === "sem_contato" ? "Sem contato" : "";
-          const sub = [[f.cidade, f.uf].filter(Boolean).join(" - "), tipo, todos ? nomePessoa(r.usuario_id) : ""].filter(Boolean).map(esc).join(" · ");
-          add(`<table class="rp-tab${i === ordenados.length - 1 ? " rp-tab-fim" : ""}">${cols}<tbody><tr><td><b>${esc(f.nome || "")}</b>${sub ? `<small>${sub}</small>` : ""}</td><td><span class="rp-sel ${RES[r.tipo]?.c === "s-errado" ? "rp-no" : ""}">${esc(rotuloReg(r))}</span></td><td>${esc(r.texto || "")}</td></tr></tbody></table>`, 0, i < ordenados.length - 1 && false); });
-      }
+      else ordenados.forEach((r, i) => { const f = L.fichaPorId.get(r.ficha_id) || {}, [c, fu, tx] = corDe(r);
+        const tipo = contaComoContato(r) ? (r.nova ? "Contato novo" : "Follow-up") : "";
+        const canal = r.canal && r.canal !== "ligacao" ? CANAL[r.canal] : "Ligação";
+        const sub = [[f.cidade, f.uf].filter(Boolean).join(" - "), tipo, canal, todos ? nomePessoa(r.usuario_id) : ""].filter(Boolean).map(esc).join(" · ");
+        const texto = String(r.texto || "").trim().replace(/\n\s*\n+/g, "\n");
+        add(`<div class="rp-lig" style="--c:${c};--f:${fu};--t:${tx}"><div class="rp-lig-cab"><div><b>${esc(f.nome || "")}</b>${sub ? `<small>${sub}</small>` : ""}</div><span class="rp-lig-sel">${esc(rotuloRes(r) + envioTxt(r))}</span></div>${texto ? `<p>${esc(texto)}</p>` : ""}</div>`, i ? 3 : 3.5); });
     }
     // em destaque: agendadas | realizadas, em linhas de dois
     const cAg = ag.map((r) => { const f = L.fichaPorId.get(r.ficha_id); return f ? pdfCartao(f, fmtD(f, r, "ag")) : ""; }).filter(Boolean);

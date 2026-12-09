@@ -601,3 +601,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v174 — Ficha: Pesquisar no Google e Copiar nome
 - Embaixo do nome da administradora, dois botões: "Pesquisar no Google" (abre o Google numa aba nova já pesquisando "Nome - Cidade - UF") e "Copiar nome" (copia "Nome - Cidade - UF"; o botão mostra "Copiado!").
+
+## v175 — PDF do relatório com espaço bem usado
+- Ligações do Dia viraram cartões na largura toda: nome da administradora em destaque, cidade · contato novo/follow-up · canal embaixo, resultado numa etiqueta à direita e a anotação inteira abaixo.
+- Faixa colorida por resultado (verde contato realizado, amarelo sem contato, vermelho negativa, azul demo/contrato) e resumo "X contatos realizados · Y sem contato".
+- Os 6 números de resultado ficam numa linha só (diário, semanal e mensal); capa do diário mais baixa.
