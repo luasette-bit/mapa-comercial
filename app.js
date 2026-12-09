@@ -7335,7 +7335,7 @@
       <div class="pr-caixa"><textarea id="pr-msg" class="pr-texto" aria-label="Informações da proposta" spellcheck="false">${esc(P.msg)}</textarea>
       <div class="pr-dica" ${tem ? "hidden" : ""}><span class="pr-dica-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4h6v3H9zM9 11h6M9 15h4"/></svg></span><b>Cole aqui as informações da proposta</b><span>Não precisa arrumar nada.</span></div></div>
       <div id="pr-avisos">${prAvisos()}</div>
-      <details class="pr-corrigir" open><summary>Algo errado? Corrigir antes de baixar</summary>
+      <details class="pr-corrigir" open><summary>Algo errado? Corrigir antes de montar</summary>
       <div class="pr-cli"><span class="pr-sec">Tipo de cliente <span class="pr-sec-obs">${P.clienteManual ? "escolhido por você" : tem ? "reconhecido pelas informações" : ""}</span></span><div class="op-seg pr-cli-seg" role="radiogroup" aria-label="Tipo de cliente">${PR_CLIENTES.map(([k, l]) => `<button type="button" role="radio" data-acao="pr-cliente" data-v="${k}" aria-checked="${P.cliente === k}" aria-pressed="${P.cliente === k}">${l}</button>`).join("")}</div></div>
       <div class="pr-grade"><div class="campo"><label for="pr-adm">${prCliente(P)}</label><input id="pr-adm" class="input" ${P.cliente === "pf" ? "" : 'list="pr-lista-adm"'} value="${esc(P.adm)}" autocomplete="off"><datalist id="pr-lista-adm">${prAdms().map((x) => `<option value="${esc(x.nome)}">`).join("")}</datalist></div>
       ${P.tipo === "scc" ? `<div class="campo"><label for="pr-sis">Sistema que usa hoje</label><input id="pr-sis" class="input" value="${esc(P.sis)}"></div>
@@ -7401,7 +7401,7 @@
   function prAvisos() { // embaixo da caixa: o que não deu para ler e o que falta saber
     const P = S.pr; if (!P.msg.trim()) return "";
     const { d } = prDados(), out = [];
-    if (!P.adm) out.push("Diga para qual administradora é a proposta em <b>Corrigir antes de baixar</b>.");
+    if (!P.adm) out.push("Diga para qual administradora é a proposta em <b>Corrigir antes de montar</b>.");
     if (d.naoEntendi.length) out.push(`<b>Não entendi estas linhas, elas não entram:</b> ${d.naoEntendi.map(esc).join(" · ")}`);
     const novos = d.itens.filter((i) => i.novo); if (novos.length) out.push(`Item novo, confira: ${novos.map((i) => esc(i.rotulo.replace(/:$/, ""))).join(", ")}.`);
     return out.map((t) => `<p class="pr-aviso">${t}</p>`).join("");
@@ -7430,7 +7430,7 @@
       ${anteriores.length ? `<p class="t12 fraco" style="margin:0">Já tem ${anteriores.length === 1 ? "1 proposta" : anteriores.length + " propostas"} de ${esc(nomeT)} para ela (a última em ${ddmmaaaa(String(anteriores[0].criado_em).slice(0, 10))}). Esta vira a versão ${anteriores.length + 1}.</p>` : ""}
       <div><div class="pr-sec">De onde veio o cliente <span class="pr-sec-obs">${P.origemManual ? "escolhido por você" : P.ficha ? "pela demo da ficha" : "sem ficha: confira"}</span></div><div class="op-seg pr-orig" role="radiogroup" aria-label="De onde veio o cliente">${Object.entries(PR_ORIG).map(([k, l]) => `<button type="button" role="radio" data-acao="pr-origem" data-v="${k}" aria-checked="${o === k}" aria-pressed="${o === k}">${l}</button>`).join("")}</div></div>
       ${P.feita ? `<div class="pr-pronta"><span><b>Proposta pronta.</b> Já está nas propostas feitas.</span><button type="button" class="mini" data-acao="pr-aba" data-v="feitas">Ver</button></div>` : ""}
-      </div><button type="button" class="pr-baixar" data-acao="pr-gerar" ${P.gerando || !P.adm || semMod ? "disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>${P.gerando ? "Montando…" : semMod ? `Falta o modelo de ${esc(nomeT)}` : "Baixar PowerPoint"}</button>`;
+      </div><button type="button" class="pr-baixar" data-acao="pr-gerar" ${P.gerando || !P.adm || semMod ? "disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>${P.gerando ? "Montando…" : semMod ? `Falta o modelo de ${esc(nomeT)}` : "Montar e revisar"}</button>`;
   }
   function prAtualizar() { const r = $("#pr-res"); if (!r) return; r.innerHTML = prResultado(); const tem = !!S.pr.msg.trim(); const d = $(".pr-dica"); if (d) d.hidden = tem; const n = $("#pr-num2"); if (n) n.classList.toggle("pr-num-ok", tem); const av = $("#pr-avisos"); if (av) av.innerHTML = prAvisos(); }
   function prDetectar() {
@@ -7467,6 +7467,162 @@
     } catch (e) { console.error(e); toast(/not.?found|404|Object/i.test(String(e?.message || e)) ? "O modelo da proposta ainda não foi enviado." : "Não deu para montar a proposta. Tente de novo."); }
     finally { P.gerando = false; if (S.view === "propostas") prAtualizar(); }
   }
+  /* ---- Propostas: revisar o documento inteiro antes de oficializar.
+     Montar → abre por cima com os campos editáveis e todos os slides; cada mudança refaz o documento.
+     Oficializar → grava o PowerPoint na pasta escolhida (Chrome/Edge: escolhida uma vez, fica guardada) e registra em Propostas feitas.
+     Fechar sem oficializar → nada fica salvo. */
+  const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+  const PRV_FONTES = (() => {
+    const u = (p, w) => `https://cdn.jsdelivr.net/npm/@fontsource/${p}@5/files/${p}-latin-${w}-normal.woff2`;
+    const f = (fam, p, w, peso = w) => `@font-face{font-family:"${fam}";font-weight:${peso};font-display:swap;src:url(${u(p, w)}) format("woff2")}`;
+    return [f("Lexend", "lexend", 300), f("Lexend", "lexend", 400), f("Lexend", "lexend", 600), f("Lexend", "lexend", 700),
+      f("Lexend Light", "lexend", 300, 400), f("Lexend Light", "lexend", 400, 700), f("Lexend SemiBold", "lexend", 600, 400), f("Lexend SemiBold", "lexend", 700, 700),
+      f("Montserrat", "montserrat", 400), f("Montserrat", "montserrat", 700), f("Inter", "inter", 400), f("Inter", "inter", 600), f("Inter", "inter", 700),
+      f("Inter SemiBold", "inter", 600, 400), f("Inter SemiBold", "inter", 700, 700)].join("");
+  })();
+  let prvLib = null;
+  function prvCarregarLib() {
+    if (!document.getElementById("prv-fontes")) { const st = document.createElement("style"); st.id = "prv-fontes"; st.textContent = PRV_FONTES; document.head.appendChild(st); }
+    if (window.pptxPreview) return Promise.resolve(window.pptxPreview);
+    if (prvLib) return prvLib;
+    prvLib = new Promise((ok, erro) => {
+      const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/pptx-preview@1.0.7/dist/pptx-preview.umd.js";
+      s.onload = () => (window.pptxPreview ? ok(window.pptxPreview) : erro(new Error("sem lib")));
+      s.onerror = () => { prvLib = null; s.remove(); erro(new Error("rede")); };
+      document.head.appendChild(s);
+    });
+    return prvLib;
+  }
+  // a pasta escolhida fica guardada no navegador (IndexedDB)
+  const prvIdb = () => new Promise((ok, erro) => { const r = indexedDB.open("mc-arquivos", 1); r.onupgradeneeded = () => r.result.createObjectStore("h"); r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error); });
+  async function prvGuardado(k, v) {
+    const db = await prvIdb();
+    return new Promise((ok, erro) => { const tx = db.transaction("h", v === undefined ? "readonly" : "readwrite"), st = tx.objectStore("h"); const q = v === undefined ? st.get(k) : st.put(v, k); q.onsuccess = () => ok(q.result); q.onerror = () => erro(q.error); });
+  }
+  async function prvPasta(trocar) {
+    if (!window.showDirectoryPicker) return null;
+    let h = trocar ? null : await prvGuardado("pasta-propostas").catch(() => null);
+    if (h) { let p = await h.queryPermission({ mode: "readwrite" }); if (p !== "granted") p = await h.requestPermission({ mode: "readwrite" }); if (p === "granted") return h; }
+    h = await window.showDirectoryPicker({ id: "propostas", mode: "readwrite", startIn: "documents" });
+    await prvGuardado("pasta-propostas", h).catch(() => {});
+    return h;
+  }
+  // não apaga proposta que já está na pasta: a nova ganha "(2)", "(3)"…
+  async function prvGravar(pasta, nome, blob) {
+    let n = nome, i = 1;
+    for (;;) { try { await pasta.getFileHandle(n + ".pptx"); i++; n = `${nome} (${i})`; } catch { break; } }
+    const fh = await pasta.getFileHandle(n + ".pptx", { create: true }), w = await fh.createWritable(); await w.write(blob); await w.close();
+    return n + ".pptx";
+  }
+  S.prv = null;
+  function prRevisar() {
+    const P = S.pr; if (S.prv) return;
+    const { d, dados } = prDados(); if (!dados.administradora) { toast("Diga para qual administradora é a proposta."); return; }
+    if (!d.mensal && !d.adesao && !d.itens.length) { toast("Não achei valores. Confira se colou as informações da proposta, com adesão e mensalidade."); return; }
+    S.prv = { dados: JSON.parse(JSON.stringify({ ...dados, itens: dados.itens || [] })), d, tipo: P.tipo, origem: prOrigem(), ficha: P.ficha, msg: P.msg, r: null, gerando: true, erro: "", pastaNome: "" };
+    prvAbrir(); prvMontar();
+    prvGuardado("pasta-propostas").then((h) => { if (S.prv && h) { S.prv.pastaNome = h.name; prvRodape(); } }).catch(() => {});
+  }
+  function prvAbrir() {
+    let el = document.getElementById("prv"); if (!el) { el = document.createElement("div"); el.id = "prv"; el.className = "prv-fundo"; document.body.appendChild(el); }
+    el.innerHTML = `<div class="prv" role="dialog" aria-modal="true" aria-labelledby="prv-tit">
+      <header class="prv-cab"><div class="prv-cab-tx"><span class="prv-olho">Revise antes de oficializar</span><h2 id="prv-tit">${esc(S.prv.dados.administradora)}</h2></div>
+        <div class="prv-cab-bt"><button type="button" class="btn btn-sec" data-acao="prv-fechar">Fechar sem salvar</button><button type="button" class="btn btn-primario" data-acao="prv-oficializar" id="prv-ok" disabled>Oficializar e salvar</button></div></header>
+      <div class="prv-corpo"><aside class="prv-campos" id="prv-campos" aria-label="Campos da proposta"></aside>
+        <section class="prv-doc-col" aria-label="Documento"><div class="prv-status" id="prv-status" role="status"></div><div id="prv-doc" class="prv-doc"></div></section></div>
+      <footer class="prv-rodape" id="prv-rodape"></footer></div>`;
+    document.body.classList.add("prv-aberto"); prvCampos(); prvRodape(); prvStatus();
+  }
+  function prvFechar() { const el = document.getElementById("prv"); if (el) el.remove(); document.body.classList.remove("prv-aberto"); if (S.prv) clearTimeout(S.prv.espera); S.prv = null; }
+  function prvCampos() {
+    const R = S.prv, D = R.dados, el = $("#prv-campos"); if (!el) return;
+    const c = (id, rot, v, dica, area) => `<label class="prv-campo"><span>${rot}</span>${area ? `<textarea class="input" data-prv="${id}" rows="2">${esc(v || "")}</textarea>` : `<input class="input" data-prv="${id}" value="${esc(v || "")}" autocomplete="off">`}${dica != null ? `<small id="prv-dica-${id}">${dica}</small>` : ""}</label>`;
+    el.innerHTML = `<h3>Cliente</h3>${c("administradora", "Nome na proposta", D.administradora)}
+      <h3>Adesão</h3>${c("adesao", "Valor à vista", D.adesao, prvDicaAdesao())}
+      ${c("condAdesao", "Condição (aparece em destaque)", D.condAdesao, "Ex.: 50% de desconto para fechamento em dezembro. Vazio: não aparece.")}
+      ${c("adesaoDe", "Valor cheio (De … por …)", D.adesaoDe, "Vazio: não mostra o De/por.")}
+      <h3>Mensalidade</h3>${c("mensal", "Valor por mês", D.mensal)}${c("notaMensal", "Regra de unidades", D.notaMensal, null, true)}
+      ${D.condoconta || D.directbank ? `<h3>Tarifas</h3>${D.condoconta ? c("condoconta", "CondoConta", D.condoconta.tarifa) : ""}${D.directbank ? c("directbank", "DirectBank", D.directbank.tarifa) : ""}` : ""}
+      ${D.appCustomizacao ? `<h3>Aplicativo</h3>${c("appCustomizacao", "Customização do app", D.appCustomizacao)}` : ""}
+      <h3>Adicionais</h3><div class="prv-itens">${D.itens.length ? D.itens.map((it, i) => `<div class="prv-item"><input class="input" data-prv-item="${i}" data-c="rotulo" value="${esc(it.rotulo)}" aria-label="Nome do item"><input class="input" data-prv-item="${i}" data-c="valor" value="${esc(it.valor)}" aria-label="Valor de ${esc(it.rotulo)}"><button type="button" class="prv-x" data-acao="prv-item-tirar" data-i="${i}" aria-label="Tirar ${esc(it.rotulo)}">✕</button></div>`).join("") : '<p class="t12 fraco">Nenhum adicional.</p>'}</div>
+      <button type="button" class="mini" data-acao="prv-item-novo">+ Adicionar item</button>
+      <p class="prv-nota">Cada mudança refaz o documento ao lado. Tirar o CheckPay tira também os slides dele.</p>`;
+  }
+  function prvDicaAdesao() { const ca = Propostas.calcAdesao(S.prv?.dados.adesao); return ca ? `No slide: ${esc(ca.parcelado)} (com 10%) ou ${esc(ca.vista)} à vista.` : "Sem valor: escreva Isenta ou o valor."; }
+  function prvStatus() {
+    const R = S.prv, el = $("#prv-status"), ok = $("#prv-ok"); if (!R || !el) return;
+    if (ok) ok.disabled = !!(R.gerando || !R.r || R.salvando);
+    el.innerHTML = R.gerando ? `<span class="prv-girando" aria-hidden="true"></span> Montando o documento…`
+      : R.erro ? `<span class="prv-erro">${esc(R.erro)}</span>`
+      : R.r ? `<b>${fmtN(R.r.slides)} slides</b> · confira tudo antes de oficializar${R.r.avisos.length ? `<span class="prv-aviso">${R.r.avisos.map(esc).join(" ")}</span>` : ""}` : "";
+  }
+  function prvRodape() {
+    const R = S.prv, el = $("#prv-rodape"); if (!R || !el) return;
+    el.innerHTML = !window.showDirectoryPicker ? `Este navegador não salva direto na pasta: o arquivo vai para Downloads. No Chrome ou no Edge ele vai direto para a pasta Propostas.`
+      : R.pastaNome ? `Salva na pasta <b>${esc(R.pastaNome)}</b> · <button type="button" class="prv-link" data-acao="prv-pasta">trocar pasta</button> · Depois, para o PDF: abra no PowerPoint e use Arquivo › Exportar › PDF.`
+      : `Na primeira vez, o Chrome pergunta onde salvar: escolha a pasta <b>Propostas</b>. Depois ele lembra sozinho.`;
+  }
+  async function prvMontar() {
+    const R = S.prv; if (!R) return; const vez = (R.vez = (R.vez || 0) + 1);
+    R.gerando = true; prvStatus();
+    try {
+      const dados = { ...R.dados, administradora: String(R.dados.administradora || "").trim() };
+      const r = await Propostas.gerarProposta(await prModelo(R.tipo || "scc"), dados, { JSZip: window.JSZip, tipo: "arraybuffer" });
+      if (S.prv !== R || vez !== R.vez) return;
+      R.r = r; R.erro = ""; R.gerando = false; prvStatus();
+      const tit = $("#prv-tit"); if (tit) tit.textContent = r.nome;
+      const lib = await prvCarregarLib(); if (S.prv !== R || vez !== R.vez) return;
+      const box = $("#prv-doc"); if (!box) return;
+      const larg = Math.max(320, Math.min(900, box.clientWidth - 24)), y = box.scrollTop;
+      const novo = document.createElement("div"); novo.className = "prv-slides";
+      const pv = lib.init(novo, { width: larg, height: Math.round((larg * 9) / 16), mode: "list" });
+      await pv.preview(r.arquivo.slice(0));
+      if (S.prv !== R || vez !== R.vez) return;
+      box.replaceChildren(novo); box.scrollTop = y;
+    } catch (e) {
+      console.error(e); if (S.prv !== R || vez !== R.vez) return;
+      R.erro = /rede|sem lib/.test(String(e?.message)) ? "Não consegui mostrar os slides agora (confira a internet). O documento foi montado e pode ser oficializado." : /not.?found|404|Object/i.test(String(e?.message || e)) ? "O modelo dessa proposta ainda não foi enviado." : "Não deu para montar a proposta com esses dados. Confira os valores.";
+      if (!/rede|sem lib/.test(String(e?.message))) R.r = null;
+    } finally { if (S.prv === R && vez === R.vez) { R.gerando = false; prvStatus(); const dh = $("#prv-dica-adesao"); if (dh) dh.innerHTML = prvDicaAdesao(); } }
+  }
+  const prvMontarLogo = (ms) => { const R = S.prv; if (!R) return; clearTimeout(R.espera); R.espera = setTimeout(prvMontar, ms); };
+  async function prvOficializar(b) {
+    const R = S.prv; if (!R || R.salvando) return;
+    if (!R.r || R.gerando) { toast("Espere o documento terminar de montar."); return; }
+    let pasta = null;
+    try { pasta = await prvPasta(false); }
+    catch (e) { if (e?.name === "AbortError") { toast("Escolha a pasta Propostas para salvar."); return; } console.error(e); }
+    R.salvando = true; prvStatus(); b.textContent = "Salvando…";
+    const blob = new Blob([R.r.arquivo], { type: PPTX_MIME }), nome = R.r.nome.replace(/[\\/:*?"<>|]+/g, "-").trim();
+    try {
+      let onde;
+      if (pasta) { const arq = await prvGravar(pasta, nome, blob); onde = `na pasta ${pasta.name} (${arq})`; R.pastaNome = pasta.name; }
+      else { prBaixar(blob, nome); onde = "nos Downloads"; }
+      const D = R.dados;
+      const { error } = await sb.from("propostas").insert({ tipo: R.tipo, origem: R.origem, ficha_id: R.ficha, administradora: String(D.administradora || "").trim(), mensagem: R.msg, dados: D, mensal: D.mensal || null, adesao: D.adesao || null, slides: R.r.slides, usuario_id: S.user.id });
+      prvFechar();
+      if (error) { console.error(error); toast(`Salvei ${onde}, mas não deu para registrar em Propostas feitas.`); }
+      else { S.pr.feita = true; toast(`Proposta oficializada: salva ${onde} e em Propostas feitas.`); }
+      await carregarPropostas(); if (S.view === "propostas") prAtualizar();
+    } catch (e) { console.error(e); toast("Não deu para salvar o arquivo. Tente de novo."); R.salvando = false; b.textContent = "Oficializar e salvar"; prvStatus(); }
+  }
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest?.("#prv [data-acao]"), R = S.prv; if (!b || !R) return;
+    switch (b.dataset.acao) {
+      case "prv-fechar": prvFechar(); break;
+      case "prv-oficializar": prvOficializar(b); break;
+      case "prv-pasta": prvPasta(true).then((h) => { if (S.prv && h) { S.prv.pastaNome = h.name; prvRodape(); } }, (e) => { if (e?.name !== "AbortError") console.error(e); }); break;
+      case "prv-item-tirar": R.dados.itens.splice(+b.dataset.i, 1); prvCampos(); prvMontarLogo(0); break;
+      case "prv-item-novo": R.dados.itens.push({ rotulo: "Novo item:", valor: "", novo: true }); prvCampos(); { const ins = document.querySelectorAll("#prv [data-prv-item]"); ins[ins.length - 2]?.select(); } break;
+    }
+  });
+  document.addEventListener("input", (ev) => {
+    const t = ev.target, R = S.prv; if (!R || !t.closest?.("#prv")) return; const D = R.dados;
+    if (t.dataset.prv) { const k = t.dataset.prv; if (k === "condoconta" || k === "directbank") D[k] = { ...(D[k] || {}), tarifa: t.value }; else D[k] = t.value; if (k === "adesao") { const dh = $("#prv-dica-adesao"); if (dh) dh.innerHTML = prvDicaAdesao(); } }
+    else if (t.dataset.prvItem != null) { const it = D.itens[+t.dataset.prvItem]; if (it) it[t.dataset.c] = t.value; }
+    else return;
+    prvMontarLogo(800);
+  });
   async function prEnviarModelo(arq) {
     const P = S.pr; if (!arq) return;
     if (!/\.pptx$/i.test(arq.name)) { toast("Envie um arquivo do PowerPoint (.pptx)."); return; }
@@ -7501,7 +7657,7 @@
   app.addEventListener("change", (ev) => { if (ev.target.id === "pr-modelo") prEnviarModelo(ev.target.files[0]); });
   app.addEventListener("click", async (ev) => {
     const b = ev.target.closest("[data-acao]"); if (!b || !b.dataset.acao.startsWith("pr-")) return;
-    if (b.dataset.acao === "pr-gerar") prGerar();
+    if (b.dataset.acao === "pr-gerar") prRevisar();
     else if (b.dataset.acao === "pr-aba") { S.pr.aba = b.dataset.v; render(); window.scrollTo(0, 0); }
     else if (b.dataset.acao === "pr-orig") { S.pr.orig = b.dataset.v; S.pr.prod = "todos"; render(); }
     else if (b.dataset.acao === "pr-origem") { S.pr.origem = b.dataset.v; S.pr.origemManual = true; prAtualizar(); }

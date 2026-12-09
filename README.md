@@ -586,3 +586,10 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Com "X% de desconto", o sistema calcula o valor cheio: "De R$ 3.000,00 por R$ 1.500,00".
 - No slide de Investimento, a condição entra numa linha própria em destaque (azul claro, negrito), embaixo do à vista; o resumo da tela também mostra a condição.
 - Nome da administradora: "Adm" e parecidos não identificam ninguém, e com o nome escrito na mensagem toda palavra que identifica tem de estar no nome da ficha ("Dama Adm" não casa mais com "ADM Administradora de Condomínios Eireli").
+
+## v172 — Propostas: revisar antes de oficializar
+- O botão virou "Montar e revisar": abre por cima da tela a proposta inteira, slide por slide (visualização com pptx-preview, carregada do jsDelivr, com as fontes do modelo), e ao lado os campos editáveis: nome, adesão à vista, condição em destaque, valor cheio (De/por), mensalidade e regra de unidades, tarifas, customização do app e adicionais (editar, tirar, adicionar).
+- Cada mudança refaz o documento em menos de um segundo.
+- "Oficializar e salvar": grava o PowerPoint direto na pasta escolhida (Chrome/Edge; a pasta é escolhida na primeira vez e fica guardada no navegador; arquivo repetido ganha "(2)") e registra em Propostas feitas, com os dados revisados. Fora do Chrome/Edge, baixa para Downloads.
+- "Fechar sem salvar": nada fica salvo.
+- O PDF continua manual: abrir no PowerPoint e Arquivo › Exportar › PDF.
