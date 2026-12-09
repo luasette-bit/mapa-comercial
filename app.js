@@ -351,6 +351,15 @@
     if (error) { console.error(error); return; }
     if (reg.google) reg.google.status = "descartado"; atualizarCanais(id);
   }, true);
+  // "Nome - Cidade - UF", para colar no Google ou no WhatsApp
+  const nomeComCidade = (f) => [String(f.nome || "").trim().replace(/[.\s]+$/, ""), f.cidade, f.uf].filter(Boolean).join(" - ");
+  document.addEventListener("click", async (ev) => {
+    const b = ev.target.closest?.('[data-acao="fc-copiar-nome"]'); if (!b) return;
+    const t = b.dataset.txt || "";
+    try { await navigator.clipboard.writeText(t); }
+    catch { const x = document.createElement("textarea"); x.value = t; x.style.position = "fixed"; x.style.opacity = "0"; document.body.appendChild(x); x.select(); try { document.execCommand("copy"); } catch { /* */ } x.remove(); }
+    const tx = b.lastChild; const antes = tx.textContent; tx.textContent = "Copiado!"; b.classList.add("ok"); setTimeout(() => { tx.textContent = antes; b.classList.remove("ok"); }, 1600);
+  });
   function blocoCanais(f, emp, contatos, carregando) {
     const reg = S.fx.cache.get(f.id), g = reg?.google;
     const { tels: todos, mails } = canaisDaFicha(f, emp, contatos);
@@ -3845,6 +3854,7 @@
         <div class="fc-id">
           <p class="fc-olho">Ficha da administradora${ro ? ` · ${esc(nomePessoa(f.usuario_id))}` : ""}</p>
           <h2 class="fc-nome">${esc(f.nome)}</h2>
+          <div class="fc-busca"><a class="fc-busca-b" href="https://www.google.com/search?q=${encodeURIComponent(nomeComCidade(f))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Pesquisar no Google</a><button type="button" class="fc-busca-b" data-acao="fc-copiar-nome" data-txt="${esc(nomeComCidade(f))}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Copiar nome</button></div>
           <div class="fc-selos"><span class="fc-selo fc-selo-etapa">${esc(ef.nome)}</span>${f.cidade ? `<span class="fc-selo">${esc([f.cidade, f.uf].filter(Boolean).join(" - "))}</span>` : ""}${ef.negocio?.valor ? `<span class="fc-selo">${moeda(ef.negocio.valor)}</span>` : ""}${f.sistema ? `<span class="fc-selo">${esc(f.sistema)}</span>` : ""}${f.qtd_condominios ? `<span class="fc-selo">${fmtN(f.qtd_condominios)} condomínios</span>` : ""}${fezDemo(f) && f.funil !== "demonstracao" ? '<span class="fc-selo">Fez demonstração</span>' : ""}</div>
         </div>
         <div class="fc-lado">

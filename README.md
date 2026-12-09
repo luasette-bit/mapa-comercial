@@ -598,3 +598,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - No visor do estado, "Já falei", "Tentei, não falei", "Demo" e "Sem interesse" (legenda) e os cartões "já tentei contato" e "viraram demo" são clicáveis: a lista mostra só essas administradoras, de todas as cidades juntas, com a cidade em etiqueta, donos, último contato e botões; as mais recentes primeiro; busca por nome, cidade ou dono.
 - "X de Y cidades começadas" mostra só as cidades já começadas.
 - Volta com "✕ Voltar para [cidade]", clicando de novo no mesmo número ou escolhendo uma cidade. "Nunca tentei" não clica (é quase a lista toda).
+
+## v174 — Ficha: Pesquisar no Google e Copiar nome
+- Embaixo do nome da administradora, dois botões: "Pesquisar no Google" (abre o Google numa aba nova já pesquisando "Nome - Cidade - UF") e "Copiar nome" (copia "Nome - Cidade - UF"; o botão mostra "Copiado!").
