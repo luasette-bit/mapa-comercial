@@ -6057,8 +6057,8 @@
       if (tipo === "ag") { const dt = f.demo_em ? localSP(f.demo_em) : ""; return dt ? `Demonstração ${pres} agendada: <b>${extenso(dt.slice(0, 10), dt.slice(11, 16))}</b>` : `Agendada em ${ddmm(r.data)}`; }
       return `Demonstração ${pres} realizada: <b>${extenso(r.data, horaDe(r, f))}</b>`; };
     // capa
-    const grande = dia ? `<b>${ddmm(P.ini)}</b> <small>${P.sub}</small>` : R.periodo === "semana" ? `<b>${ddmm(P.ini)}</b> – ${ddmm(somaDias(P.ini, 4))}` : `<b>${P.rotulo.split(" de ")[0]}</b> ${P.ini.slice(0, 4)}`;
-    add(`<section class="rp-capa${dia ? " rp-capa-dia" : ""}"><p class="rp-t rp-sobre">${P.nome}</p><p class="rp-t rp-data">${grande}</p><p class="rp-subt">${dia ? "Resumo das atividades de prospecção e follow-ups realizadas no dia." : "Resumo das atividades de prospecção, follow-ups e oportunidades em andamento no período."}</p><p class="rp-quem"><b>${esc(quem || "")}</b>${donoAtual() === "todos" ? "" : " · SDR"} · PRG Software</p></section>`, 0);
+    const grande = dia ? `${ddmmaaaa(P.ini)}</p><p class="rp-dsem">${esc(String(P.sub || "").replace(/^./, (c) => c.toUpperCase()))}` : R.periodo === "semana" ? `<b>${ddmm(P.ini)}</b> – ${ddmm(somaDias(P.ini, 4))}` : `<b>${P.rotulo.split(" de ")[0]}</b> ${P.ini.slice(0, 4)}`;
+    add(`<section class="rp-capa${dia ? " rp-capa-dia" : ""}"><p class="rp-t rp-sobre">${P.nome}</p><p class="rp-t rp-data">${grande}</p><p class="rp-subt">${dia ? "Resumo das atividades de prospecção e follow-ups realizadas no dia." : "Resumo das atividades de prospecção, follow-ups e oportunidades em andamento no período."}</p><p class="rp-quem"><b>${esc(quem || "")}</b>${donoAtual() === "todos" ? "" : " · SDR"} · PRG Software · Grupo WorkOffice</p></section>`, 0);
     // observações
     if (obs.length) { add(`<h2 class="rp-t rp-h">Observações ${P.curto}</h2>`, 9, true); add(`<div class="rp-obs">${obs.map((o) => `<div class="rp-card"><h3>${esc(o.titulo)}</h3><p>${esc(o.texto)}</p></div>`).join("")}</div>`, 0); }
     // resultados
@@ -6108,10 +6108,8 @@
     return { B, P, quem };
   }
   function pdfFontes() {
-    if (!document.getElementById("rp-fontes")) document.head.insertAdjacentHTML("beforeend", '<link id="rp-fontes" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sora:wght@400;600;700&display=block">');
-    const esp = ["600 20px Sora", "700 20px Sora", "400 20px Sora", "400 12px 'Plus Jakarta Sans'", "500 12px 'Plus Jakarta Sans'", "600 12px 'Plus Jakarta Sans'", "700 12px 'Plus Jakarta Sans'"];
-    const pronto = new Promise((ok) => { const l = document.getElementById("rp-fontes"); if (l.sheet) ok(); else { l.addEventListener("load", ok, { once: true }); l.addEventListener("error", ok, { once: true }); } })
-      .then(() => Promise.all(esp.map((f) => document.fonts.load(f).catch(() => null))));
+    const esp = ["400 12px Poppins", "500 12px Poppins", "600 12px Poppins", "700 12px Poppins"];
+    const pronto = document.fonts.ready.then(() => Promise.all(esp.map((f) => document.fonts.load(f).catch(() => null))));
     return Promise.race([pronto, new Promise((ok) => setTimeout(ok, 4000))]);
   }
   async function baixarPdf() {

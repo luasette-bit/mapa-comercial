@@ -606,3 +606,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Ligações do Dia viraram cartões na largura toda: nome da administradora em destaque, cidade · contato novo/follow-up · canal embaixo, resultado numa etiqueta à direita e a anotação inteira abaixo.
 - Faixa colorida por resultado (verde contato realizado, amarelo sem contato, vermelho negativa, azul demo/contrato) e resumo "X contatos realizados · Y sem contato".
 - Os 6 números de resultado ficam numa linha só (diário, semanal e mensal); capa do diário mais baixa.
+
+## v176 — PDF dos relatórios com a cara do site
+- Fonte Poppins (a mesma do sistema) em todo o PDF, com os azuis do sistema.
+- Capa como a tela: cartão branco, "Relatório Diário", data completa grande em negrito, dia da semana embaixo, "PRG Software · Grupo WorkOffice".
+- Faixa em degradê no topo das páginas; números e cartões arredondados com sombra leve; faixa colorida por resultado mantida.
