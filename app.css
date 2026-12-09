@@ -4323,3 +4323,5 @@ main > .pedaco > .lista, main > .lista { flex: none; }
 .ct-peca span { font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; }
 .ct-peca b { font-weight: 700; }
 .ct-peca i { font-style: normal; color: #7A5A00; font-size: 13px; }
+.pr-ades .pr-ades-cond { grid-column: 1 / -1; background: #E6F8FF; }
+.pr-ades .pr-ades-cond b { color: #0B5A78; font-size: 13.5px; }

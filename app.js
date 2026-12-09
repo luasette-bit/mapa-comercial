@@ -7264,7 +7264,7 @@
     return "scc";
   }
   const prSa = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const PR_COMUM = new Set(["administradora", "administracao", "administradoras", "condominios", "condominio", "gestao", "imobiliaria", "imobiliarias", "imoveis", "construtora", "construcoes", "incorporadora", "engenharia", "empreendimentos", "contabilidade", "condominial", "servicos", "ltda", "eireli", "grupo", "assessoria", "consultoria", "empresa", "empresas", "cia", "comercial", "solucoes", "nome"]);
+  const PR_COMUM = new Set(["administradora", "administracao", "administradoras", "condominios", "condominio", "gestao", "imobiliaria", "imobiliarias", "imoveis", "construtora", "construcoes", "incorporadora", "engenharia", "empreendimentos", "contabilidade", "condominial", "servicos", "ltda", "eireli", "grupo", "assessoria", "consultoria", "empresa", "empresas", "cia", "comercial", "solucoes", "nome", "adm", "adms", "admin", "administradores", "adm.", "condominiais", "imob"]);
   // tipo de cliente: o sistema escolhe pela mensagem (ou pelo produto: SCC e o resto = administradora, SCL = imobiliária,
   // WO = construtora) e a pessoa pode trocar. Pessoa física: o campo vira o nome da pessoa e não procura ficha.
   const PR_CLIENTES = [["adm", "Administradora"], ["imob", "Imobiliária"], ["constr", "Construtora"], ["pf", "Pessoa física"]];
@@ -7290,7 +7290,7 @@
   function prAcharAdm(texto, nomeExato) {
     const t = " " + prSa(texto).replace(/[.\-&]/g, "").replace(/[^a-z0-9 ]/g, " ") + " ", tks = nomeExato ? prChaves(texto) : null; let melhor = null;
     if (nomeExato && !tks.length) return null;
-    for (const a of prAdms()) { const ks = prChaves(a.nome); if (!ks.length) continue; const n = ks.filter((k) => t.includes(" " + k + " ")).length, nota = nomeExato ? (n / Math.max(ks.length, tks.length)) * (n === ks.length ? 1 : 0.5) : n / ks.length;
+    for (const a of prAdms()) { const ks = prChaves(a.nome); if (!ks.length) continue; if (nomeExato && tks.some((k) => !ks.includes(k))) continue; const n = ks.filter((k) => t.includes(" " + k + " ")).length, nota = nomeExato ? (n / Math.max(ks.length, tks.length)) * (n === ks.length ? 1 : 0.5) : n / ks.length;
       if (n && (!melhor || nota > melhor.nota || (nota === melhor.nota && ks.length > melhor.ks))) melhor = { ...a, nota, ks: ks.length }; }
     return melhor && melhor.nota >= 0.5 ? melhor : null;
   }
@@ -7424,7 +7424,7 @@
     const o = prOrigem(), semMod = P.modelosInfo?.[P.tipo] === null;
     return capa(esc(P.adm || "Administradora não identificada"), sub, selo) + `<div class="pr-corpo2">
       <div class="pr-mens"><small>Mensalidade</small><b>${esc(d.mensal || "—")}</b>${d.mensal ? "<span> por mês</span>" : ""}${d.notaMensal ? `<em>${esc(d.notaMensal)}</em>` : ""}</div>
-      <div class="pr-ades">${ca ? `<div><span>Adesão à vista</span><b>${esc(ca.vista)}</b></div><div><span>Ou em 3x (com 10%)</span><b>${esc(ca.parcelado)}</b></div>` : `<div class="pr-ades-1"><span>Adesão</span><b>${esc(d.adesao || "Não veio nas informações")}</b></div>`}</div>
+      <div class="pr-ades">${ca ? `<div><span>Adesão à vista</span><b>${esc(ca.vista)}</b></div><div><span>Ou em 3x (com 10%)</span><b>${esc(ca.parcelado)}</b></div>` : `<div class="pr-ades-1"><span>Adesão</span><b>${esc(d.adesao || "Não veio nas informações")}</b></div>`}${ca && d.condAdesao ? `<div class="pr-ades-cond"><span>Condição na proposta</span><b>${d.adesaoDe ? `De ${esc(d.adesaoDe)} por ${esc(ca.vista)}. ` : ""}${esc(d.condAdesao.replace(/[.!]+$/, ""))}.</b></div>` : ""}</div>
       ${tags.length ? `<div><div class="pr-sec">Adicionais</div><div class="pr-tags">${tags.map(([r, v]) => `<span class="pr-tag2">${esc(r)} · ${esc(v)}</span>`).join("")}</div></div>` : ""}
       ${scc ? `<div class="pr-nsl"><b>${n}</b><span>slides${sai.length ? ` · saem: ${esc(sai.join(", "))}` : " · com tudo"}${imp ? `<br>Implementação: ${imp}` : ""}</span></div>` : `<div class="pr-nsl"><span>Os slides vêm do modelo de ${esc(nomeT)}. O sistema coloca o nome e os valores; se sobrar algum "xxx", ele avisa.</span></div>`}
       ${anteriores.length ? `<p class="t12 fraco" style="margin:0">Já tem ${anteriores.length === 1 ? "1 proposta" : anteriores.length + " propostas"} de ${esc(nomeT)} para ela (a última em ${ddmmaaaa(String(anteriores[0].criado_em).slice(0, 10))}). Esta vira a versão ${anteriores.length + 1}.</p>` : ""}

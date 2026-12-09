@@ -579,3 +579,10 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - "Responsáveis e donos" (quadro Dados) passa a trazer também os sócios do cadastro da Receita, pelo CNPJ da ficha, marcados "· Receita", sem repetir quem já está nos contatos. Ordem: responsável principal (★), dono/sócio-administrador, administrador/presidente/diretor, sócio. Sócio menor e cotas em tesouraria ficam de fora.
 - "Como falar" ganhou no topo a dica "Peça por: Nome Sobrenome (cargo)", com a primeira pessoa dessa lista.
 - Vale para todas as fichas com CNPJ, inclusive as antigas; os sócios são buscados ao abrir a ficha.
+
+## v171 — Propostas entendem a condição da adesão
+- A adesão é lida com ou sem "R$" ("Adesão: 1.500,00" vira R$ 1.500,00, com 3x de R$ 550,00 e à vista).
+- O que vem junto com o valor vira a condição da proposta ("50% de desconto para fechamento em dezembro"); recados para quem monta ("precisa constar isso", "favor destacar") ficam de fora.
+- Com "X% de desconto", o sistema calcula o valor cheio: "De R$ 3.000,00 por R$ 1.500,00".
+- No slide de Investimento, a condição entra numa linha própria em destaque (azul claro, negrito), embaixo do à vista; o resumo da tela também mostra a condição.
+- Nome da administradora: "Adm" e parecidos não identificam ninguém, e com o nome escrito na mensagem toda palavra que identifica tem de estar no nome da ficha ("Dama Adm" não casa mais com "ADM Administradora de Condomínios Eireli").

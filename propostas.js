@@ -19,6 +19,27 @@
     return s ? s[0].toUpperCase() + s.slice(1) : s;
   }
   const num = (s) => +String(s).replace(/\./g, "").replace(",", ".");
+  // recado para quem monta a proposta ("precisa constar isso", "favor destacar"): não vai para o slide
+  const RECADO = /\b(precisa|tem que|tem de|favor|por favor|importante|lembrar|lembra|colocar|coloca|constar|destacar|destaca|deixar claro|nao esquecer|nao esqueca|ok\??)\b/;
+  const VALOR = /(?:R\$\s*)?(\d{1,3}(?:\.\d{3})+,\d{2}|\d+,\d{2}|\d{1,3}(?:\.\d{3})+(?![\d,]))/;
+  // "1.500,00 (50% de desconto para fechamento em dezembro). Precisa constar isso."
+  //   → valor "R$ 1.500,00", condição "50% de desconto para fechamento em dezembro", de "R$ 3.000,00"
+  function entenderValor(bruto) {
+    const s = String(bruto || "").replace(/\s+/g, " ").trim();
+    if (!s || /^(isent|gr[aá]tis|inclu)/i.test(s)) return { valor: null, cond: "", de: null };
+    const m = s.match(VALOR); if (!m || /\d+\s*x\s*de/i.test(s.slice(0, m.index + 4))) return { valor: null, cond: "", de: null };
+    const valor = "R$ " + (m[1].includes(",") ? m[1] : m[1] + ",00");
+    const resto = (s.slice(0, m.index) + " " + s.slice(m.index + m[0].length)).replace(/[()]/g, ". ");
+    const limpa = (x) => x.trim().replace(/^[,:\s-]+|[,:\s-]+$/g, "");
+    const ehRecado = (x) => RECADO.test(semAcento(x)) && !/\d|%/.test(x);
+    const partes = resto.split(/[.;!]+(?=\s|$)|\s[-–—]\s/).map((fr) => fr.split(/,\s/).map(limpa).filter((x) => x && /[a-z0-9%]/i.test(x) && !ehRecado(x)).join(", ")).filter(Boolean);
+    let cond = partes.join(". ").trim();
+    if (cond) cond = cond[0].toUpperCase() + cond.slice(1);
+    const pc = cond.match(/(\d{1,2}(?:,\d+)?)\s*%\s*(?:de\s*)?(?:desconto|off)/i);
+    const de = pc && +pc[1].replace(",", ".") < 100 ? reaisN(num(m[1].includes(",") ? m[1] : m[1] + ",00") / (1 - +pc[1].replace(",", ".") / 100)) : null;
+    return { valor, cond, de };
+  }
+  const reaisN = (n) => "R$ " + (Math.round(n * 100) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const milhar = (n) => n.toLocaleString("pt-BR");
 
   // Nomes bonitos para o que já conhecemos; o resto entra com o nome que o Matheus escreveu.
@@ -59,7 +80,7 @@
       }
       if (/condo ?conta/.test(k)) { d.condoconta = { tarifa: v }; return; }
       if (/direct ?bank/.test(k)) { d.directbank = { tarifa: v }; return; }
-      if (/ades|implanta|migra/.test(k)) { d.adesao = v; return; }
+      if (/ades|implanta|migra/.test(k)) { const e = entenderValor(m[2]); d.adesao = e.valor || v; d.condAdesao = e.valor ? e.cond : ""; d.adesaoDe = e.valor ? e.de : null; return; }
       if (/custom/.test(k)) { d.appCustomizacao = v; return; }
       if (/manuten/.test(k) && (secao === "app" || /\bapp|aplicativo/.test(k))) { d.itens.push({ rotulo: "Aplicativo personalizado:", valor: v }); return; }
       if (/mensal/.test(k) && secao !== "app") {
@@ -83,7 +104,7 @@
     const s = String(adesao || "");
     if (!s || /isent|gr[aá]tis|incluso|inclu[ií]d/i.test(s)) return null;
     const semParcela = s.replace(/\d+\s*x\s*de\s*R\$ ?[\d.]+,\d{2}/gi, ""); // se o Matheus já mandou parcelado, vale o à vista
-    const m = semParcela.match(/R\$ ?([\d.]+,\d{2})/) || s.match(/R\$ ?([\d.]+,\d{2})/);
+    const m = semParcela.match(/R\$ ?([\d.]+,\d{2})/) || s.match(/R\$ ?([\d.]+,\d{2})/) || semParcela.match(/(?:^|\s)(\d{1,3}(?:\.\d{3})*,\d{2})/);
     if (!m) return null;
     const vista = num(m[1]), total = Math.round(vista * 1.1 * 100) / 100, parcela = Math.round((total / 3) * 100) / 100;
     return { vista: reais(vista), total: reais(total), parcela: reais(parcela), parcelado: `3x de ${reais(parcela)}`, aVista: `Ou ${reais(vista)} à vista.` };
@@ -228,6 +249,29 @@
           }
         }
       } else if (linhaVista && val) tirar(linhaVista); // só mexe aqui quando achou o campo da adesão do SCC
+      // condição da adesão ("50% de desconto para fechamento em dezembro"): linha própria, em destaque, embaixo do à vista
+      if (calc && val && rot && dados.condAdesao) {
+        const ref = formas(c.doc).find((f) => nomeForma(f) === "adesao-a-vista") || (linhaVista && linhaVista.parentNode ? linhaVista : val);
+        const cond = dados.condAdesao.replace(/[.!]+$/, "");
+        const txt = dados.adesaoDe ? [`De ${dados.adesaoDe} por ${calc.vista}`, `${cond}.`] : [`${cond}.`];
+        const novo = rot.cloneNode(true), c0 = els(novo, NS_P, "cNvPr")[0]; c0.setAttribute("id", proximoId(c.doc)); c0.setAttribute("name", "adesao-condicao");
+        trocaTexto(novo, txt);
+        els(novo, NS_A, "rPr").forEach((r) => { r.setAttribute("b", "1"); r.setAttribute("sz", "1200");
+          // azul claro, para a condição chamar atenção no painel escuro
+          Array.from(r.childNodes).filter((n) => n.localName === "solidFill").forEach(tirar);
+          const sf = r.ownerDocument.createElementNS(NS_A, "a:solidFill"), cl = r.ownerDocument.createElementNS(NS_A, "a:srgbClr"); cl.setAttribute("val", "5CE1FF"); sf.appendChild(cl);
+          const antes = Array.from(r.childNodes).find((n) => n.nodeType === 1 && !/^(ln|noFill|solidFill|gradFill|blipFill|pattFill|grpFill)$/.test(n.localName) && /^(effectLst|effectDag|highlight|uLnTx|uLn|uFillTx|uFill|latin|ea|cs|sym|hlinkClick|hlinkMouseOver|rtl|extLst)$/.test(n.localName));
+          r.insertBefore(sf, antes || null); });
+        const bp = els(novo, NS_A, "bodyPr")[0]; if (bp) { bp.setAttribute("wrap", "square"); els(bp, NS_A, "spAutoFit").forEach(tirar); }
+        const nLin = txt.reduce((a, l) => a + Math.max(1, Math.ceil(l.length / 42)), 0), alt = nLin * 17 + 6;
+        const ext = els(novo, NS_A, "ext").find((e) => e.parentNode.localName === "xfrm"); if (ext) { ext.setAttribute("cx", String(Math.round(290 * EMU))); ext.setAttribute("cy", String(Math.round(alt * EMU))); }
+        const hRef = +(els(ref, NS_A, "ext").find((e) => e.parentNode.localName === "xfrm")?.getAttribute("cy") || 0) / EMU;
+        const yNovo = pos(ref).y + hRef + 6;
+        // o que já estava embaixo, na mesma coluna (menos a validade), desce para abrir espaço
+        for (const f of formas(c.doc)) if (f !== ref && f !== val && f !== rot && Math.abs(pos(f).x - pos(val).x) < 40 && pos(f).y >= yNovo - 4 && !/validade/.test(semAcento(texto(f)))) mover(f, 0, alt + 6);
+        mover(novo, pos(val).x - pos(rot).x, yNovo - pos(rot).y);
+        ref.parentNode.insertBefore(novo, ref.nextSibling);
+      }
       const rotApp = acha(c.doc, (t, f) => f !== rot && /customiza|desenvolvimento|aplicativo|app personalizado/.test(t) && !/adesao|migracao|implantacao|licenca|projeto|validade/.test(t));
       const valApp = rotApp && formas(c.doc).find((f) => f !== rotApp && Math.abs(pos(f).x - pos(rotApp).x) < 20 && pos(f).y > pos(rotApp).y && pos(f).y - pos(rotApp).y < 70 && texto(f).trim());
       if (!scc) { if (valApp && dados.appCustomizacao) trocaValor(valApp, dados.appCustomizacao, 300); }
