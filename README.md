@@ -574,3 +574,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v169 — Donos nas Prospecções novas
 - Cada administradora da lista mostra os donos (sócios da Receita): sócio-administrador, administrador, presidente e diretor primeiro; até 2 nomes e "+N". Sócio menor de idade e cotas em tesouraria ficam de fora.
 - Os sócios da cidade aberta são buscados sozinhos; a busca da lista também acha pelo nome do dono.
+
+## v170 — Donos da Receita na ficha
+- "Responsáveis e donos" (quadro Dados) passa a trazer também os sócios do cadastro da Receita, pelo CNPJ da ficha, marcados "· Receita", sem repetir quem já está nos contatos. Ordem: responsável principal (★), dono/sócio-administrador, administrador/presidente/diretor, sócio. Sócio menor e cotas em tesouraria ficam de fora.
+- "Como falar" ganhou no topo a dica "Peça por: Nome Sobrenome (cargo)", com a primeira pessoa dessa lista.
+- Vale para todas as fichas com CNPJ, inclusive as antigas; os sócios são buscados ao abrir a ficha.

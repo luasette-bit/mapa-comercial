@@ -369,6 +369,7 @@
     const cnpj = [...tels.filter(ehCnpj).map(linhaTel), ...mails.filter(ehCnpj).map(linhaMail)];
     return `<div class="ct mc-largo-sempre" id="mc-canais-${f.id}">
       <div class="ct-cab"><span>Como falar</span>${carregando ? '<i>buscando números…</i>' : ""}</div>
+      ${pecaPorHtml(f.id)}
       ${blocoGoogle(f, g, reg)}
       ${(prim.length || cnpj.length) && blocoGoogle(f, g, reg) ? '<div class="ct-grupo"><span>Outros números</span></div>' : ""}
       ${prim.length ? `<ul class="ct-lista">${prim.join("")}</ul>` : ""}
@@ -2929,14 +2930,33 @@
   // donos e sócios da ficha (contatos com papel de dono ou sócio), para o cartão Dados
   // responsáveis e donos da ficha: o responsável principal (★) primeiro, depois quem tem papel de dono, sócio, responsável,
   // administrador, diretor ou presidente nos contatos. Nome completo (o da Receita costuma trazer o nome da administradora).
-  function donosHtml(fichaId) {
+  // + os sócios da Receita (pelo CNPJ da ficha), sem repetir quem já está nos contatos
+  const DONO_ORD = (c) => c.prin ? 0 : ehDono(c.cargo) ? 1 : /^administrador|presidente|diretor/i.test(norm(c.cargo || "")) ? 2 : /s[oó]cio/i.test(c.cargo || "") ? 3 : 4;
+  function donosLista(fichaId) {
     const f = S.lg.fichaPorId?.get(fichaId), reg = fichaId ? garantirFx(fichaId) : null;
     const mesmo = (a, b) => { const x = norm(a || "").split(/\s+/).filter(Boolean), y = norm(b || "").split(/\s+/).filter(Boolean); return x.length && y.length && (x.join(" ") === y.join(" ") || (x[0] === y[0] && x[x.length - 1] === y[y.length - 1])); };
-    const ds = (reg?.contatos || []).filter((c) => ehDono(c.cargo) || /s[oó]cio|respons|administrador|diretor|presidente/i.test(c.cargo || ""));
+    const ds = (reg?.contatos || []).filter((c) => ehDono(c.cargo) || /s[oó]cio|respons|administrador|diretor|presidente/i.test(c.cargo || "")).map((c) => ({ nome: c.nome, cargo: c.cargo }));
     if (f?.responsavel && !ds.some((c) => mesmo(c.nome, f.responsavel))) ds.push({ nome: f.responsavel, cargo: "Responsável" });
-    const prin = (c) => !!f?.responsavel && mesmo(c.nome, f.responsavel);
-    ds.sort((a, b) => Number(prin(b)) - Number(prin(a)) || Number(ehDono(b.cargo)) - Number(ehDono(a.cargo)) || COLL.compare(a.nome, b.nome));
-    return ds.map((c) => `<span class="fc-dono ${prin(c) ? "fc-dono-prin" : ""}" ${prin(c) ? 'title="Responsável principal"' : ""}>${prin(c) ? '<span class="fc-estrela" aria-label="principal">★</span>' : ""}${esc(c.nome)}<i>${esc(ehDono(c.cargo) ? "dono" : String(c.cargo || "").toLowerCase())}</i></span>`).join("");
+    const basico = String(f?.cnpj || "").replace(/\D/g, "").slice(0, 8);
+    if (basico.length === 8) {
+      if (!S.socios.has(basico)) { if (!S.sociosPedidos?.has(basico)) { (S.sociosPedidos ||= new Set()).add(basico); carregarSocios([basico]).then(() => { atualizarDonos(fichaId); atualizarCanais(fichaId); }, (e) => console.error(e)); } }
+      else for (const x of S.socios.get(basico) || []) {
+        if (!x.nome || /menor|tesouraria/i.test(x.qualificacao || "")) continue;
+        const nome = nomeBonito(x.nome);
+        if (!ds.some((c) => mesmo(c.nome, nome))) ds.push({ nome, cargo: x.qualificacao || "Sócio", receita: true });
+      }
+    }
+    for (const c of ds) c.prin = !!f?.responsavel && mesmo(c.nome, f.responsavel);
+    return ds.sort((a, b) => DONO_ORD(a) - DONO_ORD(b) || COLL.compare(a.nome, b.nome));
+  }
+  function donosHtml(fichaId) {
+    return donosLista(fichaId).map((c) => `<span class="fc-dono ${c.prin ? "fc-dono-prin" : ""}" ${c.prin ? 'title="Responsável principal"' : c.receita ? 'title="Sócio no cadastro da Receita"' : ""}>${c.prin ? '<span class="fc-estrela" aria-label="principal">★</span>' : ""}${esc(c.nome)}<i>${esc(ehDono(c.cargo) ? "dono" : String(c.cargo || "").toLowerCase())}${c.receita ? " · Receita" : ""}</i></span>`).join("");
+  }
+  // "Peça por": a primeira pessoa da lista de donos, com primeiro e último nome
+  function pecaPorHtml(fichaId) {
+    const c = donosLista(fichaId)[0]; if (!c) return "";
+    const p = String(c.nome || "").trim().split(/\s+/), curto = p.length > 2 ? `${p[0]} ${p[p.length - 1]}` : p.join(" ");
+    return `<p class="ct-peca"><span>Peça por:</span> <b>${esc(curto)}</b> <i>(${esc(ehDono(c.cargo) ? "dono" : String(c.cargo || "").toLowerCase())})</i></p>`;
   }
   function atualizarDonos(fichaId) { const el = document.getElementById(`fc-donos-${fichaId}`); if (!el) return; const h = donosHtml(fichaId); el.hidden = !h; const b = el.querySelector("b"); if (b) b.innerHTML = h; }
   function atualizarPessoas(fichaId) {
