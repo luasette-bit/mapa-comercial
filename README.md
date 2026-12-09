@@ -593,3 +593,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - "Oficializar e salvar": grava o PowerPoint direto na pasta escolhida (Chrome/Edge; a pasta é escolhida na primeira vez e fica guardada no navegador; arquivo repetido ganha "(2)") e registra em Propostas feitas, com os dados revisados. Fora do Chrome/Edge, baixa para Downloads.
 - "Fechar sem salvar": nada fica salvo.
 - O PDF continua manual: abrir no PowerPoint e Arquivo › Exportar › PDF.
+
+## v173 — Prospecções novas: visor clicável
+- No visor do estado, "Já falei", "Tentei, não falei", "Demo" e "Sem interesse" (legenda) e os cartões "já tentei contato" e "viraram demo" são clicáveis: a lista mostra só essas administradoras, de todas as cidades juntas, com a cidade em etiqueta, donos, último contato e botões; as mais recentes primeiro; busca por nome, cidade ou dono.
+- "X de Y cidades começadas" mostra só as cidades já começadas.
+- Volta com "✕ Voltar para [cidade]", clicando de novo no mesmo número ou escolhendo uma cidade. "Nunca tentei" não clica (é quase a lista toda).

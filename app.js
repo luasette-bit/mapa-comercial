@@ -2337,8 +2337,8 @@
     const visor = `<section class="px-visor" aria-label="Resumo da prospecção em ${esc(ufNome(P.uf))}">
       <div class="px-v-tx"><div class="px-rot">${esc(ufNome(P.uf))} · sua prospecção</div>
         <div class="px-grande">Você já falou com <b>${fmtN(falou)}</b> de <em>${fmtN(D.total)}</em> administradoras de ${esc(ufNome(P.uf))} <span>(${pxPct(falou, D.total)}%)</span></div>
-        ${pxBarra(D.soma, D.total)}<div class="px-leg">${PX_ORD.map((k) => `<span><i style="background:${PX_ST[k][1]}"></i>${PX_ST[k][0]} · <b>${fmtN(D.soma[k])}</b></span>`).join("")}</div></div>
-      <div class="px-nums"><div><b>${fmtN(tent)}</b><span>já tentei contato</span></div><div><b>${fmtN(D.soma.nunca)}</b><span>nunca tentei</span></div><div><b>${fmtN(D.soma.demo)}</b><span>viraram demo</span></div><div><b>${fmtN(comec)} de ${fmtN(D.cidades.length)}</b><span>cidades começadas</span></div></div></section>`;
+        ${pxBarra(D.soma, D.total)}<div class="px-leg">${PX_ORD.map((k) => k === "nunca" ? `<span><i style="background:${PX_ST[k][1]}"></i>${PX_ST[k][0]} · <b>${fmtN(D.soma[k])}</b></span>` : `<button type="button" class="px-leg-b ${P.foco === k ? "on" : ""}" data-acao="px-foco" data-v="${k}" aria-pressed="${P.foco === k}" ${D.soma[k] ? "" : "disabled"}><i style="background:${PX_ST[k][1]}"></i>${PX_ST[k][0]} · <b>${fmtN(D.soma[k])}</b></button>`).join("")}</div></div>
+      <div class="px-nums"><button type="button" class="${P.foco === "tentou" ? "on" : ""}" data-acao="px-foco" data-v="tentou" aria-pressed="${P.foco === "tentou"}" ${tent ? "" : "disabled"}><b>${fmtN(tent)}</b><span>já tentei contato</span></button><div><b>${fmtN(D.soma.nunca)}</b><span>nunca tentei</span></div><button type="button" class="${P.foco === "demo" ? "on" : ""}" data-acao="px-foco" data-v="demo" aria-pressed="${P.foco === "demo"}" ${D.soma.demo ? "" : "disabled"}><b>${fmtN(D.soma.demo)}</b><span>viraram demo</span></button><button type="button" class="${P.foco === "cidades" ? "on" : ""}" data-acao="px-foco" data-v="cidades" aria-pressed="${P.foco === "cidades"}" ${comec ? "" : "disabled"}><b>${fmtN(comec)} de ${fmtN(D.cidades.length)}</b><span>cidades começadas</span></button></div></section>`;
     if (P.cidade && !D.cidades.some((c) => c.k === P.cidade)) P.cidade = null;
     if (!P.cidade) P.cidade = [...D.cidades].sort((a, b) => b.n - a.n)[0]?.k || null;
     return topo + visor + `<div class="px-sec"><h2>Cidades de ${esc(ufNome(P.uf))}</h2><span class="t13 fraco">${fmtN(D.cidades.length)} ${D.cidades.length === 1 ? "cidade" : "cidades"} com administradoras</span>
@@ -2350,17 +2350,42 @@
   function pxCidadesHtml(D) {
     const P = S.px; let l = [...D.cidades];
     if (P.buscaCid) { const q = norm(P.buscaCid); l = l.filter((c) => norm(c.nome).includes(q)); }
+    const soComec = P.foco === "cidades"; if (soComec) l = l.filter((c) => c.c.nunca < c.n);
     if (P.ordem === "az") l.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     else if (P.ordem === "menos") l.sort((a, b) => b.c.nunca / b.n - a.c.nunca / a.n || b.n - a.n);
     else l.sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, "pt-BR"));
-    const mostra = P.tudo || P.buscaCid ? l : l.slice(0, 12);
-    if (!l.length) return `<div class="cartao vazio">Nenhuma cidade com esse nome.</div>`;
-    return `<div class="px-cidades">${mostra.map((c) => `<button type="button" class="px-cid ${c.k === P.cidade ? "on" : ""} ${c.falou ? "" : "zero"}" data-acao="px-cid" data-v="${esc(c.k)}" aria-pressed="${c.k === P.cidade}">
+    const mostra = P.tudo || P.buscaCid || soComec ? l : l.slice(0, 12);
+    const faixa = soComec ? `<div class="px-foco-faixa"><span>Mostrando só as <b>${fmtN(l.length)} ${l.length === 1 ? "cidade começada" : "cidades começadas"}</b></span><button type="button" class="px-foco-x" data-acao="px-foco-limpar">✕ Ver todas as cidades</button></div>` : "";
+    if (!l.length) return faixa + `<div class="cartao vazio">Nenhuma cidade com esse nome.</div>`;
+    return faixa + `<div class="px-cidades">${mostra.map((c) => `<button type="button" class="px-cid ${c.k === P.cidade ? "on" : ""} ${c.falou ? "" : "zero"}" data-acao="px-cid" data-v="${esc(c.k)}" aria-pressed="${c.k === P.cidade}">
         <span class="px-cid-n">${esc(c.nome)}</span><span class="px-cid-q"><span>${fmtN(c.n)} ${c.n === 1 ? "adm" : "adms"}</span><b>${c.falou ? `falei com ${fmtN(c.falou)}` : c.c.tentei ? `tentei ${fmtN(c.c.tentei)}` : "ninguém ainda"}</b></span>${pxBarra(c.c, c.n)}</button>`).join("")}</div>
-      ${!P.buscaCid && l.length > 12 ? `<button type="button" class="px-mais" data-acao="px-tudo">${P.tudo ? "Mostrar menos cidades" : `Ver todas as cidades (+${fmtN(l.length - 12)})`}</button>` : ""}`;
+      ${!P.buscaCid && !soComec && l.length > 12 ? `<button type="button" class="px-mais" data-acao="px-tudo">${P.tudo ? "Mostrar menos cidades" : `Ver todas as cidades (+${fmtN(l.length - 12)})`}</button>` : ""}`;
+  }
+  const PX_FOCO = { falei: "Já falei", tentei: "Tentei, não falei", demo: "Demo", nao: "Sem interesse", tentou: "Já tentei contato" };
+  function pxLinha(x, cidade) {
+    const r = x.r, tel = r.telefone1 || r.telefone2;
+    return `<div class="px-adm"><span class="px-tira" style="background:${PX_ST[x.s][1]}"></span>
+          <div class="px-adm-tx"><div class="px-adm-n">${esc(nomeEmp(r))}${cidade ? ` <span class="px-adm-cid">${esc(cidade)}</span>` : ""}</div>${pxDonosHtml(r)}<div class="px-adm-i">${r.bairro ? `<span>${esc(titulo(r.bairro))}</span>` : ""}${tel ? `<span>☎ ${esc(tel)}</span>` : `<span>sem telefone</span>`}${r.whatsapp ? "<span>WhatsApp</span>" : ""}</div></div>
+          <span class="px-selo" style="background:${PX_ST[x.s][2]};color:${PX_ST[x.s][3]}">${esc(x.txt)}</span>
+          <div class="px-acoes"><button type="button" class="btn btn-sec" data-acao="px-abrir" data-cnpj="${esc(r.cnpj)}">Abrir ficha</button><button type="button" class="btn btn-primario" data-acao="px-ligar" data-cnpj="${esc(r.cnpj)}">${x.s === "nunca" ? "Primeiro contato" : "Registrar contato"}</button></div></div>`;
+  }
+  function pxListaFoco(D) {
+    const P = S.px, ok = P.foco === "tentou" ? (s) => s !== "nunca" : (s) => s === P.foco;
+    const todas = D.cidades.flatMap((c) => c.rows.filter((x) => ok(x.s)).map((x) => ({ ...x, cid: c.nome })));
+    const faltam = todas.filter((x) => !S.socios.has(x.r.cnpj_basico)).map((x) => x.r.cnpj_basico);
+    if (faltam.length && !P.socFoco) { P.socFoco = true; carregarSocios(faltam).catch((e) => console.error(e)).finally(() => { P.socFoco = false; if (S.view === "adms" && P.aba === "prosp" && P.foco) pxParcial("lista"); }); }
+    let rows = todas;
+    if (P.busca) { const q = norm(P.busca); rows = rows.filter((x) => norm(`${x.r.razao_social} ${x.r.nome_fantasia} ${x.r.bairro} ${x.cid} ${(S.socios.get(x.r.cnpj_basico) || []).map((d) => d.nome).join(" ")}`).includes(q)); }
+    rows.sort((a, b) => (b.dia || "").localeCompare(a.dia || "") || a.cid.localeCompare(b.cid, "pt-BR"));
+    const cor = PX_ST[P.foco]?.[1] || PX_ST.falei[1], volta = D.cidades.find((x) => x.k === P.cidade)?.nome;
+    return `<div class="px-lcab"><div><h3><i class="px-bola" style="background:${cor}"></i>${esc(ufNome(P.uf))} · ${esc(PX_FOCO[P.foco])}</h3><div class="t13 fraco">${fmtN(todas.length)} ${todas.length === 1 ? "administradora" : "administradoras"}, de todas as cidades · as mais recentes primeiro</div></div>
+        <button type="button" class="px-foco-x" data-acao="px-foco-limpar">✕ ${volta ? `Voltar para ${esc(volta)}` : "Fechar"}</button></div>
+      <div class="px-filtros"><input class="input px-abusca" id="px-abusca" type="search" placeholder="Buscar administradora, cidade ou dono" autocomplete="off" value="${esc(P.busca)}"></div>
+      ${rows.length ? rows.map((x) => pxLinha(x, x.cid)).join("") : `<div class="vazio">Nenhuma administradora com essa busca.</div>`}`;
   }
   function pxListaHtml(D) {
-    const P = S.px, c = D.cidades.find((x) => x.k === P.cidade);
+    const P = S.px; if (P.foco && P.foco !== "cidades") return pxListaFoco(D);
+    const c = D.cidades.find((x) => x.k === P.cidade);
     if (!c) return `<div class="vazio">Escolha uma cidade.</div>`;
     const cnt = { todas: c.n, ...c.c };
     const faltam = c.rows.filter((x) => !S.socios.has(x.r.cnpj_basico)).map((x) => x.r.cnpj_basico);
@@ -2376,10 +2401,7 @@
         <div class="px-mini"><div class="px-mini-t"><span>Já falei com <b>${fmtN(c.falou)}</b> de ${fmtN(c.n)}</span><span>${pxPct(c.falou, c.n)}%</span></div>${pxBarra(c.c, c.n)}</div></div>
       <div class="px-filtros"><button type="button" class="px-fch ${P.filtro === "todas" ? "on" : ""}" data-acao="px-filtro" data-v="todas">Todas <small>${fmtN(cnt.todas)}</small></button>${["nunca", "tentei", "falei", "demo", "nao"].map((k) => `<button type="button" class="px-fch ${P.filtro === k ? "on" : ""}" data-acao="px-filtro" data-v="${k}"><i style="background:${PX_ST[k][1]}"></i>${PX_ST[k][0]} <small>${fmtN(cnt[k])}</small></button>`).join("")}
         <input class="input px-abusca" id="px-abusca" type="search" placeholder="Buscar administradora ou dono" autocomplete="off" value="${esc(P.busca)}"></div>
-      ${vis.length ? vis.map((x) => { const r = x.r, tel = r.telefone1 || r.telefone2; return `<div class="px-adm"><span class="px-tira" style="background:${PX_ST[x.s][1]}"></span>
-          <div class="px-adm-tx"><div class="px-adm-n">${esc(nomeEmp(r))}</div>${pxDonosHtml(r)}<div class="px-adm-i">${r.bairro ? `<span>${esc(titulo(r.bairro))}</span>` : ""}${tel ? `<span>☎ ${esc(tel)}</span>` : `<span>sem telefone</span>`}${r.whatsapp ? "<span>WhatsApp</span>" : ""}</div></div>
-          <span class="px-selo" style="background:${PX_ST[x.s][2]};color:${PX_ST[x.s][3]}">${esc(x.txt)}</span>
-          <div class="px-acoes"><button type="button" class="btn btn-sec" data-acao="px-abrir" data-cnpj="${esc(r.cnpj)}">Abrir ficha</button><button type="button" class="btn btn-primario" data-acao="px-ligar" data-cnpj="${esc(r.cnpj)}">${x.s === "nunca" ? "Primeiro contato" : "Registrar contato"}</button></div></div>`; }).join("")
+      ${vis.length ? vis.map((x) => pxLinha(x)).join("")
         : `<div class="vazio">Nenhuma administradora com esse filtro.</div>`}
       ${rows.length > vis.length ? `<button type="button" class="px-mais px-mais-l" data-acao="px-mais">Mostrar mais ${fmtN(Math.min(80, rows.length - vis.length))} (faltam ${fmtN(rows.length - vis.length)})</button>` : ""}`;
   }
@@ -2404,7 +2426,7 @@
   }
   function pxEscolherUf(uf) {
     const P = S.px; if (!uf || uf === P.uf) return;
-    Object.assign(P, { uf, rows: null, ufCarregada: null, erro: "", cidade: null, filtro: "todas", busca: "", buscaCid: "", tudo: false, show: 80 }); pxGuardar(); render();
+    Object.assign(P, { uf, rows: null, ufCarregada: null, erro: "", cidade: null, foco: null, filtro: "todas", busca: "", buscaCid: "", tudo: false, show: 80 }); pxGuardar(); render();
   }
   app.addEventListener("click", async (ev) => {
     const b = ev.target.closest("[data-acao]"); if (!b || !b.dataset.acao.startsWith("px-")) return;
@@ -2414,7 +2436,9 @@
       case "px-uf": pxEscolherUf(v); break;
       case "px-recarregar": P.erro = ""; P.ufCarregada = null; render(); break;
       case "px-ir-mapear": S.uf = P.uf; S.cidade = null; S.cidadeId = null; S.sel = null; S.selRow = null; salvarPreferencias(); irPara("mapeamento"); carregarMapeamento(); break;
-      case "px-cid": P.cidade = v; P.filtro = "todas"; P.busca = ""; P.show = 80; pxParcial(); $("#px-lista")?.scrollIntoView({ behavior: "smooth", block: "start" }); break;
+      case "px-foco": P.foco = P.foco === v ? null : v; P.busca = ""; render(); if (P.foco) (P.foco === "cidades" ? $("#px-cidades") : $("#px-lista"))?.scrollIntoView({ behavior: "smooth", block: "start" }); break;
+      case "px-foco-limpar": { const era = P.foco; P.foco = null; P.busca = ""; render(); (era === "cidades" ? $("#px-cidades") : $("#px-lista"))?.scrollIntoView({ behavior: "smooth", block: "start" }); break; }
+      case "px-cid": { const tinha = !!P.foco; P.foco = null; P.cidade = v; P.filtro = "todas"; P.busca = ""; P.show = 80; if (tinha) render(); else pxParcial(); } $("#px-lista")?.scrollIntoView({ behavior: "smooth", block: "start" }); break;
       case "px-ordem": P.ordem = v; document.querySelectorAll('[data-acao="px-ordem"]').forEach((x) => x.setAttribute("aria-pressed", String(x === b))); pxParcial("cidades"); break;
       case "px-tudo": P.tudo = !P.tudo; pxParcial("cidades"); break;
       case "px-filtro": P.filtro = v; P.show = 80; pxParcial("lista"); break;
