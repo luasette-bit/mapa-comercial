@@ -570,3 +570,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Cartões de cidade com quantidade, com quantas já falou e barrinha de progresso; ordena por mais empresas, menos trabalhadas ou A a Z; busca de cidade.
 - Clicou na cidade: lista com a cor de cada administradora (cinza nunca tentei, amarelo tentei e não falei, verde já falei, roxo demo/contrato, vermelho sem interesse), o último acontecimento, filtros por cor, busca e os botões Abrir ficha e Primeiro contato/Registrar contato.
 - A cor sai sozinha das fichas e dos registros de contato, casados pelo CNPJ (ficha sem CNPJ não entra na conta).
+
+## v169 — Donos nas Prospecções novas
+- Cada administradora da lista mostra os donos (sócios da Receita): sócio-administrador, administrador, presidente e diretor primeiro; até 2 nomes e "+N". Sócio menor de idade e cotas em tesouraria ficam de fora.
+- Os sócios da cidade aberta são buscados sozinhos; a busca da lista também acha pelo nome do dono.

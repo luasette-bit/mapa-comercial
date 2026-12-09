@@ -4315,3 +4315,7 @@ main > .pedaco > .lista, main > .lista { flex: none; }
   .px-adm .px-selo, .px-adm .px-acoes { grid-column: 2; justify-self: start; }
   .px-acoes { flex-wrap: wrap; }
 }
+.px-donos { font-size: 13px; color: var(--tinta); margin-top: 2px; display: flex; gap: 6px; align-items: baseline; }
+.px-donos b { font-weight: 600; }
+.px-donos small { color: var(--fraco); font-size: 12px; }
+.px-donos.fraco { color: var(--fraco); font-size: 12.5px; }

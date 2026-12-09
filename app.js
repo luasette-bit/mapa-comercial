@@ -2362,20 +2362,38 @@
     const P = S.px, c = D.cidades.find((x) => x.k === P.cidade);
     if (!c) return `<div class="vazio">Escolha uma cidade.</div>`;
     const cnt = { todas: c.n, ...c.c };
+    const faltam = c.rows.filter((x) => !S.socios.has(x.r.cnpj_basico)).map((x) => x.r.cnpj_basico);
+    if (faltam.length && P.socCidade !== c.k) {
+      P.socCidade = c.k;
+      carregarSocios(faltam).catch((e) => console.error(e)).finally(() => { if (P.socCidade === c.k) P.socCidade = null; if (S.view === "adms" && P.aba === "prosp" && P.cidade === c.k) { const el = $("#px-abusca"), pos = el?.selectionStart, foco = document.activeElement === el; pxParcial("lista"); const n = $("#px-abusca"); if (foco && n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch { /* */ } } } });
+    }
     let rows = c.rows;
     if (P.filtro !== "todas") rows = rows.filter((x) => x.s === P.filtro);
-    if (P.busca) { const q = norm(P.busca); rows = rows.filter((x) => norm(`${x.r.razao_social} ${x.r.nome_fantasia} ${x.r.bairro}`).includes(q)); }
+    if (P.busca) { const q = norm(P.busca); rows = rows.filter((x) => norm(`${x.r.razao_social} ${x.r.nome_fantasia} ${x.r.bairro} ${(S.socios.get(x.r.cnpj_basico) || []).map((d) => d.nome).join(" ")}`).includes(q)); }
     const vis = rows.slice(0, P.show);
     return `<div class="px-lcab"><div><h3>${esc(c.nome)}</h3><div class="t13 fraco">${fmtN(c.n)} ${c.n === 1 ? "administradora mapeada" : "administradoras mapeadas"}</div></div>
         <div class="px-mini"><div class="px-mini-t"><span>Já falei com <b>${fmtN(c.falou)}</b> de ${fmtN(c.n)}</span><span>${pxPct(c.falou, c.n)}%</span></div>${pxBarra(c.c, c.n)}</div></div>
       <div class="px-filtros"><button type="button" class="px-fch ${P.filtro === "todas" ? "on" : ""}" data-acao="px-filtro" data-v="todas">Todas <small>${fmtN(cnt.todas)}</small></button>${["nunca", "tentei", "falei", "demo", "nao"].map((k) => `<button type="button" class="px-fch ${P.filtro === k ? "on" : ""}" data-acao="px-filtro" data-v="${k}"><i style="background:${PX_ST[k][1]}"></i>${PX_ST[k][0]} <small>${fmtN(cnt[k])}</small></button>`).join("")}
-        <input class="input px-abusca" id="px-abusca" type="search" placeholder="Buscar administradora" autocomplete="off" value="${esc(P.busca)}"></div>
+        <input class="input px-abusca" id="px-abusca" type="search" placeholder="Buscar administradora ou dono" autocomplete="off" value="${esc(P.busca)}"></div>
       ${vis.length ? vis.map((x) => { const r = x.r, tel = r.telefone1 || r.telefone2; return `<div class="px-adm"><span class="px-tira" style="background:${PX_ST[x.s][1]}"></span>
-          <div class="px-adm-tx"><div class="px-adm-n">${esc(nomeEmp(r))}</div><div class="px-adm-i">${r.bairro ? `<span>${esc(titulo(r.bairro))}</span>` : ""}${tel ? `<span>☎ ${esc(tel)}</span>` : `<span>sem telefone</span>`}${r.whatsapp ? "<span>WhatsApp</span>" : ""}</div></div>
+          <div class="px-adm-tx"><div class="px-adm-n">${esc(nomeEmp(r))}</div>${pxDonosHtml(r)}<div class="px-adm-i">${r.bairro ? `<span>${esc(titulo(r.bairro))}</span>` : ""}${tel ? `<span>☎ ${esc(tel)}</span>` : `<span>sem telefone</span>`}${r.whatsapp ? "<span>WhatsApp</span>" : ""}</div></div>
           <span class="px-selo" style="background:${PX_ST[x.s][2]};color:${PX_ST[x.s][3]}">${esc(x.txt)}</span>
           <div class="px-acoes"><button type="button" class="btn btn-sec" data-acao="px-abrir" data-cnpj="${esc(r.cnpj)}">Abrir ficha</button><button type="button" class="btn btn-primario" data-acao="px-ligar" data-cnpj="${esc(r.cnpj)}">${x.s === "nunca" ? "Primeiro contato" : "Registrar contato"}</button></div></div>`; }).join("")
         : `<div class="vazio">Nenhuma administradora com esse filtro.</div>`}
       ${rows.length > vis.length ? `<button type="button" class="px-mais px-mais-l" data-acao="px-mais">Mostrar mais ${fmtN(Math.min(80, rows.length - vis.length))} (faltam ${fmtN(rows.length - vis.length)})</button>` : ""}`;
+  }
+  // donos (sócios da Receita): quem manda primeiro; menor de idade e cotas da própria empresa ficam de fora
+  const PX_QUAL = ["sócio-administrador", "administrador", "presidente", "diretor", "sócio"];
+  function pxDonos(r) {
+    const l = (S.socios.get(r.cnpj_basico) || []).filter((x) => x.nome && !/menor|tesouraria/i.test(x.qualificacao || ""));
+    const rank = (x) => { const i = PX_QUAL.indexOf(String(x.qualificacao || "").toLowerCase()); return i < 0 ? 9 : i; };
+    return l.sort((a, b) => rank(a) - rank(b));
+  }
+  function pxDonosHtml(r) {
+    if (!S.socios.has(r.cnpj_basico)) return `<div class="px-donos fraco">Buscando os donos…</div>`;
+    const d = pxDonos(r); if (!d.length) return `<div class="px-donos fraco">Donos não informados na Receita</div>`;
+    const q0 = d[0].qualificacao && !/^sócio$/i.test(d[0].qualificacao) ? ` <small>(${esc(d[0].qualificacao)})</small>` : "";
+    return `<div class="px-donos"><span aria-hidden="true">👤</span> <span><b>${esc(titulo(d[0].nome))}</b>${q0}${d[1] ? `, ${esc(titulo(d[1].nome))}` : ""}${d.length > 2 ? ` <small>+${d.length - 2}</small>` : ""}</span></div>`;
   }
   // só redesenha o pedaço que mudou, para não perder o que está sendo digitado
   function pxParcial(qual) {
