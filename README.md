@@ -562,3 +562,11 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v167 — Mapear o estado inteiro à vista
 - Botão "Mapear o estado inteiro" ao lado do Mapear (antes só existia escondido dentro do seletor de cidade). No primeiro clique ele carrega as cidades do IBGE e mostra quantas faltam e quanto tempo leva; no segundo, começa (as cidades com mais empresas primeiro).
 - Se digitarem no campo "todas", "todo", "estado", "estado de Goiás", "Goiás todo" ou parecido, o sistema não procura uma cidade com esse nome: aciona o estado inteiro e pede a confirmação.
+
+## v168 — Administradoras: aba "Prospecções novas"
+- Administradoras ganhou duas abas: "Minha carteira" (como antes) e "Prospecções novas".
+- Em Prospecções novas: escreve o estado (ou clica na sigla dos estados já mapeados) e o sistema puxa todas as empresas ativas mapeadas dele, separadas por cidade.
+- Visor do estado: "Você já falou com X de Y administradoras", barra colorida, já tentei contato, nunca tentei, viraram demo e cidades começadas.
+- Cartões de cidade com quantidade, com quantas já falou e barrinha de progresso; ordena por mais empresas, menos trabalhadas ou A a Z; busca de cidade.
+- Clicou na cidade: lista com a cor de cada administradora (cinza nunca tentei, amarelo tentei e não falei, verde já falei, roxo demo/contrato, vermelho sem interesse), o último acontecimento, filtros por cor, busca e os botões Abrir ficha e Primeiro contato/Registrar contato.
+- A cor sai sozinha das fichas e dos registros de contato, casados pelo CNPJ (ficha sem CNPJ não entra na conta).

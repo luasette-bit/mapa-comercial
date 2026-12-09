@@ -2237,8 +2237,10 @@
   }
   function telaAdms() {
     const L = S.lg, C = cxEstado();
-    const cab = `<div class="ax-topo"><h1>Administradoras</h1><span class="cx-esp"></span>
-      <div class="ax-topo-dir">${seletorPessoa("lg-dono")}${souDono() ? `<button type="button" class="btn btn-primario ax-nova" data-acao="lg-nova">+ Nova administradora</button>` : ""}</div></div>`;
+    const pr = S.px.aba === "prosp";
+    const cab = `<div class="ax-topo"><h1>Administradoras</h1><div class="px-abas" role="tablist" aria-label="O que ver"><button type="button" role="tab" data-acao="px-aba" data-v="carteira" aria-selected="${!pr}" class="${pr ? "" : "on"}">Minha carteira</button><button type="button" role="tab" data-acao="px-aba" data-v="prosp" aria-selected="${pr}" class="${pr ? "on" : ""}">Prospecções novas</button></div><span class="cx-esp"></span>
+      <div class="ax-topo-dir">${seletorPessoa("lg-dono")}${souDono() && !pr ? `<button type="button" class="btn btn-primario ax-nova" data-acao="lg-nova">+ Nova administradora</button>` : ""}</div></div>`;
+    if (pr) { if (!L.carregado && !L.carregando) carregarLig(); return cab + telaProsp() + (L.carregado && (L.sel || L.novo) ? gaveta(painelFicha(), "lg-fechar") : ""); }
     if (!L.carregado) { if (!L.carregando) carregarLig(); return cab + `<div class="cartao vazio">Carregando as administradoras…</div>`; }
     if (!S.vd.carregado && !S.vd.carregando) carregarVendas();
     const ids = new Set(L.fichas.map((f) => f.id)); C.sel = C.sel.filter((id) => ids.has(id));
@@ -2252,6 +2254,171 @@
       <div id="lg-lista">${cxTabela()}</div></div>
       ${L.sel || L.novo ? gaveta((L.sel ? cxFilaBarra() : "") + painelFicha(), "lg-fechar") : ""}`;
   }
+  /* ---- Administradoras › Prospecções novas: o estado mapeado, cidade por cidade, com a cor de cada contato.
+     A cor sai sozinha das fichas e dos registros de contato (casados pelo CNPJ). */
+  S.px = { aba: "carteira", uf: null, rows: null, ufCarregada: null, carregando: false, erro: "", ufs: null, cidade: null, ordem: "mais", tudo: false, filtro: "todas", busca: "", buscaCid: "", show: 80 };
+  try { const g = JSON.parse(localStorage.getItem("mc-px") || "{}"); if (g.aba === "prosp") S.px.aba = "prosp"; if (g.uf) S.px.uf = g.uf; } catch { /* sem armazenamento */ }
+  const pxGuardar = () => { try { localStorage.setItem("mc-px", JSON.stringify({ aba: S.px.aba, uf: S.px.uf })); } catch { /* sem armazenamento */ } };
+  const PX_ST = { nunca: ["Nunca tentei", "#AEB6C4", "#F1F3F7", "#6B7383"], tentei: ["Tentei, não falei", "#E0A100", "#FFF4D1", "#8A6300"], falei: ["Já falei", "#1E9E5A", "#DDF2E5", "#1E7A46"], demo: ["Demo", "#6B3FA0", "#F1E9FB", "#5B2A86"], nao: ["Sem interesse", "#C8473A", "#FBE6E3", "#A1281B"] };
+  const PX_ORD = ["falei", "demo", "tentei", "nao", "nunca"];
+  const PX_PESO = { demo: 4, nao: 3, falei: 2, tentei: 1 };
+  const pxDia = (x) => !x ? "" : String(x).length === 10 ? String(x) : diaDe(x);
+  // o que já aconteceu com uma ficha, do mais forte para o mais fraco
+  function pxStatusFicha(f) {
+    const regs = (S.lg.porFicha.get(f.id) || []).filter((r) => r.tipo !== "anotacao");
+    const ult = regs[regs.length - 1], dia = ult ? ult.data : null, tem = (t) => regs.some((r) => r.tipo === t);
+    const ret = f.retorno_em ? ` · retorno ${ddmm(pxDia(f.retorno_em))}` : "";
+    if (f.contrato_em || f.etapa === "contrato" || f.funil === "contrato" || tem("contrato")) return { s: "demo", txt: "Contrato fechado", dia };
+    if (f.demo_em || f.etapa === "demo_agendada" || f.etapa === "demo_realizada" || f.funil === "demonstracao" || tem("demo_agendada") || tem("demo_realizada"))
+      return { s: "demo", txt: f.demo_em ? `Demo em ${ddmm(pxDia(f.demo_em))}` : "Demo", dia };
+    if (f.funil === "sem_interesse" || f.etapa === "negativa" || ult?.tipo === "negativa")
+      return { s: "nao", txt: f.funil === "follow_semestral" && f.retorno_em ? `Negou · retomar ${ddmm(pxDia(f.retorno_em))}` : `Sem interesse${dia ? ` (${ddmm(dia)})` : ""}`, dia };
+    if (f.contato_anterior || tem("conversou") || f.funil === "contato" || f.funil === "follow_semestral") {
+      const c = [...regs].reverse().find((r) => r.tipo === "conversou");
+      return { s: "falei", txt: `${c ? `Falei em ${ddmm(c.data)}` : "Já falei"}${ret}`, dia };
+    }
+    if (tem("sem_contato")) { const t = [...regs].reverse().find((r) => r.tipo === "sem_contato"); return { s: "tentei", txt: `Tentei em ${ddmm(t.data)}, não falei${ret}`, dia }; }
+    return null;
+  }
+  // CNPJ → o status mais forte entre as fichas dessa empresa
+  function pxPorCnpj() {
+    const L = S.lg, m = new Map();
+    if (!L.carregado) return m;
+    for (const f of L.fichas) {
+      if (!f.cnpj) continue;
+      const k = String(f.cnpj).replace(/\D/g, ""), st = pxStatusFicha(f); if (!st) continue;
+      const a = m.get(k); if (!a || PX_PESO[st.s] > PX_PESO[a.s] || (PX_PESO[st.s] === PX_PESO[a.s] && (st.dia || "") > (a.dia || ""))) m.set(k, st);
+    }
+    return m;
+  }
+  async function pxCarregar(uf) {
+    const P = S.px; if (P.carregando === uf) return; P.carregando = uf; P.erro = "";
+    if (!P.ufsPedido) P.ufsPedido = true, sb.from("cidades_buscadas").select("uf").gt("qtd", 0).then(({ data }) => { P.ufs = [...new Set((data || []).map((x) => x.uf))].sort(); if (S.view === "adms" && P.aba === "prosp") render(); });
+    try {
+      const [rows] = await Promise.all([
+        tudo(() => sb.from("mapa").select(COLS).eq("uf", uf).eq("removido", false).neq("referencia_receita", "exemplo").eq("situacao", "ATIVA").order("nota", { ascending: false }).order("cnpj"), "px-" + uf),
+        cidadesIbge(uf),
+      ]);
+      if (P.uf !== uf) return;
+      P.rows = rows; P.ufCarregada = uf;
+    } catch (e) { console.error(e); if (P.uf === uf) P.erro = "Não consegui carregar as administradoras desse estado agora. Tente de novo em instantes."; }
+    finally { if (P.carregando === uf) P.carregando = false; if (S.view === "adms" && P.aba === "prosp") render(); }
+  }
+  // junta as empresas por cidade, com o status de cada uma
+  function pxDados() {
+    const P = S.px, st = pxPorCnpj(), ibge = new Map((IBGE.get(P.uf) || []).map((m) => [norm(m.nome), m.nome]));
+    const cid = new Map(), soma = { nunca: 0, tentei: 0, falei: 0, demo: 0, nao: 0 };
+    for (const r of P.rows || []) {
+      const k = norm(r.municipio || "Sem cidade");
+      if (!cid.has(k)) cid.set(k, { k, nome: ibge.get(k) || titulo(r.municipio || "Sem cidade"), rows: [], c: { nunca: 0, tentei: 0, falei: 0, demo: 0, nao: 0 } });
+      const x = st.get(String(r.cnpj).replace(/\D/g, "")) || { s: "nunca", txt: "Nunca tentei" };
+      const c = cid.get(k); c.rows.push({ r, ...x }); c.c[x.s]++; soma[x.s]++;
+    }
+    for (const c of cid.values()) { c.n = c.rows.length; c.falou = c.c.falei + c.c.demo + c.c.nao; }
+    return { cidades: [...cid.values()], soma, total: (P.rows || []).length };
+  }
+  const pxBarra = (o, t) => `<div class="px-barra">${["falei", "demo", "tentei", "nao"].map((k) => `<i style="width:${t ? (o[k] * 100) / t : 0}%;background:${PX_ST[k][1]}" title="${PX_ST[k][0]}: ${fmtN(o[k])}"></i>`).join("")}</div>`;
+  const pxPct = (a, b) => (b ? Math.round((a * 100) / b) : 0);
+  function telaProsp() {
+    const P = S.px, L = S.lg;
+    if (!P.uf) P.uf = S.uf || "SP";
+    if (P.ufCarregada !== P.uf && P.carregando !== P.uf && !P.erro) pxCarregar(P.uf);
+    const ufs = [...new Set([...(P.ufs || []), P.uf])].sort();
+    const topo = `<div class="px-estado">
+      <label class="px-busca-uf"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="px-uf" list="px-ufs" autocomplete="off" placeholder="Escreva o estado" value="${esc(ufNome(P.uf))}" aria-label="Estado"><datalist id="px-ufs">${UFS.map((u) => `<option value="${esc(u[1])}">`).join("")}</datalist></label>
+      <div class="px-ufs">${ufs.map((u) => `<button type="button" class="px-uf ${u === P.uf ? "on" : ""}" data-acao="px-uf" data-v="${u}">${u}${u === P.uf && P.rows && P.ufCarregada === u ? ` <small>${fmtN(P.rows.length)}</small>` : ""}</button>`).join("")}</div></div>`;
+    if (P.erro) return topo + `<div class="cartao vazio">${esc(P.erro)} <button type="button" class="btn btn-sec" data-acao="px-recarregar">Tentar de novo</button></div>`;
+    if (P.ufCarregada !== P.uf || !L.carregado) return topo + `<div class="cartao vazio">Carregando as administradoras de ${esc(ufNome(P.uf))}…</div>`;
+    if (!P.rows.length) return topo + `<div class="cartao vazio"><b>${esc(ufNome(P.uf))} ainda não foi mapeado.</b><br>Vá em Mapeamento, escolha ${esc(P.uf)} e clique em <b>Mapear o estado inteiro</b>. Depois as administradoras aparecem aqui, separadas por cidade. <button type="button" class="btn btn-primario" data-acao="px-ir-mapear">Ir para o Mapeamento</button></div>`;
+    const D = pxDados();
+    const falou = D.soma.falei + D.soma.demo + D.soma.nao, tent = falou + D.soma.tentei, comec = D.cidades.filter((c) => c.c.nunca < c.n).length;
+    const visor = `<section class="px-visor" aria-label="Resumo da prospecção em ${esc(ufNome(P.uf))}">
+      <div class="px-v-tx"><div class="px-rot">${esc(ufNome(P.uf))} · sua prospecção</div>
+        <div class="px-grande">Você já falou com <b>${fmtN(falou)}</b> de <em>${fmtN(D.total)}</em> administradoras de ${esc(ufNome(P.uf))} <span>(${pxPct(falou, D.total)}%)</span></div>
+        ${pxBarra(D.soma, D.total)}<div class="px-leg">${PX_ORD.map((k) => `<span><i style="background:${PX_ST[k][1]}"></i>${PX_ST[k][0]} · <b>${fmtN(D.soma[k])}</b></span>`).join("")}</div></div>
+      <div class="px-nums"><div><b>${fmtN(tent)}</b><span>já tentei contato</span></div><div><b>${fmtN(D.soma.nunca)}</b><span>nunca tentei</span></div><div><b>${fmtN(D.soma.demo)}</b><span>viraram demo</span></div><div><b>${fmtN(comec)} de ${fmtN(D.cidades.length)}</b><span>cidades começadas</span></div></div></section>`;
+    if (P.cidade && !D.cidades.some((c) => c.k === P.cidade)) P.cidade = null;
+    if (!P.cidade) P.cidade = [...D.cidades].sort((a, b) => b.n - a.n)[0]?.k || null;
+    return topo + visor + `<div class="px-sec"><h2>Cidades de ${esc(ufNome(P.uf))}</h2><span class="t13 fraco">${fmtN(D.cidades.length)} ${D.cidades.length === 1 ? "cidade" : "cidades"} com administradoras</span>
+        <input class="input px-cbusca" id="px-cbusca" type="search" placeholder="Buscar cidade" autocomplete="off" value="${esc(P.buscaCid)}">
+        <div class="px-ord" role="group" aria-label="Ordenar cidades"><span>Ordenar:</span>${[["mais", "Mais empresas"], ["menos", "Menos trabalhadas"], ["az", "A a Z"]].map(([v, t]) => `<button type="button" data-acao="px-ordem" data-v="${v}" aria-pressed="${P.ordem === v}">${t}</button>`).join("")}</div></div>
+      <div id="px-cidades">${pxCidadesHtml(D)}</div>
+      <section class="cartao px-lista" id="px-lista" aria-label="Administradoras da cidade">${pxListaHtml(D)}</section>`;
+  }
+  function pxCidadesHtml(D) {
+    const P = S.px; let l = [...D.cidades];
+    if (P.buscaCid) { const q = norm(P.buscaCid); l = l.filter((c) => norm(c.nome).includes(q)); }
+    if (P.ordem === "az") l.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    else if (P.ordem === "menos") l.sort((a, b) => b.c.nunca / b.n - a.c.nunca / a.n || b.n - a.n);
+    else l.sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, "pt-BR"));
+    const mostra = P.tudo || P.buscaCid ? l : l.slice(0, 12);
+    if (!l.length) return `<div class="cartao vazio">Nenhuma cidade com esse nome.</div>`;
+    return `<div class="px-cidades">${mostra.map((c) => `<button type="button" class="px-cid ${c.k === P.cidade ? "on" : ""} ${c.falou ? "" : "zero"}" data-acao="px-cid" data-v="${esc(c.k)}" aria-pressed="${c.k === P.cidade}">
+        <span class="px-cid-n">${esc(c.nome)}</span><span class="px-cid-q"><span>${fmtN(c.n)} ${c.n === 1 ? "adm" : "adms"}</span><b>${c.falou ? `falei com ${fmtN(c.falou)}` : c.c.tentei ? `tentei ${fmtN(c.c.tentei)}` : "ninguém ainda"}</b></span>${pxBarra(c.c, c.n)}</button>`).join("")}</div>
+      ${!P.buscaCid && l.length > 12 ? `<button type="button" class="px-mais" data-acao="px-tudo">${P.tudo ? "Mostrar menos cidades" : `Ver todas as cidades (+${fmtN(l.length - 12)})`}</button>` : ""}`;
+  }
+  function pxListaHtml(D) {
+    const P = S.px, c = D.cidades.find((x) => x.k === P.cidade);
+    if (!c) return `<div class="vazio">Escolha uma cidade.</div>`;
+    const cnt = { todas: c.n, ...c.c };
+    let rows = c.rows;
+    if (P.filtro !== "todas") rows = rows.filter((x) => x.s === P.filtro);
+    if (P.busca) { const q = norm(P.busca); rows = rows.filter((x) => norm(`${x.r.razao_social} ${x.r.nome_fantasia} ${x.r.bairro}`).includes(q)); }
+    const vis = rows.slice(0, P.show);
+    return `<div class="px-lcab"><div><h3>${esc(c.nome)}</h3><div class="t13 fraco">${fmtN(c.n)} ${c.n === 1 ? "administradora mapeada" : "administradoras mapeadas"}</div></div>
+        <div class="px-mini"><div class="px-mini-t"><span>Já falei com <b>${fmtN(c.falou)}</b> de ${fmtN(c.n)}</span><span>${pxPct(c.falou, c.n)}%</span></div>${pxBarra(c.c, c.n)}</div></div>
+      <div class="px-filtros"><button type="button" class="px-fch ${P.filtro === "todas" ? "on" : ""}" data-acao="px-filtro" data-v="todas">Todas <small>${fmtN(cnt.todas)}</small></button>${["nunca", "tentei", "falei", "demo", "nao"].map((k) => `<button type="button" class="px-fch ${P.filtro === k ? "on" : ""}" data-acao="px-filtro" data-v="${k}"><i style="background:${PX_ST[k][1]}"></i>${PX_ST[k][0]} <small>${fmtN(cnt[k])}</small></button>`).join("")}
+        <input class="input px-abusca" id="px-abusca" type="search" placeholder="Buscar administradora" autocomplete="off" value="${esc(P.busca)}"></div>
+      ${vis.length ? vis.map((x) => { const r = x.r, tel = r.telefone1 || r.telefone2; return `<div class="px-adm"><span class="px-tira" style="background:${PX_ST[x.s][1]}"></span>
+          <div class="px-adm-tx"><div class="px-adm-n">${esc(nomeEmp(r))}</div><div class="px-adm-i">${r.bairro ? `<span>${esc(titulo(r.bairro))}</span>` : ""}${tel ? `<span>☎ ${esc(tel)}</span>` : `<span>sem telefone</span>`}${r.whatsapp ? "<span>WhatsApp</span>" : ""}</div></div>
+          <span class="px-selo" style="background:${PX_ST[x.s][2]};color:${PX_ST[x.s][3]}">${esc(x.txt)}</span>
+          <div class="px-acoes"><button type="button" class="btn btn-sec" data-acao="px-abrir" data-cnpj="${esc(r.cnpj)}">Abrir ficha</button><button type="button" class="btn btn-primario" data-acao="px-ligar" data-cnpj="${esc(r.cnpj)}">${x.s === "nunca" ? "Primeiro contato" : "Registrar contato"}</button></div></div>`; }).join("")
+        : `<div class="vazio">Nenhuma administradora com esse filtro.</div>`}
+      ${rows.length > vis.length ? `<button type="button" class="px-mais px-mais-l" data-acao="px-mais">Mostrar mais ${fmtN(Math.min(80, rows.length - vis.length))} (faltam ${fmtN(rows.length - vis.length)})</button>` : ""}`;
+  }
+  // só redesenha o pedaço que mudou, para não perder o que está sendo digitado
+  function pxParcial(qual) {
+    const D = pxDados();
+    if (qual !== "lista") { const el = $("#px-cidades"); if (el) el.innerHTML = pxCidadesHtml(D); }
+    if (qual !== "cidades") { const el = $("#px-lista"); if (el) el.innerHTML = pxListaHtml(D); }
+  }
+  function pxEscolherUf(uf) {
+    const P = S.px; if (!uf || uf === P.uf) return;
+    Object.assign(P, { uf, rows: null, ufCarregada: null, erro: "", cidade: null, filtro: "todas", busca: "", buscaCid: "", tudo: false, show: 80 }); pxGuardar(); render();
+  }
+  app.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-acao]"); if (!b || !b.dataset.acao.startsWith("px-")) return;
+    const P = S.px, v = b.dataset.v;
+    switch (b.dataset.acao) {
+      case "px-aba": P.aba = v; pxGuardar(); render(); break;
+      case "px-uf": pxEscolherUf(v); break;
+      case "px-recarregar": P.erro = ""; P.ufCarregada = null; render(); break;
+      case "px-ir-mapear": S.uf = P.uf; S.cidade = null; S.cidadeId = null; S.sel = null; S.selRow = null; salvarPreferencias(); irPara("mapeamento"); carregarMapeamento(); break;
+      case "px-cid": P.cidade = v; P.filtro = "todas"; P.busca = ""; P.show = 80; pxParcial(); $("#px-lista")?.scrollIntoView({ behavior: "smooth", block: "start" }); break;
+      case "px-ordem": P.ordem = v; document.querySelectorAll('[data-acao="px-ordem"]').forEach((x) => x.setAttribute("aria-pressed", String(x === b))); pxParcial("cidades"); break;
+      case "px-tudo": P.tudo = !P.tudo; pxParcial("cidades"); break;
+      case "px-filtro": P.filtro = v; P.show = 80; pxParcial("lista"); break;
+      case "px-mais": P.show += 80; pxParcial("lista"); break;
+      case "px-abrir": case "px-ligar": {
+        const r = (P.rows || []).find((x) => x.cnpj === b.dataset.cnpj); if (!r) break;
+        b.disabled = true; await abrirFichaDaEmpresa(r); b.disabled = false;
+        if (b.dataset.acao === "px-ligar" && S.lg.sel) { S.lg.registrar = S.lg.sel; render(); }
+        break;
+      }
+    }
+  });
+  app.addEventListener("input", (ev) => {
+    const id = ev.target.id;
+    if (id === "px-cbusca") { S.px.buscaCid = ev.target.value; pxParcial("cidades"); }
+    else if (id === "px-abusca") { S.px.busca = ev.target.value; S.px.show = 80; clearTimeout(S.px.espera); S.px.espera = setTimeout(() => { const el = $("#px-abusca"), p = el?.selectionStart; pxParcial("lista"); const n = $("#px-abusca"); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch { /* */ } } }, 150); }
+  });
+  app.addEventListener("change", (ev) => {
+    if (ev.target.id !== "px-uf") return;
+    const q = norm(ev.target.value); if (!q) return;
+    const u = UFS.find((x) => norm(x[1]) === q || norm(x[0]) === q) || UFS.find((x) => norm(x[1]).startsWith(q));
+    if (u) pxEscolherUf(u[0]); else { toast("Não achei esse estado. Escreva o nome, como Goiás, ou a sigla, como GO."); ev.target.value = ufNome(S.px.uf); }
+  });
   function cxAbrirFila(i) {
     const L = S.lg, Q = L.fila; if (!Q) return; Q.i = Math.max(0, Math.min(Q.ids.length - 1, i));
     const id = Q.ids[Q.i]; S.voltarAtivo = true; L.sel = id; L.novo = false; L.gvAberto = null; L.gvTodos = null; L.registrar = id; L.passo = { k: id, v: "contato" };
