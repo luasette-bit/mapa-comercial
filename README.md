@@ -645,3 +645,10 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Começa na hora em que o último contato foi salvo (`oportunidade_contatos.criado_em`), se foi salvo no mesmo dia do contato; senão, no começo do dia do contato. Sem contato depois da demo: "Sem contato desde a demo", a partir de `demos.demo_em` (ou do começo do dia da demo).
 - Verde até 15 dias, vermelho claro depois. Embaixo: último contato e quem fez. Não aparece em quem fechou contrato.
 - Um só relógio (`opRelogio`) atualiza a ficha aberta a cada segundo e para quando ela fecha.
+
+## v183 — Retornos marcados em Oportunidades
+- Colunas novas `oportunidades.retorno_em` (timestamptz), `retorno_nota`, `retorno_por`; `lista_oportunidades()` devolve as três.
+- Página: quadro "Retornos marcados" entre o letreiro e os quadros de situação. À esquerda, painel azul com o dia de hoje e as contagens (atrasados, hoje, próximos dias); à direita, os próximos 7 dias (bolinhas na cor da situação) e, se houver, "Atrasados" primeiro. Clicar num dia mostra os retornos dele (até 4; "+N" abre a lista). Clicar num retorno abre a ficha.
+- Cartões ganham a etiqueta "Retorno hoje · 10:00" quando o retorno é hoje ou está atrasado.
+- Ficha: bloco "Marcar retorno" abaixo do contador (atalhos Amanhã 10h, Em 3 dias, Próxima semana; dia, hora e lembrete). Marcado, mostra o retorno com "Feito, registrar contato" (tira o retorno e leva para a caixa de contato), "Remarcar" e "Tirar". Não aparece em quem fechou contrato.
+- Os retornos ficam só em Oportunidades (não entram na página Agenda).

@@ -7192,6 +7192,7 @@
       const prox = opProximo(o), cor = OP_COR[o.aba] || OP_COR.negociando, d = o.demo ? isoData(o.demo) : null;
       return `<button type="button" class="opc" data-acao="op-abrir" data-id="${o.ficha_id}" style="--c:${cor.c};--f:${cor.f}"><span class="opc-anel" aria-hidden="true"></span>
         <span class="opc-t"><span class="opc-n num">Demo nº ${nDemo.get(o.ficha_id) || "—"}</span><span class="opc-s">${cor.rot === "Negaram" ? "Negou" : cor.rot === "Fecharam" ? "Fechou contrato" : cor.rot}</span></span>
+        ${o.retorno_em && o.aba !== "fechou" ? (() => { const q = opRetQuando(o.retorno_em); return q.k === "prox" ? "" : `<span class="opc-r" style="--rc:${q.c};--rf:${q.f}">Retorno ${q.t.toLowerCase()} · ${q.h}</span>`; })() : ""}
         <b class="opc-nome">${esc(o.nome)}</b>
         <span class="opc-d">${d ? `Demonstração realizada: ${d.getDate()} de ${MESES[d.getMonth()]}${d.getFullYear() !== isoData(hojeISO()).getFullYear() ? " de " + d.getFullYear() : ""}${o.hora ? " às " + o.hora : ""}` : "Demonstração sem data"}</span>
         <span class="opc-dl"><span>Sistema</span><span>${esc(o.sistema || "—")}</span><span>Condomínios</span><span>${o.qtd_condominios ? fmtN(o.qtd_condominios) : "—"}</span><span>Responsável</span><span>${esc(o.responsavel || "—")}</span><span>Cidade</span><span>${esc([o.cidade, o.uf].filter(Boolean).join(" - ") || "—")}</span></span>
@@ -7219,7 +7220,7 @@
     const itemFita = (o, oculto) => `<button type="button" data-acao="op-abrir" data-id="${o.ficha_id}"${oculto ? ' tabindex="-1"' : ""} style="--c:${(OP_COR[o.aba] || OP_COR.negociando).c}"><svg viewBox="0 0 24 24" aria-hidden="true">${OP_FITA_IC[o.aba] || OP_FITA_IC.negociando}</svg>${esc(o.nome)}</button>`;
     const linhaFita = (l, volta, dur) => `<div class="opl-trilho${volta ? " opl-volta" : ""}" style="animation-duration:${dur}s;animation-delay:-${(seg % dur).toFixed(1)}s">${[0, 1].map((k) => `<div class="opl-grupo"${k ? ' aria-hidden="true"' : ""}>${l.map((o) => itemFita(o, k)).join("")}</div>`).join("")}</div>`;
     const fita = porDemo.length > 1 ? `<div class="opl" role="group" aria-label="Administradoras que já viram a demonstração">${linhaFita(porDemo.slice(0, meio), false, Math.max(40, meio * 7))}${linhaFita(porDemo.slice(meio), true, Math.max(48, (porDemo.length - meio) * 8))}</div>` : "";
-    return cab + fita + quadros + origem + corpo + (sel ? painelOp(sel) : "");
+    return cab + fita + opRetornos(todos) + quadros + origem + corpo + (sel ? painelOp(sel) : "");
   }
   function opProximo(o) {
     const u = o.ultimo;
@@ -7252,6 +7253,53 @@
     const seg = Math.max(0, Math.floor((Date.now() - new Date(el.dataset.desde).getTime()) / 1000)), p = (n) => String(n).padStart(2, "0"), b = (k) => el.querySelector(`[data-u="${k}"]`);
     opDigitos(b("d"), p(Math.floor(seg / 86400))); opDigitos(b("h"), p(Math.floor(seg % 86400 / 3600))); opDigitos(b("m"), p(Math.floor(seg % 3600 / 60))); opDigitos(b("s"), p(seg % 60));
     opRelVez = setTimeout(opRelogio, 1000 - Date.now() % 1000);
+  }
+  // Retornos marcados (agenda simples de Oportunidades): oportunidades.retorno_em / retorno_nota / retorno_por.
+  const OP_SEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"], OP_SEML = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+  const OP_IC_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+  const opRetParte = (ts) => { const t = new Date(ts).toLocaleString("sv-SE", { timeZone: "America/Sao_Paulo" }); return { d: t.slice(0, 10), h: t.slice(11, 16) }; };
+  const opSomaDias = (n) => { const d = isoData(hojeISO()); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  function opRetQuando(ts) { const r = opRetParte(ts), hj = hojeISO(), n = opDias(r.d);
+    if (r.d < hj) return { ...r, k: "atr", t: n === 1 ? "Ontem" : `Há ${n} dias`, c: "#A1281B", f: "#FBE3E0" };
+    if (r.d === hj) return { ...r, k: "hoje", t: "Hoje", c: "#2C63DB", f: "#E7EEFD" };
+    return { ...r, k: "prox", t: r.d === opSomaDias(1) ? "Amanhã" : `${OP_SEM[isoData(r.d).getDay()]} ${ddmm(r.d)}`, c: "#5B6475", f: "#F2F4F8" }; }
+  function opRetornos(todos) {
+    const O = S.op, hj = hojeISO(), L = todos.filter((o) => o.retorno_em && o.aba !== "fechou").sort((a, b) => (a.retorno_em < b.retorno_em ? -1 : 1));
+    const diaDe = (o) => opRetParte(o.retorno_em).d, atr = L.filter((o) => diaDe(o) < hj), hoje = L.filter((o) => diaDe(o) === hj), prx = L.filter((o) => diaDe(o) > hj);
+    let sel = O.retSel || hj; if (sel === "atr" && !atr.length) sel = hj; if (sel !== "atr" && sel < hj) sel = hj;
+    const lst = sel === "atr" ? atr : L.filter((o) => diaDe(o) === sel), dH = isoData(hj);
+    const nomeSel = sel === "atr" ? "Atrasados" : sel === hj ? "Hoje" : sel === opSomaDias(1) ? "Amanhã" : `${OP_SEML[isoData(sel).getDay()]}, ${ddmm(sel)}`;
+    const item = (o) => { const q = opRetQuando(o.retorno_em), cor = q.k === "atr" ? "#A1281B" : (OP_COR[o.aba] || OP_COR.negociando).c;
+      return `<button type="button" class="opr-i" data-acao="op-abrir" data-id="${o.ficha_id}" style="--rc:${cor}"><span class="opr-h num">${q.h}${q.k === "atr" ? `<small>${q.t.toLowerCase()}</small>` : ""}</span><span class="opr-barra" aria-hidden="true"></span><span class="opr-txt"><b>${esc(o.nome)}</b><span>${o.retorno_nota ? esc(o.retorno_nota) : esc([[o.cidade, o.uf].filter(Boolean).join(" - "), (OP_COR[o.aba] || OP_COR.negociando).rot].filter(Boolean).join(" · "))}</span></span><span class="opr-seta" aria-hidden="true">›</span></button>`; };
+    const dias = [...Array(7)].map((_, n) => opSomaDias(n));
+    return `<section class="opr" aria-label="Retornos marcados"><div class="opr-dia"><small>${OP_SEML[dH.getDay()]}</small><b>${dH.getDate()} de ${MESES[dH.getMonth()]}</b><p>Seus retornos marcados. Marque um novo dentro da ficha de cada administradora.</p>
+      <div class="opr-cont"><span style="--c:#F08A80"><i></i>Atrasados<b class="num">${atr.length}</b></span><span style="--c:#6FB3FF"><i></i>Hoje<b class="num">${hoje.length}</b></span><span style="--c:#AFC0E4"><i></i>Próximos dias<b class="num">${prx.length}</b></span></div></div>
+      <div class="opr-dir"><div class="opr-sem" role="group" aria-label="Escolha o dia">${atr.length ? `<button type="button" class="opr-d opr-atr" data-acao="op-ret-dia" data-v="atr" aria-pressed="${sel === "atr"}"><small>atrasados</small><b class="num">${atr.length}</b><span class="opr-pts"><i style="--c:#A1281B"></i></span></button>` : ""}${dias.map((d) => { const n = L.filter((o) => diaDe(o) === d);
+        return `<button type="button" class="opr-d" data-acao="op-ret-dia" data-v="${d}" aria-pressed="${sel === d}"><small>${d === hj ? "hoje" : OP_SEM[isoData(d).getDay()]}</small><b class="num">${+d.slice(8, 10)}</b><span class="opr-pts">${n.slice(0, 3).map((o) => `<i style="--c:${(OP_COR[o.aba] || OP_COR.negociando).c}"></i>`).join("")}</span></button>`; }).join("")}</div>
+      <div class="opr-lista"><span class="opr-tit">${nomeSel} · ${lst.length} ${lst.length === 1 ? "retorno" : "retornos"}</span>${lst.length ? lst.slice(0, 4).map(item).join("") + (lst.length > 4 ? `<button type="button" class="opr-mais" data-acao="op-ret-todos">+${lst.length - 4} retornos</button>` : "") : `<div class="opr-vz">${OP_IC_CAL} Nenhum retorno ${sel === hj ? "para hoje" : "nesse dia"}.</div>`}</div></div></section>`;
+  }
+  function opBlocoRetorno(o) {
+    if (o.aba === "fechou") return "";
+    const O = S.op, R = opRasc(o.ficha_id), hj = hojeISO();
+    if (o.retorno_em && !O.remarcando) { const q = opRetQuando(o.retorno_em);
+      return `<section class="opf-ag" style="--rc:${q.c};--rf:${q.f}"><h3>${OP_IC_CAL}Próximo retorno</h3><div class="opf-ag-marcado"><b>${q.t}${q.k === "atr" ? " (atrasado)" : ""} · ${q.h}</b>${o.retorno_nota ? `<span>${esc(o.retorno_nota)}</span>` : ""}</div>
+        <div class="opf-ag-bts"><button type="button" class="opf-ag-ok" data-acao="op-ret-feito" data-id="${o.ficha_id}" ${O.salvandoRet ? "disabled" : ""}>Feito, registrar contato</button><button type="button" data-acao="op-ret-remarcar">Remarcar</button><button type="button" data-acao="op-ret-tirar" data-id="${o.ficha_id}" ${O.salvandoRet ? "disabled" : ""}>Tirar</button></div></section>`; }
+    const atual = o.retorno_em ? opRetParte(o.retorno_em) : null;
+    return `<section class="opf-ag"><h3>${OP_IC_CAL}${o.retorno_em ? "Remarcar retorno" : "Marcar retorno"}</h3><div class="opf-ag-rap">${[[1, "Amanhã 10h"], [3, "Em 3 dias"], [7, "Próxima semana"]].map(([n, l]) => `<button type="button" data-acao="op-ret-rapido" data-v="${n}">${l}</button>`).join("")}</div>
+      <div class="opf-ag-l"><input type="date" id="opf-agd" name="ag_d" min="${hj}" value="${esc(R.agD ?? atual?.d ?? "")}" aria-label="Dia do retorno"><input type="time" id="opf-agh" name="ag_h" value="${esc(R.agH ?? atual?.h ?? "10:00")}" aria-label="Hora do retorno"></div>
+      <input id="opf-agn" name="ag_n" class="opf-ag-nota" maxlength="200" placeholder="Lembrete (opcional): o que falar no retorno" value="${esc(R.agN ?? o.retorno_nota ?? "")}">
+      <div class="opf-ag-pe">${o.retorno_em ? `<button type="button" class="opf-ag-volta" data-acao="op-ret-cancelar">Cancelar</button>` : ""}<button type="button" class="opf-ag-sal" data-acao="op-ret-salvar" data-id="${o.ficha_id}" ${O.salvandoRet ? "disabled" : ""}>${O.salvandoRet ? "Salvando…" : "Marcar retorno"}</button></div></section>`;
+  }
+  async function opSalvarRetorno(id, quando, nota) {
+    const O = S.op, o = opItens().find((x) => x.ficha_id === id); if (!o || O.salvandoRet) return;
+    O.salvandoRet = true; opGuardarRol(); render();
+    try {
+      const r = await sb.from("oportunidades").upsert({ ficha_id: id, situacao: o.situacao || "negociando", retorno_em: quando, retorno_nota: quando ? nota || null : null, retorno_por: quando ? S.user.id : null });
+      if (r.error) throw r.error;
+      const R = opRasc(id); delete R.agD; delete R.agH; delete R.agN; O.remarcando = false;
+      toast(quando ? "Retorno marcado." : "Retorno tirado."); await carregarOportunidades(true);
+    } catch (e) { console.error(e); toast("Não foi possível salvar o retorno. Tente de novo."); }
+    finally { O.salvandoRet = false; opGuardarRol(); render(); }
   }
   const opRasc = (id) => (S.op.rasc[id] ||= {});
   const opMaisMeses = (n) => { const d = isoData(hojeISO()); d.setMonth(d.getMonth() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -7313,7 +7361,7 @@
         <div class="opf-cab"><div><h2 id="opf-nome">${esc(o.nome)}</h2><div class="opf-tags">${[[o.cidade, o.uf].filter(Boolean).join(" - "), o.sistema ? "Usa " + o.sistema : "", o.qtd_condominios ? fmtN(o.qtd_condominios) + " condomínios" : ""].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}</div></div>
         <div class="opf-prox ${prox.cls === "op-p-alerta" ? "opf-alerta" : ""}"><small>Próximo passo</small><b>${prox.t}</b></div></div></header>
       <div class="opf-acoes"><span class="opf-resp">${o.responsavel ? `Responsável <b>${esc(o.responsavel)}</b>` : "Sem responsável anotado"}</span>${botoes}</div>
-      <div class="opf-corpo"><div class="opf-col">${form}${hist}</div><div class="opf-col">${resumo}${nota}${quem}${prop}</div></div>
+      <div class="opf-corpo"><div class="opf-col">${form}${hist}</div><div class="opf-col">${resumo}${opBlocoRetorno(o)}${nota}${quem}${prop}</div></div>
     </article></div>`;
   }
 
@@ -7355,6 +7403,14 @@
       case "op-filtro": O.filtroHist = b.dataset.v; opGuardarRol(); render(); break;
       case "op-meses": { const v = opMaisMeses(Number(b.dataset.v)), el = $("#op-retomar"); if (el) el.value = v; if (O.sel) opRasc(O.sel).retomar = v; break; }
       case "op-nota": salvarNotaOp(b.dataset.id); break;
+      case "op-ret-dia": O.retSel = b.dataset.v; renderDados(); break;
+      case "op-ret-todos": O.aba = "todas"; O.modo = "lista"; render(); break;
+      case "op-ret-rapido": { const d = opSomaDias(Number(b.dataset.v)), R = opRasc(O.sel); R.agD = d; R.agH = "10:00"; const a = $("#opf-agd"), h = $("#opf-agh"); if (a) a.value = d; if (h) h.value = "10:00"; break; }
+      case "op-ret-salvar": { const d = $("#opf-agd")?.value, h = $("#opf-agh")?.value || "10:00", n = ($("#opf-agn")?.value || "").trim(); if (!d) { toast("Escolha o dia do retorno."); $("#opf-agd")?.focus(); break; } opSalvarRetorno(b.dataset.id, new Date(`${d}T${h}:00-03:00`).toISOString(), n); break; }
+      case "op-ret-remarcar": O.remarcando = true; opGuardarRol(); render(); break;
+      case "op-ret-cancelar": O.remarcando = false; { const R = opRasc(O.sel); delete R.agD; delete R.agH; delete R.agN; } opGuardarRol(); render(); break;
+      case "op-ret-tirar": opSalvarRetorno(b.dataset.id, null, null); break;
+      case "op-ret-feito": O.foco = "opf-texto"; O.cursor = null; opSalvarRetorno(b.dataset.id, null, null).then(() => { const t = $("#opf-texto"); if (t) { t.focus(); t.scrollIntoView({ block: "center", behavior: "smooth" }); } }); break;
       case "op-recarregar": carregarOportunidades(); break;
     }
   });
@@ -7363,12 +7419,12 @@
   app.addEventListener("pointermove", (ev) => { const g = ev.target.closest?.(".opc-grade"); if (!g || opLuz) return; const x = ev.clientX, y = ev.clientY;
     opLuz = requestAnimationFrame(() => { opLuz = 0; for (const c of g.children) { const r = c.getBoundingClientRect(); if (r.bottom < y - 300 || r.top > y + 300) { c.style.removeProperty("--x"); continue; } c.style.setProperty("--x", x - r.left + "px"); c.style.setProperty("--y", y - r.top + "px"); } }); });
   app.addEventListener("pointerout", (ev) => { const g = ev.target.closest?.(".opc-grade"); if (g && !g.contains(ev.relatedTarget)) for (const c of g.children) c.style.removeProperty("--x"); });
-  function opAbrir(id) { const O = S.op, o = opItens().find((x) => x.ficha_id === id); O.sel = id; O.como = o?.aba === "fechou" ? "negociando" : o?.situacao || "negociando"; O.filtroHist = "todos"; O.rol = 0; O.foco = null; O.cursor = null; render(); }
+  function opAbrir(id) { S.op.remarcando = false; const O = S.op, o = opItens().find((x) => x.ficha_id === id); O.sel = id; O.como = o?.aba === "fechou" ? "negociando" : o?.situacao || "negociando"; O.filtroHist = "todos"; O.rol = 0; O.foco = null; O.cursor = null; render(); }
   function opFechar() { const id = S.op.sel; S.op.sel = null; S.op.foco = null; render(); app.querySelector(`.op-linha[data-id="${CSS.escape(id || "")}"]`)?.focus({ preventScroll: true }); }
   function opGuardarRol() { const fu = app.querySelector(".opf-fundo"); if (fu) S.op.rol = fu.scrollTop; }
   // tudo que se digita na ficha fica no rascunho dela (texto, dia, canal, retomar, motivo, anotação fixa)
   function opAnotar(t) { const O = S.op; if (!O.sel || !t.closest(".opf")) return; const R = opRasc(O.sel), n = t.name;
-    if (n === "texto") R.texto = t.value; else if (n === "data") R.data = t.value; else if (n === "canal") R.canal = t.value; else if (n === "retomar_em") R.retomar = t.value; else if (n === "motivo") R.motivo = t.value; else if (n === "nota") R.nota = t.value; }
+    if (n === "ag_d") R.agD = t.value; else if (n === "ag_h") R.agH = t.value; else if (n === "ag_n") R.agN = t.value; else if (n === "texto") R.texto = t.value; else if (n === "data") R.data = t.value; else if (n === "canal") R.canal = t.value; else if (n === "retomar_em") R.retomar = t.value; else if (n === "motivo") R.motivo = t.value; else if (n === "nota") R.nota = t.value; }
   app.addEventListener("input", (ev) => { const t = ev.target; if (!t.closest?.(".opf")) return; opAnotar(t); if ("selectionStart" in t) S.op.cursor = t.selectionStart; if (t.name === "nota") { const o = opItens().find((x) => x.ficha_id === S.op.sel), bt = app.querySelector('[data-acao="op-nota"]'); if (bt && !S.op.salvandoNota) bt.disabled = t.value === (o?.nota || ""); } });
   app.addEventListener("focusout", (ev) => { if (ev.target.closest?.(".opf") && ev.relatedTarget) S.op.foco = ev.relatedTarget.id && ev.relatedTarget.closest(".opf") ? ev.relatedTarget.id : null; });
   app.addEventListener("focusin", (ev) => { if (ev.target.closest?.(".opf") && ev.target.id) S.op.foco = ev.target.id; });
