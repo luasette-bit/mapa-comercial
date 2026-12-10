@@ -624,3 +624,10 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v178 — Oportunidades: "Retomar depois" em rosa framboesa
 - O amarelo/dourado de "Retomar depois" virou rosa framboesa em tudo: quadro e bolinha da situação, etiqueta "Para depois" da lista, chip, quadro "Deixou para depois" e topo da ficha. Azul, cinza e verde continuam iguais.
+
+## v179 — Oportunidades em cartões
+- Botão **Cartões / Lista** acima da lista (fica lembrado no navegador; abre em Cartões). A página abre em "Todas as demonstrações".
+- Cartões: todas as demos empilhadas da primeira para a última (dia e hora de `demos.demo_em` da demo realizada), com "Demo nº", situação em etiqueta, "Demonstração realizada: 26 de fevereiro às 14:00", sistema, condomínios, responsável, cidade e o próximo passo embaixo.
+- Faixa da esquerda e holofote na cor da situação (azul, rosa, cinza, verde). O holofote é adaptado de "Cards com Holofote" (Upward Creative Academy): a luz e a borda acendem onde o mouse passa, também nos cartões vizinhos; sem a luz andando sozinha.
+- Os quadros de situação filtram; clicar de novo no mesmo quadro (ou em "Ver todas as situações") volta para todas. Origem e busca continuam valendo.
+- Clicar num cartão abre a ficha da negociação; Anterior/Próxima seguem a ordem dos cartões.

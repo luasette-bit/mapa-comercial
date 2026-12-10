@@ -7106,7 +7106,7 @@
   /* ------------------------------------------------- Oportunidades (pós-demo) */
   // Administradoras que viram a demo e ainda não fecharam. O time anota cada contato de negociação
   // (cada anotação guarda quem fez) e marca como ficou: em negociação, deixou para depois, negou ou fechou.
-  S.op = { lista: null, contatos: [], pessoas: [], carregando: false, erro: false, em: 0, aba: "negociando", origem: "todas", busca: "", sel: null, como: "negociando", salvando: false, demos: [], rasc: {}, filtroHist: "todos", ordem: [], rol: 0, foco: null, cursor: null, salvandoNota: false };
+  S.op = { lista: null, contatos: [], pessoas: [], carregando: false, erro: false, em: 0, aba: "todas", origem: "todas", busca: "", sel: null, como: "negociando", salvando: false, demos: [], modo: (() => { try { return localStorage.getItem("op-modo") || "cartoes"; } catch { return "cartoes"; } })(), rasc: {}, filtroHist: "todos", ordem: [], rol: 0, foco: null, cursor: null, salvandoNota: false };
   const OP_SIT = { negociando: "Em negociação", depois: "Deixou para depois", negou: "Negou", fechou: "Fechou contrato" };
   const OP_ABAS = [["negociando", "Em negociação"], ["depois", "Retomar depois"], ["negou", "Negaram"], ["fechou", "Fecharam"]];
   const OP_MOTIVOS = [["preco", "Preço"], ["contrato_atual", "Contrato com o sistema atual"], ["sem_momento", "Não é o momento"], ["funcionalidade", "Faltou alguma funcionalidade"], ["nao_gostou", "Não gostou do sistema (uso ou visual)"], ["sem_diferencial", "Não viu vantagem sobre o atual"], ["outro_sistema", "Escolheu outro sistema"], ["nao_responde", "Parou de responder"], ["outro", "Outro motivo"]];
@@ -7127,7 +7127,7 @@
         sb.rpc("lista_oportunidades"),
         sb.from("oportunidade_contatos").select("id,ficha_id,usuario_id,data,canal,texto,situacao,motivo,retomar_em,criado_em").order("data", { ascending: false }).order("id", { ascending: false }).limit(5000),
         sb.from("perfis").select("id,nome,funcao").eq("aprovado", true),
-        sb.from("demos").select("id,ficha_id,agendada_por,reagendada_de").order("id").limit(5000),
+        sb.from("demos").select("id,ficha_id,agendada_por,reagendada_de,demo_em,status,realizada_em").order("id").limit(5000),
       ]);
       for (const r of [lista, contatos, pessoas]) if (r.error) throw r.error;
       O.lista = lista.data || []; O.contatos = contatos.data || []; O.pessoas = pessoas.data || []; O.demos = dms && !dms.error ? dms.data || [] : []; O.em = Date.now();
@@ -7143,7 +7143,9 @@
     return (O.lista || []).map((o) => {
       const cs = porFicha.get(o.ficha_id) || [], d = primeira.get(o.ficha_id), p = d?.agendada_por ? O.pessoas.find((x) => x.id === d.agendada_por) : null;
       const origem = p && (p.funcao === "vendedor" || p.funcao === "gestor") ? "direta" : "prospeccao";
-      return { ...o, aba: o.contrato ? "fechou" : o.situacao === "fechou" ? "fechou" : o.situacao, contatos: cs, ultimo: cs[0] || null, origem, agendou: p ? `${primeiroNome(p.nome)} · ${rotuloFuncao(p.funcao)}` : "" };
+      const real = O.demos.filter((x) => x.ficha_id === o.ficha_id && x.status === "realizada" && x.realizada_em === o.demo).pop();
+      const hora = real?.demo_em ? new Date(real.demo_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "";
+      return { ...o, hora, aba: o.contrato ? "fechou" : o.situacao === "fechou" ? "fechou" : o.situacao, contatos: cs, ultimo: cs[0] || null, origem, agendou: p ? `${primeiroNome(p.nome)} · ${rotuloFuncao(p.funcao)}` : "" };
     });
   }
   const opVence = (o) => o.aba === "depois" && o.retomar_em && o.retomar_em <= hojeISO();
@@ -7160,9 +7162,12 @@
     const todos = opItens(), q = O.busca.trim().toLowerCase();
     const daOrigem = todos.filter((o) => O.origem === "todas" || o.origem === O.origem);
     const conta = (k) => daOrigem.filter((o) => o.aba === k).length;
-    let lista = daOrigem.filter((o) => o.aba === O.aba && (!q || `${o.nome} ${o.cidade || ""} ${o.uf || ""} ${o.sistema || ""}`.toLowerCase().includes(q)));
+    const cartoes = O.modo === "cartoes";
+    let lista = daOrigem.filter((o) => (O.aba === "todas" || o.aba === O.aba) && (!q || `${o.nome} ${o.cidade || ""} ${o.uf || ""} ${o.sistema || ""}`.toLowerCase().includes(q)));
     const ult = (o) => o.ultimo?.data || o.demo || "";
-    if (O.aba === "negociando") lista.sort((a, b) => (ult(a) < ult(b) ? -1 : 1)); // quem está há mais tempo sem contato primeiro
+    const quando = (o) => (o.demo || "") + (o.hora || "");
+    if (cartoes) lista.sort((a, b) => (quando(a) < quando(b) ? -1 : 1)); // cartões: da primeira demo para a última
+    else if (O.aba === "negociando") lista.sort((a, b) => (ult(a) < ult(b) ? -1 : 1)); // quem está há mais tempo sem contato primeiro
     else if (O.aba === "depois") lista.sort((a, b) => ((a.retomar_em || "9") < (b.retomar_em || "9") ? -1 : 1));
     else lista.sort((a, b) => ((b.contrato || ult(b)) < (a.contrato || ult(a)) ? -1 : 1));
     const passo = (n, t) => `<h2 class="op-passo-tit"><span class="op-passo-n">${n}</span>${t}</h2>`;
@@ -7181,14 +7186,29 @@
         <span class="op-and">${st("op-et-ok", "Demo")}<span class="op-seta" aria-hidden="true">›</span>${st(o.contatos.length ? "op-et-ok" : "", "Contato")}<span class="op-seta" aria-hidden="true">›</span>${resp}</span>
         <span class="op-prox ${prox.cls}">${prox.t}</span></button>`;
     };
-    const vazio = { negociando: "Nenhuma administradora em negociação.", depois: "Nenhuma deixou para depois.", negou: "Nenhuma negou até agora.", fechou: "Nenhum contrato fechado ainda." }[O.aba];
-    const nomeAba = OP_ABAS.find(([k]) => k === O.aba)[1];
-    const corpo = `<section class="cartao lista op-lista" aria-label="Lista">
-      <div class="lista-cab">${passo(3, `${esc(nomeAba)} · ${lista.length}`)}<span class="t12 fraco">${O.aba === "negociando" ? "Quem está há mais tempo sem contato aparece primeiro" : O.aba === "depois" ? "A data de retomar mais próxima aparece primeiro" : "As mais recentes primeiro"}</span></div>
+    const nDemo = new Map([...todos].sort((a, b) => (quando(a) < quando(b) ? -1 : 1)).map((o, i) => [o.ficha_id, i + 1]));
+    const cartao = (o) => {
+      const prox = opProximo(o), cor = OP_COR[o.aba] || OP_COR.negociando, d = o.demo ? isoData(o.demo) : null;
+      return `<button type="button" class="opc" data-acao="op-abrir" data-id="${o.ficha_id}" style="--c:${cor.c};--f:${cor.f}"><span class="opc-anel" aria-hidden="true"></span>
+        <span class="opc-t"><span class="opc-n num">Demo nº ${nDemo.get(o.ficha_id) || "—"}</span><span class="opc-s">${cor.rot === "Negaram" ? "Negou" : cor.rot === "Fecharam" ? "Fechou contrato" : cor.rot}</span></span>
+        <b class="opc-nome">${esc(o.nome)}</b>
+        <span class="opc-d">${d ? `Demonstração realizada: ${d.getDate()} de ${MESES[d.getMonth()]}${d.getFullYear() !== isoData(hojeISO()).getFullYear() ? " de " + d.getFullYear() : ""}${o.hora ? " às " + o.hora : ""}` : "Demonstração sem data"}</span>
+        <span class="opc-dl"><span>Sistema</span><span>${esc(o.sistema || "—")}</span><span>Condomínios</span><span>${o.qtd_condominios ? fmtN(o.qtd_condominios) : "—"}</span><span>Responsável</span><span>${esc(o.responsavel || "—")}</span><span>Cidade</span><span>${esc([o.cidade, o.uf].filter(Boolean).join(" - ") || "—")}</span></span>
+        <span class="opc-p op-prox ${prox.cls}">${prox.t}</span></button>`;
+    };
+    const vazio = { todas: "Nenhuma demonstração ainda.", negociando: "Nenhuma administradora em negociação.", depois: "Nenhuma deixou para depois.", negou: "Nenhuma negou até agora.", fechou: "Nenhum contrato fechado ainda." }[O.aba];
+    const nomeAba = O.aba === "todas" ? "Todas as demonstrações" : OP_ABAS.find(([k]) => k === O.aba)[1];
+    const modos = `<div class="op-seg op-modo" role="group" aria-label="Jeito de ver">${[["cartoes", "Cartões", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>'], ["lista", "Lista", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>']].map(([k, l, ic]) => `<button type="button" data-acao="op-modo" data-v="${k}" aria-pressed="${O.modo === k}">${ic}${l}</button>`).join("")}</div>`;
+    const verTodas = O.aba !== "todas" ? `<button type="button" class="op-todas" data-acao="op-aba" data-v="todas">Ver todas as situações</button>` : "";
+    const legenda = cartoes ? "Da primeira demonstração para a última" : O.aba === "negociando" ? "Quem está há mais tempo sem contato aparece primeiro" : O.aba === "depois" ? "A data de retomar mais próxima aparece primeiro" : "As mais recentes primeiro";
+    const semNada = `<div class="vazio">${q ? "Nada encontrado com essa busca." : O.origem === "direta" ? "Nenhuma oportunidade de captação direta nesta situação." : vazio}</div>`;
+    const cabLista = `<div class="op-lista-topo"><div class="op-lista-tit">${passo(3, `${esc(nomeAba)} · ${lista.length}`)}<span class="t12 fraco">${legenda}</span>${verTodas}</div>${modos}</div>`;
+    const corpo = cartoes ? `<section class="op-sec" aria-label="Demonstrações">${cabLista}${lista.length ? `<div class="opc-grade">${lista.map(cartao).join("")}</div>` : `<div class="cartao">${semNada}</div>`}</section>`
+      : `<section class="op-sec" aria-label="Lista">${cabLista}<div class="cartao lista op-lista">
       <div class="rolagem"><div class="op-tab">
         <div class="op-linha op-cab" aria-hidden="true"><span>Administradora</span><span>Origem</span><span>Andamento</span><span>Próximo passo</span></div>
-        ${lista.length ? lista.map(linha).join("") : `<div class="vazio">${q ? "Nada encontrado com essa busca." : O.origem === "direta" ? "Nenhuma oportunidade de captação direta nesta situação." : vazio}</div>`}
-      </div></div></section>`;
+        ${lista.length ? lista.map(linha).join("") : semNada}
+      </div></div></div></section>`;
     O.ordem = lista.map((o) => o.ficha_id);
     const sel = O.sel ? todos.find((o) => o.ficha_id === O.sel) : null;
     if (sel && !O.ordem.includes(sel.ficha_id)) O.ordem = [sel.ficha_id]; // mudou de situação ao salvar: continua aberta
@@ -7295,7 +7315,8 @@
     const b = ev.target.closest("[data-acao]"); if (!b || b.tagName === "FORM" || !b.dataset.acao.startsWith("op-")) return;
     const O = S.op;
     switch (b.dataset.acao) {
-      case "op-aba": O.aba = b.dataset.v; O.sel = null; render(); break;
+      case "op-aba": O.aba = O.aba === b.dataset.v ? "todas" : b.dataset.v; O.sel = null; render(); break;
+      case "op-modo": O.modo = b.dataset.v; try { localStorage.setItem("op-modo", O.modo); } catch { /* */ } render(); break;
       case "op-origem": O.origem = b.dataset.v; O.sel = null; render(); break;
       case "op-abrir": opAbrir(b.dataset.id); break;
       case "op-fechar": opFechar(); break;
@@ -7307,6 +7328,11 @@
       case "op-recarregar": carregarOportunidades(); break;
     }
   });
+  // Holofote (adaptado de "Cards com Holofote", Upward Creative Academy): a luz segue o mouse em todos os cartões, na cor da situação.
+  let opLuz = 0;
+  app.addEventListener("pointermove", (ev) => { const g = ev.target.closest?.(".opc-grade"); if (!g || opLuz) return; const x = ev.clientX, y = ev.clientY;
+    opLuz = requestAnimationFrame(() => { opLuz = 0; for (const c of g.children) { const r = c.getBoundingClientRect(); if (r.bottom < y - 300 || r.top > y + 300) { c.style.removeProperty("--x"); continue; } c.style.setProperty("--x", x - r.left + "px"); c.style.setProperty("--y", y - r.top + "px"); } }); });
+  app.addEventListener("pointerout", (ev) => { const g = ev.target.closest?.(".opc-grade"); if (g && !g.contains(ev.relatedTarget)) for (const c of g.children) c.style.removeProperty("--x"); });
   function opAbrir(id) { const O = S.op, o = opItens().find((x) => x.ficha_id === id); O.sel = id; O.como = o?.aba === "fechou" ? "negociando" : o?.situacao || "negociando"; O.filtroHist = "todos"; O.rol = 0; O.foco = null; O.cursor = null; render(); }
   function opFechar() { const id = S.op.sel; S.op.sel = null; S.op.foco = null; render(); app.querySelector(`.op-linha[data-id="${CSS.escape(id || "")}"]`)?.focus({ preventScroll: true }); }
   function opGuardarRol() { const fu = app.querySelector(".opf-fundo"); if (fu) S.op.rol = fu.scrollTop; }
@@ -9457,7 +9483,7 @@
       busca: [() => S.vd.busca || null, (v) => { S.vd.busca = v; }],
     },
     oportunidades: {
-      aba: [() => (S.op.aba !== "negociando" ? S.op.aba : null), (v) => { if (OP_ABAS.some(([k]) => k === v)) S.op.aba = v; }],
+      aba: [() => (S.op.aba !== "todas" ? S.op.aba : null), (v) => { if (v === "todas" || OP_ABAS.some(([k]) => k === v)) S.op.aba = v; }],
     },
     indicadores: {
       periodo: [() => (S.ind.per !== "mes" ? S.ind.per : null), (v) => { if (["dia", "semana", "mes", "ano", "custom"].includes(v)) S.ind.per = v; }],
