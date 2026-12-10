@@ -634,3 +634,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v180 — Quadro "Todas" em Oportunidades
 - Um quinto quadro, "Todas", antes dos quadros de situação: mostra as demonstrações juntas (37), da primeira (fevereiro) para a última. Clicar num quadro de situação filtra; "Todas" volta para todas.
+
+## v181 — Letreiro de quem já viu a demo
+- Faixa branca entre o título e os quadros com os nomes das administradoras que já viram a demonstração, na ordem das demos, em duas linhas rodando cada uma para um lado.
+- Ícone na cor da situação antes de cada nome: círculo (em negociação), estrela (retomar depois), quadrado (negou), mais (fechou).
+- Para com o mouse em cima; clicar num nome abre a ficha. O atraso da animação vem do relógio, então ela não volta ao começo quando a tela é redesenhada. Sem movimento para quem pediu menos animação no sistema.

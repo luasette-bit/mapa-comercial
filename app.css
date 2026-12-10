@@ -4564,3 +4564,19 @@ a.opf-bt:hover { filter: brightness(.96); }
 .op-q-todas { --c: var(--azul-escuro); }
 @media (max-width: 1100px) { .op-quadros-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .op-quadros-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* v181 — letreiro com os nomes de quem já viu a demo (duas linhas, uma para cada lado), na cara do sistema */
+.opl { position: relative; margin: 0 0 18px; padding: 14px 0; background: var(--branco); border: 1px solid var(--linha); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
+.opl::before, .opl::after { content: ""; position: absolute; top: 0; bottom: 0; width: 90px; z-index: 1; pointer-events: none; }
+.opl::before { left: 0; background: linear-gradient(90deg, var(--branco), transparent); }
+.opl::after { right: 0; background: linear-gradient(270deg, var(--branco), transparent); }
+.opl-trilho { display: flex; width: max-content; animation: oplRola 80s linear infinite; }
+.opl-volta { animation-direction: reverse; }
+.opl:hover .opl-trilho, .opl:focus-within .opl-trilho { animation-play-state: paused; }
+@keyframes oplRola { to { transform: translateX(-50%); } }
+.opl-grupo { display: flex; align-items: center; }
+.opl button { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; margin-right: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 16px; font-weight: 600; letter-spacing: -.01em; color: var(--fraco); transition: color .2s; }
+.opl button svg { width: 16px; height: 16px; flex: none; color: var(--c); }
+.opl button:hover { color: var(--azul-escuro); }
+.opl button:focus-visible { outline: 2px solid #8FB0F0; outline-offset: 4px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { .opl-trilho { animation: none; } .opl { overflow-x: auto; } }

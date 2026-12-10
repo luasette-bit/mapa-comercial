@@ -7213,7 +7213,13 @@
     O.ordem = lista.map((o) => o.ficha_id);
     const sel = O.sel ? todos.find((o) => o.ficha_id === O.sel) : null;
     if (sel && !O.ordem.includes(sel.ficha_id)) O.ordem = [sel.ficha_id]; // mudou de situação ao salvar: continua aberta
-    return cab + quadros + origem + corpo + (sel ? painelOp(sel) : "");
+    // Letreiro: os nomes de quem já viu a demo, na ordem das demos, em duas linhas (uma para cada lado).
+    // O atraso negativo pelo relógio faz o letreiro continuar de onde estava quando a tela é redesenhada.
+    const porDemo = [...todos].sort((a, b) => (quando(a) < quando(b) ? -1 : 1)), meio = Math.ceil(porDemo.length / 2), seg = Date.now() / 1000;
+    const itemFita = (o, oculto) => `<button type="button" data-acao="op-abrir" data-id="${o.ficha_id}"${oculto ? ' tabindex="-1"' : ""} style="--c:${(OP_COR[o.aba] || OP_COR.negociando).c}"><svg viewBox="0 0 24 24" aria-hidden="true">${OP_FITA_IC[o.aba] || OP_FITA_IC.negociando}</svg>${esc(o.nome)}</button>`;
+    const linhaFita = (l, volta, dur) => `<div class="opl-trilho${volta ? " opl-volta" : ""}" style="animation-duration:${dur}s;animation-delay:-${(seg % dur).toFixed(1)}s">${[0, 1].map((k) => `<div class="opl-grupo"${k ? ' aria-hidden="true"' : ""}>${l.map((o) => itemFita(o, k)).join("")}</div>`).join("")}</div>`;
+    const fita = porDemo.length > 1 ? `<div class="opl" role="group" aria-label="Administradoras que já viram a demonstração">${linhaFita(porDemo.slice(0, meio), false, Math.max(40, meio * 7))}${linhaFita(porDemo.slice(meio), true, Math.max(48, (porDemo.length - meio) * 8))}</div>` : "";
+    return cab + fita + quadros + origem + corpo + (sel ? painelOp(sel) : "");
   }
   function opProximo(o) {
     const u = o.ultimo;
@@ -7232,6 +7238,8 @@
   const OP_CANAL_COR = { ligacao: ["#16306F", "#EDF2FC"], whatsapp: ["#128C4A", "#DDF5E7"], email: ["#5B2A86", "#F4EEFB"], reuniao: ["#B4410E", "#FDE9DD"] };
   const OP_PES_COR = { sdr: ["#2C63DB", "#E7EEFD"], vendedor: ["#B4410E", "#FDE9DD"], gestor: ["#5B2A86", "#F4EEFB"], pos_vendas: ["#1E7A46", "#DDF2E5"] };
   const OP_IC = { tel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>', wpp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/></svg>', mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>', lapis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>', lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>' };
+  // ícone de cada situação no letreiro: círculo = em negociação, estrela = retomar depois, quadrado = negou, mais = fechou
+  const OP_FITA_IC = { negociando: '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.6"/>', depois: '<path d="M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3L2.5 12l7.3-2.2z" fill="currentColor"/>', negou: '<rect x="5" y="5" width="14" height="14" rx="3.5" fill="currentColor"/>', fechou: '<path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' };
   const opRasc = (id) => (S.op.rasc[id] ||= {});
   const opMaisMeses = (n) => { const d = isoData(hojeISO()); d.setMonth(d.getMonth() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
