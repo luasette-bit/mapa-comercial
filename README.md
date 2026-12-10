@@ -652,3 +652,10 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Cartões ganham a etiqueta "Retorno hoje · 10:00" quando o retorno é hoje ou está atrasado.
 - Ficha: bloco "Marcar retorno" abaixo do contador (atalhos Amanhã 10h, Em 3 dias, Próxima semana; dia, hora e lembrete). Marcado, mostra o retorno com "Feito, registrar contato" (tira o retorno e leva para a caixa de contato), "Remarcar" e "Tirar". Não aparece em quem fechou contrato.
 - Os retornos ficam só em Oportunidades (não entram na página Agenda).
+
+## v184 — Contatos editáveis na ficha da negociação
+- Na faixa de contatos da ficha (Oportunidades): "+ Adicionar contato" aceita colar ou digitar telefone ou e-mail (um ou vários, separados por vírgula, "/" ou ";"). O sistema reconhece enquanto digita: celular (ganha WhatsApp), fixo ou e-mail, e avisa número sem DDD, DDD que não existe, celular sem o 9, número repetido e e-mail incompleto (o botão só libera sem erro). A ficha guarda um e-mail só: um novo troca o atual.
+- Responsável: clique no nome para trocar (Enter salva, Esc cancela).
+- Tirar: passe o mouse e clique no ×; pede confirmação. Tira o número de telefones, nº do responsável e WhatsApp.
+- Todo celular (11 dígitos com 9) ganha o botão de WhatsApp, mesmo salvo como telefone comum.
+- Salva na ficha da administradora pela função `salvar_contatos_oportunidade` (security definer): qualquer pessoa liberada do time, só administradoras com demonstração realizada, só os campos de contato. Administradoras busca de novo depois.

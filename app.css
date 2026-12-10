@@ -4649,3 +4649,26 @@ a.opf-bt:hover { filter: brightness(.96); }
 .opf-ag-sal { flex: 1; height: 40px; border: 0; border-radius: 10px; background: var(--azul-escuro); color: #fff; font-weight: 600; }
 @media (max-width: 860px) { .opr { grid-template-columns: minmax(0, 1fr); } .opr-cont { flex-direction: row; flex-wrap: wrap; gap: 6px 16px; } .opr-cont b { margin-left: 4px; } }
 @media (prefers-reduced-motion: reduce) { .opr-i { transition: none; } .opr-i:hover { transform: none; } }
+
+/* v184 — contatos editáveis na ficha da negociação */
+.opf-resp-ed { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font: inherit; font-size: 13.5px; color: var(--fraco); padding: 6px 10px; border-radius: 10px; border: 1px dashed transparent; background: none; }
+.opf-resp-ed b { color: var(--tinta); } .opf-resp-ed:hover { border-color: var(--borda); background: var(--cinza); } .opf-resp-ed svg { width: 13px; height: 13px; color: #A0AABD; }
+.opf-resp-in { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-right: auto; }
+.opf-resp-in input { height: 36px; border: 1.5px solid var(--link); border-radius: 10px; padding: 0 10px; font-size: 14px; width: 220px; max-width: 60vw; }
+.opf-resp-in button, .opf-ct-form button { height: 34px; padding: 0 13px; border-radius: 10px; border: 0; background: var(--azul-escuro); color: #fff; font-weight: 600; font-size: 13px; }
+.opf-resp-in button.nao, .opf-ct-form button.nao { background: transparent; color: var(--fraco); }
+.opf-ct { position: relative; display: inline-flex; align-items: center; }
+.opf-ct-x { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 0; background: #fff; color: var(--vermelho); box-shadow: 0 2px 6px rgba(10, 24, 71, .25); font-size: 13px; line-height: 20px; display: none; }
+.opf-ct:hover .opf-ct-x, .opf-ct:focus-within .opf-ct-x { display: block; }
+.opf-ct-wpp .opf-bt { border-radius: 99px 0 0 99px; padding-right: 14px; }
+.opf-ct-zap { height: 40px; width: 42px; border-radius: 0 99px 99px 0; display: grid; place-items: center; background: #DDF5E7; color: #128C4A; border-left: 2px solid #fff; }
+.opf-ct-zap svg { width: 17px; height: 17px; } .opf-ct-zap:hover { filter: brightness(.96); }
+.opf-ct-tirar { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 6px 0 14px; border-radius: 99px; background: var(--vermelho-fundo); color: var(--vermelho); font-size: 13px; font-weight: 600; }
+.opf-ct-tirar button { height: 30px; padding: 0 11px; border-radius: 99px; border: 0; font-size: 12.5px; font-weight: 600; background: #fff; color: var(--tinta); }
+.opf-ct-tirar .sim { background: var(--vermelho); color: #fff; }
+.opf-ct-add { min-height: 40px; padding: 0 15px; border-radius: 99px; border: 1.5px dashed #B9C6DD; background: #fff; color: var(--link); font-weight: 600; font-size: 13.5px; }
+.opf-ct-add:hover { border-color: var(--link); background: #F4F8FF; }
+.opf-ct-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 4px 4px 14px; border-radius: 22px; border: 1.5px solid var(--link); background: #fff; box-shadow: 0 0 0 4px rgba(44, 99, 219, .12); }
+.opf-ct-form input { border: 0; outline: 0; font-size: 14px; width: min(300px, 60vw); height: 32px; background: transparent; color: var(--tinta); }
+.opf-ct-form button { border-radius: 99px; } .opf-ct-form button:disabled { opacity: .45; }
+.opf-ct-dica { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: var(--df); color: var(--dc); white-space: nowrap; }

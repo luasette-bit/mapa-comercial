@@ -7301,16 +7301,74 @@
     } catch (e) { console.error(e); toast("Não foi possível salvar o retorno. Tente de novo."); }
     finally { O.salvandoRet = false; opGuardarRol(); render(); }
   }
+  // Contatos editáveis na ficha da negociação: cola telefone ou e-mail e o sistema reconhece (celular, fixo, e-mail).
+  // Salva na ficha da administradora (rpc salvar_contatos_oportunidade): telefones, WhatsApp, nº do responsável, e-mail e responsável.
+  const OP_DDD = new Set("11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99".split(" "));
+  const opPartes = (t) => String(t || "").split(/\s*[|/,;\n]\s*|\s+e\s+/).map((x) => x.trim()).filter(Boolean);
+  const opCel = (n) => n.length === 11 && n[2] === "9";
+  function opLerContato(t) {
+    t = String(t || "").trim(); if (!t) return null;
+    if (t.includes("@")) return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(t) ? { k: "email", v: t.toLowerCase(), d: "E-mail", c: "#5B2A86", f: "#F4EEFB" } : { k: "erro", d: "E-mail incompleto", c: "#A1281B", f: "#FBE3E0" };
+    let n = digitos(t); if (n.length >= 12 && n.startsWith("55")) n = n.slice(2);
+    if (n.length < 10) return { k: "erro", d: n.length ? "Faltam números (com DDD)" : "Digite um telefone ou e-mail", c: "#A1281B", f: "#FBE3E0" };
+    if (n.length > 11) return { k: "erro", d: "Número grande demais", c: "#A1281B", f: "#FBE3E0" };
+    if (!OP_DDD.has(n.slice(0, 2))) return { k: "erro", d: `DDD ${n.slice(0, 2)} não existe`, c: "#A1281B", f: "#FBE3E0" };
+    if (n.length === 11 && n[2] !== "9") return { k: "erro", d: "Celular começa com 9 depois do DDD", c: "#A1281B", f: "#FBE3E0" };
+    return opCel(n) ? { k: "tel", v: n, d: "Celular · ganha WhatsApp", c: "#128C4A", f: "#DDF5E7" } : { k: "tel", v: n, d: "Fixo", c: "#16306F", f: "#EDF2FC" };
+  }
+  function opTelsDe(o) { // todos os números da ficha, sem repetir: [{ n (só dígitos) ou "", raw, wpp }]
+    const vistos = new Map(), wppN = nacional(o.whatsapp || "");
+    for (const campo of [o.telefones, o.numero_responsavel, o.whatsapp]) for (const raw of opPartes(campo)) { const n = nacional(raw), k = n || raw; if (!vistos.has(k)) vistos.set(k, { n, raw, k }); }
+    return [...vistos.values()].map((x) => ({ ...x, wpp: !!x.n && (opCel(x.n) || x.n === wppN) }));
+  }
+  function opAnaliseCt(o, txt) {
+    const tels = opTelsDe(o), partes = opPartes(txt), lidos = partes.map(opLerContato).filter(Boolean);
+    if (!lidos.length) return { ok: false, d: "Telefone ou e-mail", c: "#5B6475", f: "#F2F4F8", novos: [] };
+    const novos = [], vistos = new Set(tels.map((t) => t.k)); let erro = null, emails = 0;
+    for (const q of lidos) {
+      if (q.k === "erro") { erro ||= q; continue; }
+      if (q.k === "tel") { if (vistos.has(q.v)) { erro ||= { d: lidos.length > 1 ? `${fmtTel(q.v)} já está na ficha` : "Esse número já está na ficha", c: "#9A6A00", f: "#FFF3CC" }; continue; } vistos.add(q.v); novos.push(q); }
+      if (q.k === "email") { emails++; if ((o.email || "").toLowerCase() === q.v) { erro ||= { d: "Esse e-mail já está na ficha", c: "#9A6A00", f: "#FFF3CC" }; continue; } novos.push(q); }
+    }
+    if (emails > 1) return { ok: false, d: "A ficha guarda um e-mail só", c: "#A1281B", f: "#FBE3E0", novos: [] };
+    if (erro) return { ok: false, ...erro, novos: [] };
+    const d = novos.length > 1 ? `${novos.length} contatos` : novos[0].k === "email" && o.email ? "Troca o e-mail atual" : novos[0].d;
+    const q0 = novos.length > 1 ? { c: "#1E7A46", f: "#DDF2E5" } : novos[0].k === "email" && o.email ? { c: "#9A6A00", f: "#FFF3CC" } : novos[0];
+    return { ok: true, d, c: q0.c, f: q0.f, novos };
+  }
+  function opContatos(o) {
+    const O = S.op, R = opRasc(o.ficha_id), tels = opTelsDe(o);
+    const ed = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+    const resp = O.ctModo === "resp" ? `<span class="opf-resp-in"><input id="opf-ct-resp" name="ct_resp" maxlength="120" value="${esc(R.ctResp ?? o.responsavel ?? "")}" placeholder="Nome de quem decide" aria-label="Responsável"><button type="button" data-acao="op-ct-resp-ok" data-id="${o.ficha_id}" ${O.salvandoCt ? "disabled" : ""}>Salvar</button><button type="button" class="nao" data-acao="op-ct-cancela">Cancelar</button></span>`
+      : `<button type="button" class="opf-resp-ed" data-acao="op-ct-resp" title="Clique para mudar">${o.responsavel ? `Responsável <b>${esc(o.responsavel)}</b>` : "+ Adicionar responsável"}${ed}</button>`;
+    const tirar = (k, rot) => `<span class="opf-ct-tirar">Tirar ${rot}?<button type="button" class="sim" data-acao="op-ct-tirar-ok" data-id="${o.ficha_id}" data-v="${esc(k)}" ${O.salvandoCt ? "disabled" : ""}>Tirar</button><button type="button" data-acao="op-ct-cancela">Não</button></span>`;
+    const chips = tels.map((t) => O.ctTirar === "t:" + t.k ? tirar("t:" + t.k, t.n ? fmtTel(t.n) : "esse número")
+      : `<span class="opf-ct${t.wpp ? " opf-ct-wpp" : ""}">${t.n ? `<a href="tel:+55${t.n}" class="opf-bt opf-bt-lig">${OP_IC.tel}${esc(fmtTel(t.n))}</a>${t.wpp ? `<a href="https://wa.me/55${t.n}" target="_blank" rel="noopener" class="opf-ct-zap" aria-label="WhatsApp ${esc(fmtTel(t.n))}" title="WhatsApp">${OP_IC.wpp}</a>` : ""}` : `<span class="opf-bt opf-bt-lig">${OP_IC.tel}${esc(t.raw)}</span>`}<button type="button" class="opf-ct-x" data-acao="op-ct-tirar" data-v="${esc("t:" + t.k)}" aria-label="Tirar ${esc(t.n ? fmtTel(t.n) : t.raw)}">×</button></span>`).join("")
+      + (o.email ? (O.ctTirar === "email" ? tirar("email", "o e-mail") : `<span class="opf-ct"><a href="mailto:${esc(o.email)}" class="opf-bt opf-bt-mail">${OP_IC.mail}${esc(o.email)}</a><button type="button" class="opf-ct-x" data-acao="op-ct-tirar" data-v="email" aria-label="Tirar ${esc(o.email)}">×</button></span>`) : "");
+    const an = O.ctModo === "add" ? opAnaliseCt(o, R.ctIn || "") : null;
+    const add = an ? `<span class="opf-ct-form"><input id="opf-ct-in" name="ct_in" autocomplete="off" maxlength="300" placeholder="Cole ou digite telefone ou e-mail" value="${esc(R.ctIn || "")}" aria-label="Novo contato"><span class="opf-ct-dica" id="opf-ct-dica" style="--dc:${an.c};--df:${an.f}" aria-live="polite">${esc(an.d)}</span><button type="button" id="opf-ct-ok" data-acao="op-ct-add-ok" data-id="${o.ficha_id}" ${an.ok && !O.salvandoCt ? "" : "disabled"}>${O.salvandoCt ? "Salvando…" : "Adicionar"}</button><button type="button" class="nao" data-acao="op-ct-cancela">Cancelar</button></span>`
+      : `<button type="button" class="opf-ct-add" data-acao="op-ct-add">+ Adicionar contato</button>`;
+    return resp + chips + add;
+  }
+  async function opSalvarContatos(id, muda, msg) {
+    const O = S.op, o = opItens().find((x) => x.ficha_id === id); if (!o || O.salvandoCt) return;
+    const v = { telefones: o.telefones || "", whatsapp: o.whatsapp || "", numero_responsavel: o.numero_responsavel || "", email: o.email || "", responsavel: o.responsavel || "" };
+    muda(v); O.salvandoCt = true; opGuardarRol(); render();
+    try {
+      const r = await sb.rpc("salvar_contatos_oportunidade", { p_ficha: id, p_telefones: v.telefones, p_whatsapp: v.whatsapp, p_numero_responsavel: v.numero_responsavel, p_email: v.email, p_responsavel: v.responsavel });
+      if (r.error) throw r.error;
+      O.ctModo = null; O.ctTirar = null; const R = opRasc(id); delete R.ctIn; delete R.ctResp;
+      if (S.lg) S.lg.carregado = false; // Administradoras busca a ficha de novo
+      toast(msg); await carregarOportunidades(true);
+    } catch (e) { console.error(e); toast("Não foi possível salvar o contato. Tente de novo."); }
+    finally { O.salvandoCt = false; opGuardarRol(); render(); }
+  }
+  const opTiraDe = (campo, k) => opPartes(campo).filter((raw) => (nacional(raw) || raw) !== k).join(" / ");
   const opRasc = (id) => (S.op.rasc[id] ||= {});
   const opMaisMeses = (n) => { const d = isoData(hojeISO()); d.setMonth(d.getMonth() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
   function painelOp(o) {
     const O = S.op, hj = hojeISO(), R = opRasc(o.ficha_id), cor = OP_COR[o.aba] || OP_COR.negociando, prox = opProximo(o);
-    const tels = [...new Set(String([o.telefones, o.numero_responsavel].filter(Boolean).join(" / ")).split(/\s*[\/,;]\s*/).map((t) => t.trim()).filter(Boolean))];
-    const wpp = nacional(o.whatsapp || "");
-    const botoes = tels.map((t) => { const n = nacional(t); return n ? `<a href="tel:+55${n}" class="opf-bt opf-bt-lig">${OP_IC.tel}${esc(fmtTel(n))}</a>` : `<span class="opf-bt opf-bt-lig">${OP_IC.tel}${esc(t)}</span>`; }).join("")
-      + (wpp ? `<a href="https://wa.me/55${wpp}" target="_blank" rel="noopener" class="opf-bt opf-bt-wpp">${OP_IC.wpp}${esc(fmtTel(wpp))}</a>` : "")
-      + (o.email ? `<a href="mailto:${esc(o.email)}" class="opf-bt opf-bt-mail">${OP_IC.mail}${esc(o.email)}</a>` : "");
     const como = O.como, canal = R.canal || "ligacao";
     const form = o.aba === "fechou" ? `<section class="opf-card opf-fechou"><h3>Contrato fechado</h3><p>Esta administradora virou cliente${o.contrato ? ` em ${ddmmaaaa(o.contrato)}` : ""}. O histórico da negociação fica guardado abaixo.</p></section>`
       : `<form class="opf-card" data-acao="op-salvar" data-id="${o.ficha_id}"><h3><span class="opf-ic" style="--c:#2C63DB;--f:#E7EEFD">${OP_IC.lapis}</span>Registrar contato</h3>
@@ -7360,7 +7418,7 @@
         <div class="opf-nav">${ordem.length > 1 ? `<button type="button" data-acao="op-ir" data-v="-1" ${pos <= 0 ? "disabled" : ""}>‹ Anterior</button><span class="opf-pos num">${pos + 1} de ${ordem.length}</span><button type="button" data-acao="op-ir" data-v="1" ${pos < 0 || pos >= ordem.length - 1 ? "disabled" : ""}>Próxima ›</button>` : ""}<button type="button" data-acao="op-fechar">Fechar ✕</button></div></div>
         <div class="opf-cab"><div><h2 id="opf-nome">${esc(o.nome)}</h2><div class="opf-tags">${[[o.cidade, o.uf].filter(Boolean).join(" - "), o.sistema ? "Usa " + o.sistema : "", o.qtd_condominios ? fmtN(o.qtd_condominios) + " condomínios" : ""].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}</div></div>
         <div class="opf-prox ${prox.cls === "op-p-alerta" ? "opf-alerta" : ""}"><small>Próximo passo</small><b>${prox.t}</b></div></div></header>
-      <div class="opf-acoes"><span class="opf-resp">${o.responsavel ? `Responsável <b>${esc(o.responsavel)}</b>` : "Sem responsável anotado"}</span>${botoes}</div>
+      <div class="opf-acoes">${opContatos(o)}</div>
       <div class="opf-corpo"><div class="opf-col">${form}${hist}</div><div class="opf-col">${resumo}${opBlocoRetorno(o)}${nota}${quem}${prop}</div></div>
     </article></div>`;
   }
@@ -7403,6 +7461,14 @@
       case "op-filtro": O.filtroHist = b.dataset.v; opGuardarRol(); render(); break;
       case "op-meses": { const v = opMaisMeses(Number(b.dataset.v)), el = $("#op-retomar"); if (el) el.value = v; if (O.sel) opRasc(O.sel).retomar = v; break; }
       case "op-nota": salvarNotaOp(b.dataset.id); break;
+      case "op-ct-add": O.ctModo = "add"; O.ctTirar = null; O.foco = "opf-ct-in"; opGuardarRol(); render(); break;
+      case "op-ct-resp": O.ctModo = "resp"; O.ctTirar = null; O.foco = "opf-ct-resp"; opGuardarRol(); render(); break;
+      case "op-ct-cancela": O.ctModo = null; O.ctTirar = null; { const R = opRasc(O.sel); delete R.ctIn; delete R.ctResp; } opGuardarRol(); render(); break;
+      case "op-ct-tirar": O.ctTirar = b.dataset.v; O.ctModo = null; opGuardarRol(); render(); break;
+      case "op-ct-tirar-ok": { const k = b.dataset.v; opSalvarContatos(b.dataset.id, (v) => { if (k === "email") v.email = ""; else { const t = k.slice(2); v.telefones = opTiraDe(v.telefones, t); v.numero_responsavel = opTiraDe(v.numero_responsavel, t); v.whatsapp = opTiraDe(v.whatsapp, t); } }, "Contato tirado da ficha."); break; }
+      case "op-ct-resp-ok": { const nome = ($("#opf-ct-resp")?.value || "").trim(); opSalvarContatos(b.dataset.id, (v) => { v.responsavel = nome; }, nome ? "Responsável salvo." : "Responsável tirado."); break; }
+      case "op-ct-add-ok": { const o = opItens().find((x) => x.ficha_id === b.dataset.id), an = o && opAnaliseCt(o, $("#opf-ct-in")?.value || ""); if (!an?.ok) break;
+        opSalvarContatos(b.dataset.id, (v) => { for (const q of an.novos) { if (q.k === "tel") v.telefones = [v.telefones, fmtTel(q.v)].filter(Boolean).join(" / "); else v.email = q.v; } }, an.novos.length > 1 ? `${an.novos.length} contatos adicionados.` : "Contato adicionado."); break; }
       case "op-ret-dia": O.retSel = b.dataset.v; renderDados(); break;
       case "op-ret-todos": O.aba = "todas"; O.modo = "lista"; render(); break;
       case "op-ret-rapido": { const d = opSomaDias(Number(b.dataset.v)), R = opRasc(O.sel); R.agD = d; R.agH = "10:00"; const a = $("#opf-agd"), h = $("#opf-agh"); if (a) a.value = d; if (h) h.value = "10:00"; break; }
@@ -7419,17 +7485,21 @@
   app.addEventListener("pointermove", (ev) => { const g = ev.target.closest?.(".opc-grade"); if (!g || opLuz) return; const x = ev.clientX, y = ev.clientY;
     opLuz = requestAnimationFrame(() => { opLuz = 0; for (const c of g.children) { const r = c.getBoundingClientRect(); if (r.bottom < y - 300 || r.top > y + 300) { c.style.removeProperty("--x"); continue; } c.style.setProperty("--x", x - r.left + "px"); c.style.setProperty("--y", y - r.top + "px"); } }); });
   app.addEventListener("pointerout", (ev) => { const g = ev.target.closest?.(".opc-grade"); if (g && !g.contains(ev.relatedTarget)) for (const c of g.children) c.style.removeProperty("--x"); });
-  function opAbrir(id) { S.op.remarcando = false; const O = S.op, o = opItens().find((x) => x.ficha_id === id); O.sel = id; O.como = o?.aba === "fechou" ? "negociando" : o?.situacao || "negociando"; O.filtroHist = "todos"; O.rol = 0; O.foco = null; O.cursor = null; render(); }
+  function opAbrir(id) { S.op.remarcando = false; S.op.ctModo = null; S.op.ctTirar = null; const O = S.op, o = opItens().find((x) => x.ficha_id === id); O.sel = id; O.como = o?.aba === "fechou" ? "negociando" : o?.situacao || "negociando"; O.filtroHist = "todos"; O.rol = 0; O.foco = null; O.cursor = null; render(); }
   function opFechar() { const id = S.op.sel; S.op.sel = null; S.op.foco = null; render(); app.querySelector(`.op-linha[data-id="${CSS.escape(id || "")}"]`)?.focus({ preventScroll: true }); }
   function opGuardarRol() { const fu = app.querySelector(".opf-fundo"); if (fu) S.op.rol = fu.scrollTop; }
   // tudo que se digita na ficha fica no rascunho dela (texto, dia, canal, retomar, motivo, anotação fixa)
   function opAnotar(t) { const O = S.op; if (!O.sel || !t.closest(".opf")) return; const R = opRasc(O.sel), n = t.name;
-    if (n === "ag_d") R.agD = t.value; else if (n === "ag_h") R.agH = t.value; else if (n === "ag_n") R.agN = t.value; else if (n === "texto") R.texto = t.value; else if (n === "data") R.data = t.value; else if (n === "canal") R.canal = t.value; else if (n === "retomar_em") R.retomar = t.value; else if (n === "motivo") R.motivo = t.value; else if (n === "nota") R.nota = t.value; }
-  app.addEventListener("input", (ev) => { const t = ev.target; if (!t.closest?.(".opf")) return; opAnotar(t); if ("selectionStart" in t) S.op.cursor = t.selectionStart; if (t.name === "nota") { const o = opItens().find((x) => x.ficha_id === S.op.sel), bt = app.querySelector('[data-acao="op-nota"]'); if (bt && !S.op.salvandoNota) bt.disabled = t.value === (o?.nota || ""); } });
+    if (n === "ct_in") R.ctIn = t.value; else if (n === "ct_resp") R.ctResp = t.value; else if (n === "ag_d") R.agD = t.value; else if (n === "ag_h") R.agH = t.value; else if (n === "ag_n") R.agN = t.value; else if (n === "texto") R.texto = t.value; else if (n === "data") R.data = t.value; else if (n === "canal") R.canal = t.value; else if (n === "retomar_em") R.retomar = t.value; else if (n === "motivo") R.motivo = t.value; else if (n === "nota") R.nota = t.value; }
+  app.addEventListener("input", (ev) => { const t = ev.target; if (!t.closest?.(".opf")) return; opAnotar(t);
+    if (t.id === "opf-ct-in") { const o = opItens().find((x) => x.ficha_id === S.op.sel), an = o && opAnaliseCt(o, t.value), d = $("#opf-ct-dica"), ok = $("#opf-ct-ok"); if (an && d) { d.textContent = an.d; d.style.setProperty("--dc", an.c); d.style.setProperty("--df", an.f); } if (an && ok) ok.disabled = !an.ok || S.op.salvandoCt; } if ("selectionStart" in t) S.op.cursor = t.selectionStart; if (t.name === "nota") { const o = opItens().find((x) => x.ficha_id === S.op.sel), bt = app.querySelector('[data-acao="op-nota"]'); if (bt && !S.op.salvandoNota) bt.disabled = t.value === (o?.nota || ""); } });
   app.addEventListener("focusout", (ev) => { if (ev.target.closest?.(".opf") && ev.relatedTarget) S.op.foco = ev.relatedTarget.id && ev.relatedTarget.closest(".opf") ? ev.relatedTarget.id : null; });
   app.addEventListener("focusin", (ev) => { if (ev.target.closest?.(".opf") && ev.target.id) S.op.foco = ev.target.id; });
   app.addEventListener("keyup", (ev) => { const t = ev.target; if (t.closest?.(".opf") && "selectionStart" in t) S.op.cursor = t.selectionStart; });
   app.addEventListener("scroll", (ev) => { if (ev.target.classList?.contains("opf-fundo")) S.op.rol = ev.target.scrollTop; }, true);
+  document.addEventListener("keydown", (ev) => { const t = ev.target; if (t.id !== "opf-ct-in" && t.id !== "opf-ct-resp") return;
+    if (ev.key === "Enter") { ev.preventDefault(); $(t.id === "opf-ct-in" ? "#opf-ct-ok" : '[data-acao="op-ct-resp-ok"]')?.click(); }
+    else if (ev.key === "Escape") { ev.preventDefault(); ev.stopImmediatePropagation(); $('[data-acao="op-ct-cancela"]')?.click(); } }, true);
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && S.view === "oportunidades" && S.op.sel && !DP.el) { ev.preventDefault(); opFechar(); } });
   async function salvarNotaOp(id) {
     const O = S.op; if (O.salvandoNota) return; const o = opItens().find((x) => x.ficha_id === id); if (!o) return;
