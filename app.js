@@ -7145,7 +7145,7 @@
       const origem = p && (p.funcao === "vendedor" || p.funcao === "gestor") ? "direta" : "prospeccao";
       const real = O.demos.filter((x) => x.ficha_id === o.ficha_id && x.status === "realizada" && x.realizada_em === o.demo).pop();
       const hora = real?.demo_em ? new Date(real.demo_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "";
-      return { ...o, hora, aba: o.contrato ? "fechou" : o.situacao === "fechou" ? "fechou" : o.situacao, contatos: cs, ultimo: cs[0] || null, origem, agendou: p ? `${primeiroNome(p.nome)} · ${rotuloFuncao(p.funcao)}` : "" };
+      return { ...o, hora, demo_em: real?.demo_em || null, aba: o.contrato ? "fechou" : o.situacao === "fechou" ? "fechou" : o.situacao, contatos: cs, ultimo: cs[0] || null, origem, agendou: p ? `${primeiroNome(p.nome)} · ${rotuloFuncao(p.funcao)}` : "" };
     });
   }
   const opVence = (o) => o.aba === "depois" && o.retomar_em && o.retomar_em <= hojeISO();
@@ -7240,6 +7240,19 @@
   const OP_IC = { tel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>', wpp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/></svg>', mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>', lapis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>', lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>' };
   // ícone de cada situação no letreiro: círculo = em negociação, estrela = retomar depois, quadrado = negou, mais = fechou
   const OP_FITA_IC = { negociando: '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.6"/>', depois: '<path d="M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3L2.5 12l7.3-2.2z" fill="currentColor"/>', negou: '<rect x="5" y="5" width="14" height="14" rx="3.5" fill="currentColor"/>', fechou: '<path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' };
+  function opDigitos(box, t) {
+    while (box.children.length < t.length) { const d = document.createElement("span"); d.className = "opf-rel-dg"; d.innerHTML = '<span class="cu"></span><span class="nx"></span>'; box.appendChild(d); }
+    while (box.children.length > t.length) box.removeChild(box.firstChild);
+    [...box.children].forEach((d, i) => { const cu = d.querySelector(".cu"), nx = d.querySelector(".nx"), ch = t[i]; if (cu.textContent === ch) return; if (!cu.textContent) { cu.textContent = ch; return; }
+      nx.textContent = ch; d.classList.add("rola"); setTimeout(() => { cu.textContent = ch; d.classList.remove("rola"); }, 470); });
+  }
+  let opRelVez = 0;
+  function opRelogio() { // um só relógio: atualiza o contador da ficha aberta a cada segundo e para quando a ficha fecha
+    clearTimeout(opRelVez); const el = app.querySelector(".opf-rel"); if (!el) return;
+    const seg = Math.max(0, Math.floor((Date.now() - new Date(el.dataset.desde).getTime()) / 1000)), p = (n) => String(n).padStart(2, "0"), b = (k) => el.querySelector(`[data-u="${k}"]`);
+    opDigitos(b("d"), p(Math.floor(seg / 86400))); opDigitos(b("h"), p(Math.floor(seg % 86400 / 3600))); opDigitos(b("m"), p(Math.floor(seg % 3600 / 60))); opDigitos(b("s"), p(seg % 60));
+    opRelVez = setTimeout(opRelogio, 1000 - Date.now() % 1000);
+  }
   const opRasc = (id) => (S.op.rasc[id] ||= {});
   const opMaisMeses = (n) => { const d = isoData(hojeISO()); d.setMonth(d.getMonth() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
@@ -7273,7 +7286,15 @@
       <div class="opf-tempo">${regs || (o.contatos.length ? `<p class="opf-leve">Nenhum contato nesse filtro.</p>` : `<p class="opf-leve">Nenhum contato registrado depois da demo. O primeiro fica aqui.</p>`)}${demo}</div></section>`;
     const ult = o.ultimo?.data, semCt = ult ? opDias(ult) : null, desdeDemo = o.demo ? opDias(o.demo) : null;
     const num = (n, t, c, fd) => `<div style="--c:${c};--f:${fd}"><b class="num">${n ?? "—"}</b><span>${t}</span></div>`;
-    const resumo = `<section class="opf-card"><h3>Resumo</h3><div class="opf-nums">${num(desdeDemo, "dias desde a demo", "#16306F", "#EDF2FC")}${num(o.contatos.length, o.contatos.length === 1 ? "contato depois" : "contatos depois", "#5B2A86", "#F4EEFB")}${o.aba === "fechou" ? num(o.contrato ? ddmm(o.contrato) : "—", "contrato fechado", "#1E7A46", "#DDF2E5") : num(semCt, "dias sem contato", semCt != null && semCt > 15 ? "#A1281B" : "#1E7A46", semCt != null && semCt > 15 ? "#FBE3E0" : "#DDF2E5")}</div></section>`;
+    // Contador "Sem contato há" (adaptado do "Contador Regressivo", Upward Creative Academy, contando para cima).
+    // Começa na hora em que o último contato foi salvo (se foi salvo no mesmo dia do contato) ou no começo do dia do contato; sem contato, na demo.
+    const uc = o.ultimo, salvoNoDia = uc?.criado_em && new Date(uc.criado_em).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }) === uc.data;
+    const desde = uc ? (salvoNoDia ? uc.criado_em : `${uc.data}T00:00:00-03:00`) : o.demo_em || (o.demo ? `${o.demo}T00:00:00-03:00` : null);
+    const atras = semCt != null ? semCt > 15 : desdeDemo != null && desdeDemo > 15, rc = atras ? ["#A1281B", "#FBE3E0"] : ["#1E7A46", "#DDF2E5"];
+    const resumo = o.aba === "fechou" || !desde ? "" : `<section class="opf-rel" style="--c:${rc[0]};--f:${rc[1]}" data-desde="${esc(desde)}"><p class="opf-rel-t"><i aria-hidden="true"></i>${uc ? "Sem contato há" : "Sem contato desde a demo"}</p>
+      <div class="opf-rel-un" role="timer" aria-live="off">${[["d", "Dias"], ["h", "Horas"], ["m", "Min"], ["s", "Seg"]].map(([k, l], i) => `${i ? '<span class="opf-rel-sep" aria-hidden="true">:</span>' : ""}<div class="opf-rel-u"><div class="opf-rel-cx" data-u="${k}"></div><span>${l}</span></div>`).join("")}</div>
+      <small>${uc ? `Último contato em ${ddmmaaaa(uc.data)} · ${esc(opPessoa(uc.usuario_id).nome)}` : o.demo ? `Demonstração em ${ddmmaaaa(o.demo)}` : ""}</small></section>`;
+    queueMicrotask(opRelogio);
     const notaQuem = o.nota_em ? `Salva por ${esc(opPessoa(o.nota_por).nome)} em ${ddmmaaaa(String(o.nota_em).slice(0, 10))}` : "Fica sempre na ficha e não vira contato";
     const notaTxt = R.nota ?? (o.nota || ""), mudou = notaTxt !== (o.nota || "");
     const nota = `<section class="opf-nota"><h3>Anotações fixas</h3><textarea id="opf-nota" name="nota" rows="5" maxlength="3000" placeholder="O que vale lembrar sempre: quem decide, objeções, quando vence o contrato atual…">${esc(notaTxt)}</textarea>

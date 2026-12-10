@@ -639,3 +639,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Faixa branca entre o título e os quadros com os nomes das administradoras que já viram a demonstração, na ordem das demos, em duas linhas rodando cada uma para um lado.
 - Ícone na cor da situação antes de cada nome: círculo (em negociação), estrela (retomar depois), quadrado (negou), mais (fechou).
 - Para com o mouse em cima; clicar num nome abre a ficha. O atraso da animação vem do relógio, então ela não volta ao começo quando a tela é redesenhada. Sem movimento para quem pediu menos animação no sistema.
+
+## v182 — Contador "Sem contato há" na ficha da negociação
+- O Resumo (dias desde a demo, contatos depois, dias sem contato) virou só o contador "Sem contato há": Dias : Horas : Min : Seg com os números rolando a cada troca (adaptado do "Contador Regressivo", Upward Creative Academy, contando para cima).
+- Começa na hora em que o último contato foi salvo (`oportunidade_contatos.criado_em`), se foi salvo no mesmo dia do contato; senão, no começo do dia do contato. Sem contato depois da demo: "Sem contato desde a demo", a partir de `demos.demo_em` (ou do começo do dia da demo).
+- Verde até 15 dias, vermelho claro depois. Embaixo: último contato e quem fez. Não aparece em quem fechou contrato.
+- Um só relógio (`opRelogio`) atualiza a ficha aberta a cada segundo e para quando ela fecha.
