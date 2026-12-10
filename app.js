@@ -7171,7 +7171,8 @@
     else if (O.aba === "depois") lista.sort((a, b) => ((a.retomar_em || "9") < (b.retomar_em || "9") ? -1 : 1));
     else lista.sort((a, b) => ((b.contrato || ult(b)) < (a.contrato || ult(a)) ? -1 : 1));
     const passo = (n, t) => `<h2 class="op-passo-tit"><span class="op-passo-n">${n}</span>${t}</h2>`;
-    const quadros = `<section class="op-sec" aria-label="Situação">${passo(1, "Escolha a situação")}<div class="op-quadros">${OP_ABAS.map(([k, l]) => `<button type="button" class="op-quadro op-q-${k}" data-acao="op-aba" data-v="${k}" aria-pressed="${O.aba === k}">
+    const quadros = `<section class="op-sec" aria-label="Situação">${passo(1, "Escolha a situação")}<div class="op-quadros op-quadros-5"><button type="button" class="op-quadro op-q-todas" data-acao="op-aba" data-v="todas" aria-pressed="${O.aba === "todas"}">
+        <span class="op-q-nome"><i aria-hidden="true"></i>Todas</span><b class="num">${daOrigem.length}</b><span class="op-q-ajuda">Todas as demonstrações juntas</span></button>${OP_ABAS.map(([k, l]) => `<button type="button" class="op-quadro op-q-${k}" data-acao="op-aba" data-v="${k}" aria-pressed="${O.aba === k}">
         <span class="op-q-nome"><i aria-hidden="true"></i>${l}</span><b class="num">${conta(k)}</b><span class="op-q-ajuda">${OP_AJUDA[k]}</span></button>`).join("")}</div></section>`;
     const nOr = (k) => (k === "todas" ? todos : todos.filter((o) => o.origem === k)).length;
     const origem = `<section class="op-sec op-sec-linha" aria-label="Origem"><div class="op-origem-grupo">${passo(2, "De onde veio")}
@@ -7315,7 +7316,7 @@
     const b = ev.target.closest("[data-acao]"); if (!b || b.tagName === "FORM" || !b.dataset.acao.startsWith("op-")) return;
     const O = S.op;
     switch (b.dataset.acao) {
-      case "op-aba": O.aba = O.aba === b.dataset.v ? "todas" : b.dataset.v; O.sel = null; render(); break;
+      case "op-aba": O.aba = b.dataset.v === "todas" || O.aba === b.dataset.v ? "todas" : b.dataset.v; O.sel = null; render(); break;
       case "op-modo": O.modo = b.dataset.v; try { localStorage.setItem("op-modo", O.modo); } catch { /* */ } render(); break;
       case "op-origem": O.origem = b.dataset.v; O.sel = null; render(); break;
       case "op-abrir": opAbrir(b.dataset.id); break;

@@ -631,3 +631,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Faixa da esquerda e holofote na cor da situação (azul, rosa, cinza, verde). O holofote é adaptado de "Cards com Holofote" (Upward Creative Academy): a luz e a borda acendem onde o mouse passa, também nos cartões vizinhos; sem a luz andando sozinha.
 - Os quadros de situação filtram; clicar de novo no mesmo quadro (ou em "Ver todas as situações") volta para todas. Origem e busca continuam valendo.
 - Clicar num cartão abre a ficha da negociação; Anterior/Próxima seguem a ordem dos cartões.
+
+## v180 — Quadro "Todas" em Oportunidades
+- Um quinto quadro, "Todas", antes dos quadros de situação: mostra as demonstrações juntas (37), da primeira (fevereiro) para a última. Clicar num quadro de situação filtra; "Todas" volta para todas.
