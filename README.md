@@ -621,3 +621,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Anotações fixas: colunas novas `oportunidades.nota`, `nota_por`, `nota_em` (e `lista_oportunidades()` devolve as três). Salvam com "Salvar anotação", não viram contato.
 - "‹ Anterior / Próxima ›" seguem a ordem da lista aberta; Esc, "Fechar" ou clique fora fecham.
 - O que se digita fica num rascunho por administradora (`S.op.rasc`): trocar "Como ficou?", o filtro, Anterior/Próxima ou os dados chegando não apagam o texto. A rolagem e o cursor voltam para o mesmo lugar.
+
+## v178 — Oportunidades: "Retomar depois" em rosa framboesa
+- O amarelo/dourado de "Retomar depois" virou rosa framboesa em tudo: quadro e bolinha da situação, etiqueta "Para depois" da lista, chip, quadro "Deixou para depois" e topo da ficha. Azul, cinza e verde continuam iguais.

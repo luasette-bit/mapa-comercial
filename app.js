@@ -7206,7 +7206,7 @@
 
   // Ficha da negociação: abre por cima da lista, larga e colorida pela situação (v177).
   // O que a pessoa está escrevendo fica em S.op.rasc (por ficha), então nenhum redesenho apaga o texto.
-  const OP_COR = { negociando: { c: "#2C63DB", f: "#E7EEFD", cab: "linear-gradient(120deg,#16306F,#2C63DB)", rot: "Em negociação" }, depois: { c: "#9A6A00", f: "#FFF3CC", cab: "linear-gradient(120deg,#7A4E00,#C98A07)", rot: "Retomar depois" }, negou: { c: "#5D6578", f: "#ECEEF3", cab: "linear-gradient(120deg,#3A4256,#6B7385)", rot: "Negaram" }, fechou: { c: "#1E7A46", f: "#DDF2E5", cab: "linear-gradient(120deg,#0F5A31,#1E9E5A)", rot: "Fecharam" } };
+  const OP_COR = { negociando: { c: "#2C63DB", f: "#E7EEFD", cab: "linear-gradient(120deg,#16306F,#2C63DB)", rot: "Em negociação" }, depois: { c: "#BE185D", f: "#FCE7F3", cab: "linear-gradient(120deg,#9D174D,#DB2777)", rot: "Retomar depois" }, negou: { c: "#5D6578", f: "#ECEEF3", cab: "linear-gradient(120deg,#3A4256,#6B7385)", rot: "Negaram" }, fechou: { c: "#1E7A46", f: "#DDF2E5", cab: "linear-gradient(120deg,#0F5A31,#1E9E5A)", rot: "Fecharam" } };
   const OP_COMO_AJUDA = { negociando: "Conversando, sem data", depois: "Marcar dia para retomar", negou: "Anotar o motivo", fechou: "Vira cliente SCC Online" };
   const OP_CANAL_COR = { ligacao: ["#16306F", "#EDF2FC"], whatsapp: ["#128C4A", "#DDF5E7"], email: ["#5B2A86", "#F4EEFB"], reuniao: ["#B4410E", "#FDE9DD"] };
   const OP_PES_COR = { sdr: ["#2C63DB", "#E7EEFD"], vendedor: ["#B4410E", "#FDE9DD"], gestor: ["#5B2A86", "#F4EEFB"], pos_vendas: ["#1E7A46", "#DDF2E5"] };

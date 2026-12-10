@@ -1685,7 +1685,7 @@ main.main-inicio { max-width: none; padding: 0 0 48px; gap: 0; }
 .op-quadro { --c: var(--link); text-align: left; display: flex; flex-direction: column; gap: 4px; background: var(--branco); border: 2px solid var(--linha); border-radius: 14px; padding: 14px 16px; min-height: 44px; color: var(--tinta); }
 .op-quadro:hover { border-color: var(--borda); }
 .op-quadro[aria-pressed="true"] { border-color: var(--c); box-shadow: 0 6px 18px rgba(10, 24, 71, .08); }
-.op-q-depois { --c: #9A6A00; } .op-q-negou { --c: #8A93A6; } .op-q-fechou { --c: var(--verde); }
+.op-q-depois { --c: #BE185D; } .op-q-negou { --c: #8A93A6; } .op-q-fechou { --c: var(--verde); }
 .op-q-nome { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--azul-escuro); font-size: 14px; }
 .op-q-nome i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .op-quadro b { font-size: 30px; line-height: 1.1; color: var(--azul-escuro); }
@@ -1705,7 +1705,7 @@ main.main-inicio { max-width: none; padding: 0 0 48px; gap: 0; }
 .op-et { padding: 2px 7px; border-radius: 6px; background: #EEF1F6; color: var(--fraco); white-space: nowrap; }
 .op-et-ok { background: var(--verde-fundo); color: #1E6B3E; font-weight: 600; }
 .op-et-neg { background: #ECEEF2; color: #4A5263; font-weight: 600; }
-.op-et-dep { background: var(--amarelo-fundo); color: var(--amarelo-tinta); font-weight: 600; }
+.op-et-dep { background: #FCE7F3; color: #9D174D; font-weight: 600; }
 .op-seta { color: #A0AABD; }
 .op-prox { font-size: 12.5px; font-weight: 600; }
 .op-p-alerta { color: var(--vermelho); } .op-p-marcado { color: var(--link); } .op-p-ok { color: var(--verde); } .op-p-neutro { color: var(--fraco); font-weight: 500; }
@@ -1732,7 +1732,7 @@ main.main-inicio { max-width: none; padding: 0 0 48px; gap: 0; }
 .op-chip input:focus-visible + span { outline: 3px solid #8FB0F0; outline-offset: 2px; }
 .op-chip-negou input:checked + span { background: var(--vermelho); border-color: var(--vermelho); }
 .op-chip-fechou input:checked + span { background: var(--verde); border-color: var(--verde); }
-.op-chip-depois input:checked + span { background: #9A6A00; border-color: #9A6A00; }
+.op-chip-depois input:checked + span { background: #BE185D; border-color: #BE185D; }
 .op-data { height: 36px; margin-left: auto; }
 .op-texto { height: auto; padding: 10px 12px; resize: vertical; font: inherit; }
 .op-reg { border-left: 3px solid var(--linha); padding: 2px 0 2px 12px; }
