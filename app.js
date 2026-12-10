@@ -7106,7 +7106,7 @@
   /* ------------------------------------------------- Oportunidades (pós-demo) */
   // Administradoras que viram a demo e ainda não fecharam. O time anota cada contato de negociação
   // (cada anotação guarda quem fez) e marca como ficou: em negociação, deixou para depois, negou ou fechou.
-  S.op = { lista: null, contatos: [], pessoas: [], carregando: false, erro: false, em: 0, aba: "negociando", origem: "todas", busca: "", sel: null, como: "negociando", salvando: false, demos: [] };
+  S.op = { lista: null, contatos: [], pessoas: [], carregando: false, erro: false, em: 0, aba: "negociando", origem: "todas", busca: "", sel: null, como: "negociando", salvando: false, demos: [], rasc: {}, filtroHist: "todos", ordem: [], rol: 0, foco: null, cursor: null, salvandoNota: false };
   const OP_SIT = { negociando: "Em negociação", depois: "Deixou para depois", negou: "Negou", fechou: "Fechou contrato" };
   const OP_ABAS = [["negociando", "Em negociação"], ["depois", "Retomar depois"], ["negou", "Negaram"], ["fechou", "Fecharam"]];
   const OP_MOTIVOS = [["preco", "Preço"], ["contrato_atual", "Contrato com o sistema atual"], ["sem_momento", "Não é o momento"], ["funcionalidade", "Faltou alguma funcionalidade"], ["nao_gostou", "Não gostou do sistema (uso ou visual)"], ["sem_diferencial", "Não viu vantagem sobre o atual"], ["outro_sistema", "Escolheu outro sistema"], ["nao_responde", "Parou de responder"], ["outro", "Outro motivo"]];
@@ -7189,9 +7189,10 @@
         <div class="op-linha op-cab" aria-hidden="true"><span>Administradora</span><span>Origem</span><span>Andamento</span><span>Próximo passo</span></div>
         ${lista.length ? lista.map(linha).join("") : `<div class="vazio">${q ? "Nada encontrado com essa busca." : O.origem === "direta" ? "Nenhuma oportunidade de captação direta nesta situação." : vazio}</div>`}
       </div></div></section>`;
+    O.ordem = lista.map((o) => o.ficha_id);
     const sel = O.sel ? todos.find((o) => o.ficha_id === O.sel) : null;
-    const lado = sel ? painelOp(sel) : `<aside class="cartao painel op-painel" data-vazio="true" aria-label="Detalhes"><div class="painel-vazio"><span class="painel-vazio-icone">${ICONE.busca}</span><b>Nenhuma administradora aberta</b><span class="fraco t13">Clique numa administradora da lista para ver quem participou, registrar o contato e ver o histórico.</span></div></aside>`;
-    return cab + quadros + origem + `<div class="duas op-duas">${corpo}${lado}</div>`;
+    if (sel && !O.ordem.includes(sel.ficha_id)) O.ordem = [sel.ficha_id]; // mudou de situação ao salvar: continua aberta
+    return cab + quadros + origem + corpo + (sel ? painelOp(sel) : "");
   }
   function opProximo(o) {
     const u = o.ultimo;
@@ -7203,38 +7204,67 @@
     return { t: `Último contato ${opQuando(u.data)}`, cls: d > 15 ? "op-p-alerta" : "op-p-neutro" };
   }
 
+  // Ficha da negociação: abre por cima da lista, larga e colorida pela situação (v177).
+  // O que a pessoa está escrevendo fica em S.op.rasc (por ficha), então nenhum redesenho apaga o texto.
+  const OP_COR = { negociando: { c: "#2C63DB", f: "#E7EEFD", cab: "linear-gradient(120deg,#16306F,#2C63DB)", rot: "Em negociação" }, depois: { c: "#9A6A00", f: "#FFF3CC", cab: "linear-gradient(120deg,#7A4E00,#C98A07)", rot: "Retomar depois" }, negou: { c: "#5D6578", f: "#ECEEF3", cab: "linear-gradient(120deg,#3A4256,#6B7385)", rot: "Negaram" }, fechou: { c: "#1E7A46", f: "#DDF2E5", cab: "linear-gradient(120deg,#0F5A31,#1E9E5A)", rot: "Fecharam" } };
+  const OP_COMO_AJUDA = { negociando: "Conversando, sem data", depois: "Marcar dia para retomar", negou: "Anotar o motivo", fechou: "Vira cliente SCC Online" };
+  const OP_CANAL_COR = { ligacao: ["#16306F", "#EDF2FC"], whatsapp: ["#128C4A", "#DDF5E7"], email: ["#5B2A86", "#F4EEFB"], reuniao: ["#B4410E", "#FDE9DD"] };
+  const OP_PES_COR = { sdr: ["#2C63DB", "#E7EEFD"], vendedor: ["#B4410E", "#FDE9DD"], gestor: ["#5B2A86", "#F4EEFB"], pos_vendas: ["#1E7A46", "#DDF2E5"] };
+  const OP_IC = { tel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>', wpp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/></svg>', mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>', lapis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>', lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>' };
+  const opRasc = (id) => (S.op.rasc[id] ||= {});
+  const opMaisMeses = (n) => { const d = isoData(hojeISO()); d.setMonth(d.getMonth() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
   function painelOp(o) {
-    const O = S.op, hj = hojeISO();
+    const O = S.op, hj = hojeISO(), R = opRasc(o.ficha_id), cor = OP_COR[o.aba] || OP_COR.negociando, prox = opProximo(o);
     const tels = [...new Set(String([o.telefones, o.numero_responsavel].filter(Boolean).join(" / ")).split(/\s*[\/,;]\s*/).map((t) => t.trim()).filter(Boolean))];
     const wpp = nacional(o.whatsapp || "");
-    const contato = `<div class="op-contato">${o.responsavel ? `<span>Responsável: <b>${esc(o.responsavel)}</b></span>` : ""}${tels.map((t) => { const n = nacional(t); return n ? `<a href="tel:+55${n}" class="mini">${esc(fmtTel(n))}</a>` : `<span class="t13">${esc(t)}</span>`; }).join("")}
-      ${wpp ? `<a href="https://wa.me/55${wpp}" target="_blank" rel="noopener" class="mini">WhatsApp ${esc(fmtTel(wpp))}</a>` : ""}${o.email ? `<a href="mailto:${esc(o.email)}" class="mini">${esc(o.email)}</a>` : ""}</div>`;
-    const como = O.como;
-    const form = o.aba === "fechou" ? "" : `<form class="op-form" data-acao="op-salvar" data-id="${o.ficha_id}">
-      <b class="t13">Registrar contato</b>
-      <div class="linha-flex op-canais" role="radiogroup" aria-label="Por onde">${OP_CANAIS.map(([k, l], i) => `<label class="op-chip"><input type="radio" name="canal" value="${k}" ${i === 0 ? "checked" : ""}><span>${l}</span></label>`).join("")}
-        <input type="date" name="data" class="input op-data" value="${hj}" max="${hj}" aria-label="Dia do contato"></div>
-      <textarea name="texto" class="input op-texto" rows="3" maxlength="2000" placeholder="O que conversaram?"></textarea>
-      <div class="pilha" style="gap:6px"><span class="rotulo">Como ficou?</span><div class="linha-flex op-como" role="radiogroup">${Object.entries(OP_SIT).map(([k, l]) => `<label class="op-chip op-chip-${k}"><input type="radio" name="como" value="${k}" ${como === k ? "checked" : ""}><span>${l}</span></label>`).join("")}</div></div>
-      ${como === "depois" ? `<div class="campo" style="max-width:220px"><label for="op-retomar">Retomar em</label><input id="op-retomar" name="retomar_em" type="date" class="input" min="${hj}" value="${esc(o.retomar_em && o.retomar_em >= hj ? o.retomar_em : "")}" required></div>` : ""}
-      ${como === "negou" ? `<div class="campo" style="max-width:320px"><label for="op-motivo">Por que não foi para frente?</label><select id="op-motivo" name="motivo" class="input" required><option value="">Escolha o motivo</option>${OP_MOTIVOS.map(([k, l]) => `<option value="${k}" ${o.motivo === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>` : ""}
-      ${como === "fechou" ? `<p class="t13 fraco" style="margin:0">Vai registrar o contrato na ficha (entra nos Relatórios e nos Indicadores) com o dia do contato.</p>` : ""}
-      <div><button type="submit" class="btn btn-primario" ${O.salvando ? "disabled" : ""}>${O.salvando ? "Salvando…" : "Salvar contato"}</button></div></form>`;
-    const hist = o.contatos.length ? o.contatos.map((c) => { const p = opPessoa(c.usuario_id);
-      const mud = c.situacao ? `<span class="selo ${c.situacao === "negou" ? "s-errado" : c.situacao === "fechou" ? "s-conf" : c.situacao === "depois" ? "s-nao" : "s-ident"}">${OP_SIT[c.situacao]}${c.situacao === "depois" && c.retomar_em ? ` · retomar ${ddmm(c.retomar_em)}` : ""}${c.situacao === "negou" && c.motivo ? ` · ${esc(OP_MOTIVO[c.motivo])}` : ""}</span>` : "";
-      return `<div class="op-reg"><div class="op-reg-top"><span class="op-autor op-f-${p.funcao}">${esc(p.nome)}${p.eu ? " (você)" : ""}</span><span class="t12 fraco">${ddmmaaaa(c.data)} · ${OP_CANAL[c.canal] || ""}</span>${mud}</div>${c.texto ? `<p>${esc(c.texto)}</p>` : ""}</div>`; }).join("")
-      : `<p class="fraco t13" style="margin:0">Nenhum contato registrado depois da demo.</p>`;
-    const prox = opProximo(o);
-    return `<aside class="cartao painel op-painel" aria-label="${esc(o.nome)}"><button type="button" class="mini fechar-painel" data-acao="op-fechar">Fechar ✕</button>
-      <div class="pilha" style="gap:4px"><span class="op-origem op-o-${o.origem}" style="align-self:flex-start">${OP_ORIGEM[o.origem]}</span><h2>${esc(o.nome)}</h2><span class="t13 fraco">${esc([o.cidade, o.uf].filter(Boolean).join(" - "))}${o.sistema ? " · " + esc(o.sistema) : ""}${o.qtd_condominios ? ` · ${fmtN(o.qtd_condominios)} condomínios` : ""}</span></div>
-      <div class="pilha" style="gap:8px"><span class="op-mini-tit">Quem participou</span><div class="op-quem">
-        <div><span>${o.origem === "direta" ? "Trouxe a oportunidade" : "Agendou a demo"}</span><b>${esc(o.agendou || (o.origem === "direta" ? "—" : "SDR"))}</b></div>
-        <div><span>Apresentou a demo</span><b>${esc(primeiroNome(o.apresentador) || "Leonardo")}</b></div></div>
-        <span class="t12 fraco">Demo em ${o.demo ? ddmmaaaa(o.demo) : "—"}</span></div>
-      ${(() => { const ps = prDaFicha(o.ficha_id), u = ps[0];
-        return `<div class="pilha" style="gap:6px"><span class="op-mini-tit">Proposta</span>${u ? `<div class="op-prop"><span class="t13"><b>${esc(PR_NOME[u.tipo] || "SCC Online")}</b> · ${esc(u.mensal || "")}${u.mensal ? "/mês · " : ""}gerada em ${ddmmaaaa(String(u.criado_em).slice(0, 10))} por ${esc(opPessoa(u.usuario_id).nome)}${ps.length > 1 ? ` · ${ps.length} versões` : ""}</span><span class="linha-flex" style="gap:6px"><button type="button" class="mini" data-acao="pr-baixar" data-id="${u.id}">Baixar</button><button type="button" class="mini" data-acao="pr-nova" data-id="${o.ficha_id}">Nova versão</button></span></div>` : `<div class="op-prop"><span class="t13 fraco">Nenhuma proposta gerada no sistema.</span><button type="button" class="mini" data-acao="pr-nova" data-id="${o.ficha_id}">Criar proposta</button></div>`}</div>`; })()}
-      <div class="pilha" style="gap:6px"><span class="op-mini-tit">Situação agora</span><span class="t13"><b>${o.aba === "fechou" ? "Fechou contrato" : OP_SIT[o.situacao]}</b></span><span class="op-prox ${prox.cls}">${prox.t}</span></div>
-      ${contato}${form}<div class="pilha" style="gap:8px"><span class="op-mini-tit">Histórico de contatos</span>${hist}</div></aside>`;
+    const botoes = tels.map((t) => { const n = nacional(t); return n ? `<a href="tel:+55${n}" class="opf-bt opf-bt-lig">${OP_IC.tel}${esc(fmtTel(n))}</a>` : `<span class="opf-bt opf-bt-lig">${OP_IC.tel}${esc(t)}</span>`; }).join("")
+      + (wpp ? `<a href="https://wa.me/55${wpp}" target="_blank" rel="noopener" class="opf-bt opf-bt-wpp">${OP_IC.wpp}${esc(fmtTel(wpp))}</a>` : "")
+      + (o.email ? `<a href="mailto:${esc(o.email)}" class="opf-bt opf-bt-mail">${OP_IC.mail}${esc(o.email)}</a>` : "");
+    const como = O.como, canal = R.canal || "ligacao";
+    const form = o.aba === "fechou" ? `<section class="opf-card opf-fechou"><h3>Contrato fechado</h3><p>Esta administradora virou cliente${o.contrato ? ` em ${ddmmaaaa(o.contrato)}` : ""}. O histórico da negociação fica guardado abaixo.</p></section>`
+      : `<form class="opf-card" data-acao="op-salvar" data-id="${o.ficha_id}"><h3><span class="opf-ic" style="--c:#2C63DB;--f:#E7EEFD">${OP_IC.lapis}</span>Registrar contato</h3>
+      <div class="opf-canais" role="radiogroup" aria-label="Por onde">${OP_CANAIS.map(([k, l]) => `<label class="opf-chip" style="--c:${OP_CANAL_COR[k][0]};--f:${OP_CANAL_COR[k][1]}"><input type="radio" name="canal" value="${k}" ${canal === k ? "checked" : ""}><span>${l}</span></label>`).join("")}
+        <input type="date" name="data" class="opf-dia" value="${esc(R.data || hj)}" max="${hj}" aria-label="Dia do contato"></div>
+      <textarea name="texto" id="opf-texto" class="opf-papel" rows="5" maxlength="2000" placeholder="O que conversaram? Escreva à vontade…">${esc(R.texto || "")}</textarea>
+      <span class="opf-rot">Como ficou?</span>
+      <div class="opf-comos" role="radiogroup" aria-label="Como ficou">${Object.entries(OP_SIT).map(([k, l]) => `<label class="opf-como" style="--c:${OP_COR[k].c};--f:${OP_COR[k].f}"><input type="radio" name="como" value="${k}" ${como === k ? "checked" : ""}><span>${l}<small>${OP_COMO_AJUDA[k]}</small></span></label>`).join("")}</div>
+      ${como === "depois" ? `<div class="opf-extra"><label>Retomar em<input id="op-retomar" name="retomar_em" type="date" min="${hj}" value="${esc(R.retomar ?? (o.retomar_em && o.retomar_em >= hj ? o.retomar_em : ""))}" required></label><div class="opf-rapido">${[1, 3, 6].map((n) => `<button type="button" data-acao="op-meses" data-v="${n}">+${n} ${n === 1 ? "mês" : "meses"}</button>`).join("")}</div></div>` : ""}
+      ${como === "negou" ? `<div class="opf-extra"><label style="flex:1 1 280px">Por que não foi para frente?<select id="op-motivo" name="motivo" required><option value="">Escolha o motivo</option>${OP_MOTIVOS.map(([k, l]) => `<option value="${k}" ${(R.motivo ?? o.motivo) === k ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>` : ""}
+      ${como === "fechou" ? `<p class="opf-leve">Vai registrar o contrato na ficha (entra nos Relatórios e nos Indicadores) com o dia do contato.</p>` : ""}
+      <div class="opf-salvar"><button type="submit" class="opf-btp" ${O.salvando ? "disabled" : ""}>${O.salvando ? "Salvando…" : "Salvar contato"}</button></div></form>`;
+    const f = O.filtroHist || "todos";
+    const cs = o.contatos.filter((c) => f === "todos" || (f === "eu" ? c.usuario_id === S.user.id : c.usuario_id !== S.user.id));
+    const regs = cs.map((c) => { const p = opPessoa(c.usuario_id), pc = OP_PES_COR[p.funcao] || OP_PES_COR.sdr, cc = OP_CANAL_COR[c.canal] || OP_CANAL_COR.ligacao, sc = c.situacao ? OP_COR[c.situacao] : null;
+      const extra = c.situacao === "depois" && c.retomar_em ? ` · retomar ${ddmm(c.retomar_em)}` : c.situacao === "negou" && c.motivo ? ` · ${esc(OP_MOTIVO[c.motivo] || "")}` : "";
+      return `<div class="opf-reg" style="--p:${pc[0]};--pf:${pc[1]}"><div class="opf-reg-t"><span class="opf-quem">${esc(p.nome)}${p.eu ? " (você)" : ""}</span><span>${ddmmaaaa(c.data)}</span><span style="color:${cc[0]};font-weight:600">${OP_CANAL[c.canal] || ""}</span>${sc ? `<span class="opf-sel" style="--c:${sc.c};--f:${sc.f}">${OP_SIT[c.situacao]}${extra}</span>` : ""}</div>${c.texto ? `<p>${esc(c.texto)}</p>` : ""}</div>`; }).join("");
+    const demo = o.demo ? `<div class="opf-reg opf-reg-demo" style="--p:#16306F;--pf:#E6ECF8"><div class="opf-reg-t"><span class="opf-quem">Demonstração</span><span>${ddmmaaaa(o.demo)} · apresentada por ${esc(primeiroNome(o.apresentador) || "Leonardo")}${o.agendou ? `, ${o.origem === "direta" ? "trazida" : "agendada"} por ${esc(o.agendou.split(" · ")[0])}` : ""}</span></div></div>` : "";
+    const hist = `<section class="opf-card"><h3><span class="opf-ic" style="--c:#5B2A86;--f:#F4EEFB">${OP_IC.lista}</span>Histórico da negociação</h3>
+      <div class="opf-filtro" role="group" aria-label="Mostrar">${[["todos", "Todos"], ["eu", "Só os meus"], ["outros", "Do time"]].map(([k, l]) => `<button type="button" data-acao="op-filtro" data-v="${k}" aria-pressed="${f === k}">${l}</button>`).join("")}</div>
+      <div class="opf-tempo">${regs || (o.contatos.length ? `<p class="opf-leve">Nenhum contato nesse filtro.</p>` : `<p class="opf-leve">Nenhum contato registrado depois da demo. O primeiro fica aqui.</p>`)}${demo}</div></section>`;
+    const ult = o.ultimo?.data, semCt = ult ? opDias(ult) : null, desdeDemo = o.demo ? opDias(o.demo) : null;
+    const num = (n, t, c, fd) => `<div style="--c:${c};--f:${fd}"><b class="num">${n ?? "—"}</b><span>${t}</span></div>`;
+    const resumo = `<section class="opf-card"><h3>Resumo</h3><div class="opf-nums">${num(desdeDemo, "dias desde a demo", "#16306F", "#EDF2FC")}${num(o.contatos.length, o.contatos.length === 1 ? "contato depois" : "contatos depois", "#5B2A86", "#F4EEFB")}${o.aba === "fechou" ? num(o.contrato ? ddmm(o.contrato) : "—", "contrato fechado", "#1E7A46", "#DDF2E5") : num(semCt, "dias sem contato", semCt != null && semCt > 15 ? "#A1281B" : "#1E7A46", semCt != null && semCt > 15 ? "#FBE3E0" : "#DDF2E5")}</div></section>`;
+    const notaQuem = o.nota_em ? `Salva por ${esc(opPessoa(o.nota_por).nome)} em ${ddmmaaaa(String(o.nota_em).slice(0, 10))}` : "Fica sempre na ficha e não vira contato";
+    const notaTxt = R.nota ?? (o.nota || ""), mudou = notaTxt !== (o.nota || "");
+    const nota = `<section class="opf-nota"><h3>Anotações fixas</h3><textarea id="opf-nota" name="nota" rows="5" maxlength="3000" placeholder="O que vale lembrar sempre: quem decide, objeções, quando vence o contrato atual…">${esc(notaTxt)}</textarea>
+      <div class="opf-nota-pe"><small>${notaQuem}</small><button type="button" class="opf-nota-bt" data-acao="op-nota" data-id="${o.ficha_id}" ${O.salvandoNota || !mudou ? "disabled" : ""}>${O.salvandoNota ? "Salvando…" : "Salvar anotação"}</button></div></section>`;
+    const pes = (ini, cor, sub, nome) => `<div class="opf-pes"><span class="opf-av" style="--p:${cor}">${esc(ini)}</span><div><small>${sub}</small><b>${esc(nome)}</b></div></div>`;
+    const ag = o.agendou || (o.origem === "direta" ? "" : "SDR"), apr = primeiroNome(o.apresentador) || "Leonardo";
+    const quem = `<section class="opf-card"><h3>Quem participou</h3><div class="opf-pessoas">${ag ? pes(ag[0] || "?", "#2C63DB", o.origem === "direta" ? "Trouxe a oportunidade" : "Agendou a demo", ag) : ""}${pes(apr[0], "#B4410E", `Apresentou${o.demo ? " em " + ddmmaaaa(o.demo) : " a demo"}`, apr)}</div></section>`;
+    const ps = prDaFicha(o.ficha_id), u = ps[0];
+    const prop = `<section class="opf-card"><h3>Proposta</h3><div class="opf-prop">${u ? `<div><b>${esc(PR_NOME[u.tipo] || "SCC Online")}${u.mensal ? ` · ${esc(u.mensal)}/mês` : ""}</b><span>Gerada em ${ddmmaaaa(String(u.criado_em).slice(0, 10))} por ${esc(opPessoa(u.usuario_id).nome)}${ps.length > 1 ? ` · ${ps.length} versões` : ""}</span></div><div class="linha-flex" style="gap:6px"><button type="button" class="mini" data-acao="pr-baixar" data-id="${u.id}">Baixar</button><button type="button" class="mini" data-acao="pr-nova" data-id="${o.ficha_id}">Nova versão</button></div>` : `<span>Nenhuma proposta gerada no sistema.</span><button type="button" class="mini" data-acao="pr-nova" data-id="${o.ficha_id}">Criar proposta</button>`}</div></section>`;
+    const ordem = O.ordem || [], pos = ordem.indexOf(o.ficha_id);
+    // depois de desenhar: devolve a rolagem da ficha e o foco/cursor de quem estava escrevendo
+    queueMicrotask(() => { const fu = app.querySelector(".opf-fundo"); if (!fu) return; if (O.rol) fu.scrollTop = O.rol; const el = O.foco && document.getElementById(O.foco); if (el && document.activeElement !== el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(O.cursor ?? el.value.length, O.cursor ?? el.value.length); } catch { /* */ } } });
+    return `<div class="opf-fundo" data-acao="op-fundo" role="dialog" aria-modal="true" aria-labelledby="opf-nome"><article class="opf" style="--cab:${cor.cab};--cor:${cor.c}">
+      <header class="opf-topo"><div class="opf-tl"><span class="opf-sit"><i></i>${cor.rot} · ${OP_ORIGEM[o.origem]}</span>
+        <div class="opf-nav">${ordem.length > 1 ? `<button type="button" data-acao="op-ir" data-v="-1" ${pos <= 0 ? "disabled" : ""}>‹ Anterior</button><span class="opf-pos num">${pos + 1} de ${ordem.length}</span><button type="button" data-acao="op-ir" data-v="1" ${pos < 0 || pos >= ordem.length - 1 ? "disabled" : ""}>Próxima ›</button>` : ""}<button type="button" data-acao="op-fechar">Fechar ✕</button></div></div>
+        <div class="opf-cab"><div><h2 id="opf-nome">${esc(o.nome)}</h2><div class="opf-tags">${[[o.cidade, o.uf].filter(Boolean).join(" - "), o.sistema ? "Usa " + o.sistema : "", o.qtd_condominios ? fmtN(o.qtd_condominios) + " condomínios" : ""].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}</div></div>
+        <div class="opf-prox ${prox.cls === "op-p-alerta" ? "opf-alerta" : ""}"><small>Próximo passo</small><b>${prox.t}</b></div></div></header>
+      <div class="opf-acoes"><span class="opf-resp">${o.responsavel ? `Responsável <b>${esc(o.responsavel)}</b>` : "Sem responsável anotado"}</span>${botoes}</div>
+      <div class="opf-corpo"><div class="opf-col">${form}${hist}</div><div class="opf-col">${resumo}${nota}${quem}${prop}</div></div>
+    </article></div>`;
   }
 
   async function salvarContatoOp(form) {
@@ -7255,6 +7285,7 @@
       if (s.error) throw s.error;
       if (como === "fechou") { const f = await sb.rpc("fechar_oportunidade", { p_ficha: id, p_data: data, p_texto: texto || null }); if (f.error) throw f.error; S.lg.carregado = false; if (S.ind) S.ind.em = 0; }
       toast(como === "fechou" ? "Contrato registrado." : "Contato salvo.");
+      const R = opRasc(id); delete R.texto; delete R.retomar; delete R.motivo; delete R.data; if (O.foco === "opf-texto") O.cursor = 0;
       O.como = como === "fechou" ? "negociando" : como;
       await carregarOportunidades(true);
     } catch (e) { console.error(e); toast("Não foi possível salvar. Tente de novo."); }
@@ -7266,12 +7297,40 @@
     switch (b.dataset.acao) {
       case "op-aba": O.aba = b.dataset.v; O.sel = null; render(); break;
       case "op-origem": O.origem = b.dataset.v; O.sel = null; render(); break;
-      case "op-abrir": { O.sel = b.dataset.id; const o = opItens().find((x) => x.ficha_id === O.sel); O.como = o?.aba === "fechou" ? "negociando" : o?.situacao || "negociando"; render(); break; }
-      case "op-fechar": O.sel = null; render(); break;
+      case "op-abrir": opAbrir(b.dataset.id); break;
+      case "op-fechar": opFechar(); break;
+      case "op-fundo": if (ev.target === b) opFechar(); break;
+      case "op-ir": { const i = O.ordem.indexOf(O.sel) + Number(b.dataset.v); if (O.ordem[i]) opAbrir(O.ordem[i]); break; }
+      case "op-filtro": O.filtroHist = b.dataset.v; opGuardarRol(); render(); break;
+      case "op-meses": { const v = opMaisMeses(Number(b.dataset.v)), el = $("#op-retomar"); if (el) el.value = v; if (O.sel) opRasc(O.sel).retomar = v; break; }
+      case "op-nota": salvarNotaOp(b.dataset.id); break;
       case "op-recarregar": carregarOportunidades(); break;
     }
   });
-  app.addEventListener("change", (ev) => { const t = ev.target; if (t.name === "como" && t.closest(".op-form")) { S.op.como = t.value; const f = t.closest("form"), txt = f.elements.texto?.value || "", dia = f.elements.data?.value, canal = f.querySelector('[name="canal"]:checked')?.value; render(); const n = app.querySelector(".op-form"); if (n) { if (n.elements.texto) n.elements.texto.value = txt; if (dia && n.elements.data) n.elements.data.value = dia; const r = canal && n.querySelector(`[name="canal"][value="${canal}"]`); if (r) r.checked = true; } } });
+  function opAbrir(id) { const O = S.op, o = opItens().find((x) => x.ficha_id === id); O.sel = id; O.como = o?.aba === "fechou" ? "negociando" : o?.situacao || "negociando"; O.filtroHist = "todos"; O.rol = 0; O.foco = null; O.cursor = null; render(); }
+  function opFechar() { const id = S.op.sel; S.op.sel = null; S.op.foco = null; render(); app.querySelector(`.op-linha[data-id="${CSS.escape(id || "")}"]`)?.focus({ preventScroll: true }); }
+  function opGuardarRol() { const fu = app.querySelector(".opf-fundo"); if (fu) S.op.rol = fu.scrollTop; }
+  // tudo que se digita na ficha fica no rascunho dela (texto, dia, canal, retomar, motivo, anotação fixa)
+  function opAnotar(t) { const O = S.op; if (!O.sel || !t.closest(".opf")) return; const R = opRasc(O.sel), n = t.name;
+    if (n === "texto") R.texto = t.value; else if (n === "data") R.data = t.value; else if (n === "canal") R.canal = t.value; else if (n === "retomar_em") R.retomar = t.value; else if (n === "motivo") R.motivo = t.value; else if (n === "nota") R.nota = t.value; }
+  app.addEventListener("input", (ev) => { const t = ev.target; if (!t.closest?.(".opf")) return; opAnotar(t); if ("selectionStart" in t) S.op.cursor = t.selectionStart; if (t.name === "nota") { const o = opItens().find((x) => x.ficha_id === S.op.sel), bt = app.querySelector('[data-acao="op-nota"]'); if (bt && !S.op.salvandoNota) bt.disabled = t.value === (o?.nota || ""); } });
+  app.addEventListener("focusout", (ev) => { if (ev.target.closest?.(".opf") && ev.relatedTarget) S.op.foco = ev.relatedTarget.id && ev.relatedTarget.closest(".opf") ? ev.relatedTarget.id : null; });
+  app.addEventListener("focusin", (ev) => { if (ev.target.closest?.(".opf") && ev.target.id) S.op.foco = ev.target.id; });
+  app.addEventListener("keyup", (ev) => { const t = ev.target; if (t.closest?.(".opf") && "selectionStart" in t) S.op.cursor = t.selectionStart; });
+  app.addEventListener("scroll", (ev) => { if (ev.target.classList?.contains("opf-fundo")) S.op.rol = ev.target.scrollTop; }, true);
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && S.view === "oportunidades" && S.op.sel && !DP.el) { ev.preventDefault(); opFechar(); } });
+  async function salvarNotaOp(id) {
+    const O = S.op; if (O.salvandoNota) return; const o = opItens().find((x) => x.ficha_id === id); if (!o) return;
+    const txt = String(opRasc(id).nota ?? o.nota ?? "").trim();
+    O.salvandoNota = true; opGuardarRol(); render();
+    try {
+      const r = await sb.from("oportunidades").upsert({ ficha_id: id, situacao: o.situacao || "negociando", nota: txt || null, nota_por: S.user.id, nota_em: new Date().toISOString() });
+      if (r.error) throw r.error;
+      delete opRasc(id).nota; toast("Anotação salva."); await carregarOportunidades(true);
+    } catch (e) { console.error(e); toast("Não foi possível salvar a anotação. Tente de novo."); }
+    finally { O.salvandoNota = false; opGuardarRol(); render(); }
+  }
+  app.addEventListener("change", (ev) => { const t = ev.target; if (!t.closest?.(".opf")) return; opAnotar(t); if (t.name === "como" && t.closest("form")) { S.op.como = t.value; opGuardarRol(); render(); } });
   app.addEventListener("input", (ev) => { if (ev.target.id !== "op-busca") return; clearTimeout(S.op.espera); S.op.espera = setTimeout(() => { const el = $("#op-busca"); if (!el) return; S.op.busca = el.value; const pos = el.selectionStart; renderDados(); const n = $("#op-busca"); if (n && document.activeElement !== n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch { /* */ } } }, 200); });
   app.addEventListener("submit", (ev) => { const f = ev.target; if (f.dataset.acao !== "op-salvar") return; ev.preventDefault(); salvarContatoOp(f); });
 

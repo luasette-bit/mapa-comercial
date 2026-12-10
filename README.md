@@ -611,3 +611,13 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Fonte Poppins (a mesma do sistema) em todo o PDF, com os azuis do sistema.
 - Capa como a tela: cartão branco, "Relatório Diário", data completa grande em negrito, dia da semana embaixo, "PRG Software · Grupo WorkOffice".
 - Faixa em degradê no topo das páginas; números e cartões arredondados com sombra leve; faixa colorida por resultado mantida.
+
+## v177 — Oportunidades: ficha da negociação
+- Clicar numa administradora abre uma ficha larga por cima da lista (no lugar do painel estreito ao lado). A lista agora ocupa a largura toda.
+- Topo colorido pela situação (azul em negociação, dourado retomar depois, cinza negaram, verde fecharam) com nome, cidade, sistema, condomínios e o próximo passo em destaque (vermelho pulsando quando já passou a hora).
+- Faixa de contatos em botões coloridos: ligar, WhatsApp e e-mail, com o responsável.
+- Esquerda: Registrar contato (canal em chips coloridos, caixa grande pautada, "Como ficou?" em 4 quadros coloridos, +1/+3/+6 meses para o retomar) e o Histórico da negociação em linha do tempo (cor por função de quem registrou, filtro Todos / Só os meus / Do time, demonstração no fim).
+- Direita: Resumo (dias desde a demo, contatos depois, dias sem contato, vermelho com mais de 15), **Anotações fixas**, Quem participou e Proposta.
+- Anotações fixas: colunas novas `oportunidades.nota`, `nota_por`, `nota_em` (e `lista_oportunidades()` devolve as três). Salvam com "Salvar anotação", não viram contato.
+- "‹ Anterior / Próxima ›" seguem a ordem da lista aberta; Esc, "Fechar" ou clique fora fecham.
+- O que se digita fica num rascunho por administradora (`S.op.rasc`): trocar "Como ficou?", o filtro, Anterior/Próxima ou os dados chegando não apagam o texto. A rolagem e o cursor voltam para o mesmo lugar.
