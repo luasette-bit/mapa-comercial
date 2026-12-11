@@ -659,3 +659,11 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Tirar: passe o mouse e clique no ×; pede confirmação. Tira o número de telefones, nº do responsável e WhatsApp.
 - Todo celular (11 dígitos com 9) ganha o botão de WhatsApp, mesmo salvo como telefone comum.
 - Salva na ficha da administradora pela função `salvar_contatos_oportunidade` (security definer): qualquer pessoa liberada do time, só administradoras com demonstração realizada, só os campos de contato. Administradoras busca de novo depois.
+
+## v185 — Cadência WhatsApp na ficha
+- Quadro novo na ficha (logo depois da faixa de etapas): os 3 contatos por WhatsApp pedidos pelo comercial, um por semana. 1º: PDF da apresentação + texto das automações; 2º: imagem do fluxo financeiro e CheckPay; 3º: imagem da Pasta Interativa. Textos no objeto `CW` do `app.js`.
+- "Falando com" (nome e WhatsApp da pessoa): sugere o Responsável e o WhatsApp da ficha (ou celular do responsável, ou WhatsApp do site); o lápis troca e salva.
+- Cada contato: botão WhatsApp (wa.me com o número salvo), Copiar mensagem (com o nome), Ver a mensagem e "Fiz o Xº contato". Cartões com holofote e contador até o próximo contato (adaptados de "Cards com Holofote" e "Contador Regressivo", Upward Creative Academy).
+- "Fiz o contato" grava um registro `conversou` por WhatsApp (conta como follow-up), com `detalhes` `cadencia_N` (e `envio` WhatsApp no 1º). Se já houver um contato contado da ficha no mesmo dia, junta a esse registro em vez de criar outro. Marca o próximo no retorno da ficha: 7 dias depois, às 9h, pulando sábado, domingo e feriados (nacionais, SP e Santos, com Carnaval e Corpus Christi), nota "Cadência WhatsApp: Nº contato". "Desfazer" volta o último.
+- Para sozinha com demo agendada/realizada, negativa (sem interesse ou follow-up semestral) ou contrato: gatilho `registro_para_cadencia` marca `parada_em/parada_motivo` e tira o lembrete da cadência que vence em até 15 dias. O quadro mostra em que contato parou. Concluída ou parada por sem interesse/follow-up: "Recomeçar a cadência".
+- Banco: tabela `cadencia_wpp` (uma linha por ficha; RLS como `fichas`), migrações `cadencia_whatsapp` e `cadencia_whatsapp_so_lembrete_proximo`.

@@ -2711,7 +2711,7 @@
     if (f?.retorno_em && diaDe(f.retorno_em) > hojeISO()) return;
     const d = isoData(hojeISO()); d.setUTCMonth(d.getUTCMonth() + 6); let dia = d.toISOString().slice(0, 10);
     while ([0, 6].includes(isoData(dia).getUTCDay())) dia = somaDias(dia, 1);
-    const mud = { retorno_em: tsSP(dia, "09:00"), retorno_nota: f?.retorno_nota || "Follow-up semestral" };
+    const mud = { retorno_em: tsSP(dia, "09:00"), retorno_nota: f?.retorno_nota && !String(f.retorno_nota).startsWith("Cadência WhatsApp") ? f.retorno_nota : "Follow-up semestral" };
     const { error } = await sb.from("fichas").update(mud).eq("id", fichaId);
     if (error) return;
     if (f) Object.assign(f, mud); S.dv++;
@@ -3790,6 +3790,256 @@
     sec.classList.toggle("recolhido", fechar); b.textContent = fechar ? "Mostrar argumentos" : "Recolher";
     try { localStorage.setItem("at-recolhido", fechar ? "1" : "0"); } catch { /* sem armazenamento */ }
   });
+  /* ---- Cadência WhatsApp (v185): 3 contatos, um por semana, só em dia útil (pedido do Matheus)
+     Tabela cadencia_wpp (uma linha por ficha). "Fiz o contato" grava um registro (WhatsApp, conta como contato)
+     ou, se já houver contato contado da ficha no mesmo dia, junta ao registro do dia; e marca o próximo no retorno da ficha. */
+  const CW_NOTA = "Cadência WhatsApp";
+  const CW = [
+    { assunto: "Apresentação do SCC Online", anexo: "PDF da apresentação", icone: "pdf",
+      reg: "1º contato da cadência WhatsApp: enviei o PDF da apresentação do SCC Online com o texto das automações.",
+      texto: () => `✨ Neste material, você encontrará todas nossas automações para simplificar a rotina da sua administradora, incluindo:
+
+🏦 Integração com os principais bancos do mercado para cobrança, pagamento e extrato (Condoconta, Itaú, Bradesco, Sicredi, Sicoob, Santander, entre outros);
+
+🧾 Emissão de NFS da administradora e condomínios;
+
+📱 App Omeupredio completo e personalizado
+
+🤖 CheckPay (lançamento de despesas com Inteligência Artificial)
+
+💡 IA disponível para dúvidas e acesso rápido a informações dos clientes.` },
+    { assunto: "Fluxo financeiro e CheckPay", anexo: "Imagem do fluxo financeiro", icone: "img",
+      reg: "2º contato da cadência WhatsApp: enviei a imagem do fluxo financeiro com o CheckPay.",
+      texto: (n) => `Bom dia ${n}, tudo bem?
+Dando continuidade ao material que compartilhei com você, gostaria de enviar uma imagem para que conheça melhor nosso fluxo financeiro e visualize como é simples e prático realizar os processos dentro do nosso sistema, especialmente com o auxílio do CheckPay, nossa automação com Inteligência Artificial.
+Vou te encaminhar para conhecer melhor! 😊` },
+    { assunto: "Pasta Interativa do síndico", anexo: "Imagem da Pasta Interativa", icone: "img", falta: true,
+      reg: "3º contato da cadência WhatsApp: enviei a imagem da Pasta Interativa do síndico.",
+      texto: (n) => `Bom dia ${n}, tudo bem?
+Mais transparência e autonomia para o síndico, menos burocracia para a administradora!
+
+Com a Pasta Interativa do SCC Online, o síndico visualiza gráficos, despesas, gastos e documentos de forma simples e didática, acompanha aprovações e se comunica diretamente com a administradora, sem precisar consultar extensos PDFs.
+Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
+  ];
+  CW.forEach((c, i) => { NOME_BOTAO["cadencia_" + (i + 1)] = `${i + 1}º contato da cadência`; });
+
+  // feriados em que o comercial não trabalha: nacionais, SP e Santos (Carnaval e Corpus Christi incluídos)
+  const CW_FER = {};
+  function cwFeriados(ano) {
+    if (CW_FER[ano]) return CW_FER[ano];
+    const a = ano, b = a % 19, c = Math.floor(a / 100), d = a % 100, e = Math.floor(c / 4), f = c % 4, g = Math.floor((c + 8) / 25), h = Math.floor((c - g + 1) / 3), i = (19 * b + c - e - h + 15) % 30, k = Math.floor(d / 4), l = d % 4, m = (32 + 2 * f + 2 * k - i - l) % 7, n = Math.floor((b + 11 * i + 22 * m) / 451);
+    const pascoa = Date.UTC(a, Math.floor((i + m - 7 * n + 114) / 31) - 1, ((i + m - 7 * n + 114) % 31) + 1);
+    const dia = (ms) => new Date(ms).toISOString().slice(0, 10), DIA = 864e5, M = {};
+    [["01-01", "Confraternização Universal"], ["01-26", "Aniversário de Santos"], ["04-21", "Tiradentes"], ["05-01", "Dia do Trabalho"], ["07-09", "Revolução Constitucionalista"], ["09-07", "Independência"], ["09-08", "Nossa Senhora do Monte Serrat"], ["10-12", "Nossa Senhora Aparecida"], ["11-02", "Finados"], ["11-15", "Proclamação da República"], ["11-20", "Consciência Negra"], ["12-25", "Natal"]].forEach(([md, nome]) => { M[`${a}-${md}`] = nome; });
+    M[dia(pascoa - 48 * DIA)] = "Carnaval"; M[dia(pascoa - 47 * DIA)] = "Carnaval"; M[dia(pascoa - 2 * DIA)] = "Sexta-feira Santa"; M[dia(pascoa + 60 * DIA)] = "Corpus Christi";
+    return (CW_FER[a] = M);
+  }
+  const cwFeriado = (iso) => cwFeriados(+iso.slice(0, 4))[iso];
+  const cwDiaUtil = (iso) => ![0, 6].includes(new Date(iso + "T12:00:00Z").getUTCDay()) && !cwFeriado(iso);
+  const cwSoma = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  // 7 dias depois do contato; caindo em fim de semana ou feriado, o próximo dia útil. Sempre às 9h (horário de Brasília)
+  function cwProximo(ts) {
+    let d = cwSoma(diaDe(ts), 7); const pulou = [];
+    while (!cwDiaUtil(d)) { pulou.push(cwFeriado(d) || (new Date(d + "T12:00:00Z").getUTCDay() === 6 ? "sábado" : "domingo")); d = cwSoma(d, 1); }
+    return { dia: d, ts: `${d}T09:00:00-03:00`, pulou: [...new Set(pulou)] };
+  }
+  const cwDiaTxt = (iso) => `${["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(iso + "T12:00:00Z").getUTCDay()]}, ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+  S.cw = { mapa: new Map(), carregado: false, carregando: false, editar: null, recomecar: null, ocupado: false };
+  function cwCarregar() {
+    const C = S.cw; if (C.carregado || C.carregando) return; C.carregando = true;
+    sb.from("cadencia_wpp").select("*").then(({ data, error }) => {
+      if (error) console.error(error);
+      (data || []).forEach((r) => C.mapa.set(r.ficha_id, r)); C.carregado = true;
+    }).finally(() => { C.carregando = false; document.querySelectorAll(".cw[data-ficha]").forEach((el) => cwPintar(el.dataset.ficha)); });
+  }
+  const cwFicha = (id) => S.lg.fichaPorId?.get(id) || S.lg.fichas.find((x) => x.id === id);
+  function cwPintar(id) { const el = document.getElementById("cw-" + id), f = cwFicha(id); if (el && f) el.outerHTML = blocoCadencia(f, f.usuario_id !== S.user.id); }
+  const cwDigitos = (v) => { let n = String(v || "").replace(/\D/g, ""); if (n.length >= 10 && n.length <= 11) n = "55" + n; return n; };
+  const cwCelular = (v) => { const n = String(v || "").replace(/\D/g, "").slice(-11); return n.length === 11 && n[2] === "9" ? n : ""; };
+  // com quem está falando: o que foi salvo; senão, sugestão da ficha (Responsável e WhatsApp/celular)
+  function cwQuem(f) {
+    const r = S.cw.mapa.get(f.id), emp = S.fx?.cache?.get(f.id)?.emp;
+    const nome = r?.nome || String(f.responsavel || "").trim().split(/\s+/)[0] || "";
+    const num = r?.whatsapp || f.whatsapp || cwCelular(f.numero_responsavel) || emp?.whatsapp || "";
+    return { nome, num, salvo: !!r?.whatsapp, origem: r?.whatsapp ? "" : f.whatsapp ? "WhatsApp da ficha" : cwCelular(f.numero_responsavel) ? "celular do responsável" : emp?.whatsapp ? "WhatsApp do site" : "" };
+  }
+  // a cadência para quando a adm agenda demo, vira sem interesse/follow-up semestral ou fecha contrato
+  function cwParada(f, r) {
+    if (r?.parada_motivo) return r.parada_motivo;
+    if (f.funil === "contrato" || f.etapa === "contrato") return "contrato";
+    if (f.funil === "demonstracao" || ["demo_agendada", "demo_realizada"].includes(f.etapa)) return "demo";
+    if (f.funil === "sem_interesse") return "sem_interesse";
+    if (f.funil === "follow_semestral") return "follow";
+    return null;
+  }
+  const CW_MOTIVO = { demo: "demo agendada", contrato: "contrato fechado", sem_interesse: "sem interesse", follow: "follow-up semestral" };
+  const CW_IC = {
+    wpp: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.2-1.4A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3.1.8.8-3-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1.1 2.7.1.2 1.8 2.8 4.5 3.9 1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>',
+    copiar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+    pdf: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
+    img: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>',
+    lapis: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+    pausa: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>',
+  };
+  function blocoCadencia(f, ro) {
+    const C = S.cw; if (!C.carregado) cwCarregar();
+    const r = C.mapa.get(f.id), feitos = [r?.c1_em, r?.c2_em, r?.c3_em].filter(Boolean).length;
+    const parada = feitos < 3 ? cwParada(f, r) : null, Q = cwQuem(f), conclu = feitos === 3;
+    if (!C.carregado) return `<section class="cw" id="cw-${f.id}" data-ficha="${f.id}" aria-label="Cadência WhatsApp"><div class="cw-topo"><div class="cw-tit"><span class="cw-ic">${CW_IC.wpp}</span><div><h3>Cadência WhatsApp</h3><p>carregando…</p></div></div></div></section>`;
+    const editando = !ro && (C.editar === f.id || (!Q.num && !parada && !conclu));
+    const quem = editando ? `<form class="cw-quem" data-cw-form="${f.id}">
+        <label>Falando com<input class="input" name="nome" value="${esc(Q.nome)}" placeholder="Nome da pessoa" maxlength="60"></label>
+        <label>WhatsApp<input class="input cw-num" name="num" value="${esc(Q.num)}" placeholder="(DDD) 9 0000-0000" inputmode="tel" maxlength="20"></label>
+        <button class="btn btn-primario" type="submit">Salvar</button>${C.editar === f.id ? `<button class="btn btn-sec" type="button" data-cw="cancelar" data-ficha="${f.id}">Cancelar</button>` : ""}</form>`
+      : Q.num ? `<div class="cw-quem cw-salvo"><span class="cw-ic cw-ic-p">${CW_IC.wpp}</span><span>Falando com <b>${esc(Q.nome || "—")}</b> · <span class="num">${esc(fmtTel(String(Q.num).replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "")) || Q.num)}</span>${Q.origem ? `<i>${esc(Q.origem)}</i>` : ""}</span>${ro ? "" : `<button type="button" class="cw-lapis" data-cw="editar" data-ficha="${f.id}" title="Trocar nome ou número" aria-label="Trocar nome ou número">${CW_IC.lapis}</button>`}</div>` : "";
+    const cartao = (i) => {
+      const P = CW[i], n = i + 1, em = r?.["c" + n + "_em"];
+      const estado = em ? "feito" : parada ? "parado" : i === feitos ? "agora" : "depois";
+      const selo = em ? "Feito" : parada ? "Não enviado" : estado === "agora" ? (i === 0 ? "Pronto para enviar" : "Agendado") : "Depois";
+      let quando = "", cont = "";
+      if (em) quando = `Feito <b>${cwDiaTxt(diaDe(em))}</b> às ${localSP(em).slice(11, 16)}`;
+      else if (parada) quando = "A cadência parou antes deste contato";
+      else if (i === feitos && i > 0) {
+        const p = cwProximo(r["c" + i + "_em"]);
+        quando = `Agendado para <b>${cwDiaTxt(p.dia)}</b> às 09:00 na sua Agenda${p.pulou.length ? `<span class="cw-pulou">7 dias caía em ${esc(p.pulou.join(", "))}: foi para o próximo dia útil</span>` : ""}`;
+        cont = `<div class="cw-cont" data-ate="${Date.parse(p.ts)}"></div>`;
+      } else if (i > feitos) quando = `Agendado sozinho quando você fizer o ${i}º`;
+      else quando = "Envie o PDF primeiro e depois cole a mensagem";
+      const href = Q.num ? `https://wa.me/${cwDigitos(Q.num)}` : "";
+      const ultimo = em && n === feitos && !parada && !ro;
+      return `<article class="cw-c cw-${estado}"><span class="cw-anel" aria-hidden="true"></span>
+        <div class="cw-c-t"><span class="cw-n"><i>${em ? CW_IC.ok : n}</i>${n}º contato</span><span class="cw-s">${selo}</span></div>
+        <p class="cw-assunto">${P.assunto}</p>
+        <span class="cw-anexo ${P.falta ? "cw-falta" : ""}">${CW_IC[P.icone]}${P.anexo}${P.falta ? " · o marketing vai mandar" : ""}</span>
+        <span class="cw-quando">${quando}</span>${cont}
+        <details class="cw-msg"><summary>Ver a mensagem</summary><pre>${esc(P.texto(Q.nome || "(nome)"))}</pre></details>
+        <div class="cw-bt">
+          ${href ? `<a class="cw-b cw-wpp" href="${href}" target="_blank" rel="noopener">${CW_IC.wpp}WhatsApp</a>` : `<span class="cw-b cw-wpp" aria-disabled="true" title="Salve o número acima">${CW_IC.wpp}WhatsApp</span>`}
+          <button type="button" class="cw-b" data-cw="copiar" data-ficha="${f.id}" data-i="${i}">${CW_IC.copiar}<span>Copiar mensagem</span></button>
+          ${estado === "agora" && !ro ? `<button type="button" class="cw-b cw-ok" data-cw="fiz" data-ficha="${f.id}" data-i="${i}" ${C.ocupado ? "disabled" : ""}>${CW_IC.ok}Fiz o ${n}º contato</button>` : ""}
+        </div>
+        ${ultimo ? `<button type="button" class="cw-desfazer" data-cw="desfazer" data-ficha="${f.id}" data-i="${i}">Marquei sem querer? Desfazer</button>` : ""}
+      </article>`;
+    };
+    const podeRecomecar = !ro && feitos && (conclu || ["sem_interesse", "follow"].includes(parada)) && !["demo", "contrato"].includes(cwParada(f, null) || "");
+    const aviso = parada && feitos ? `<div class="cw-parou">${CW_IC.pausa}<span><b>Cadência parada no ${feitos}º contato</b> · ${CW_MOTIVO[parada]}${parada === "demo" && f.demo_em ? ` para ${cwDiaTxt(diaDe(f.demo_em))}` : ""}. Nada mais é enviado nem agendado.</span></div>`
+      : parada ? `<div class="cw-parou">${CW_IC.pausa}<span><b>Sem cadência para esta administradora</b> · ${CW_MOTIVO[parada]}.</span></div>` : "";
+    return `<section class="cw" id="cw-${f.id}" data-ficha="${f.id}" aria-label="Cadência WhatsApp">
+      <div class="cw-topo">
+        <div class="cw-tit"><span class="cw-ic">${CW_IC.wpp}</span><div><h3>Cadência WhatsApp</h3><p>${conclu ? "Os 3 contatos foram feitos." : "3 contatos, um por semana, só em dias úteis."}</p></div></div>
+        ${quem}
+      </div>${aviso}
+      <div class="cw-trilho">${[0, 1, 2].map(cartao).join("")}</div>
+      <div class="cw-rodape"><span>Cada "Fiz o contato" entra no Histórico como follow-up por WhatsApp e marca o próximo na sua Agenda.</span>${podeRecomecar ? `<button type="button" class="cw-recomecar" data-cw="recomecar" data-ficha="${f.id}">${C.recomecar === f.id ? "Confirmar: recomeçar do 1º contato" : "Recomeçar a cadência"}</button>` : ""}</div>
+    </section>`;
+  }
+  // grava a linha da cadência (cria se ainda não existe)
+  async function cwGravar(id, campos) {
+    const r = S.cw.mapa.get(id);
+    const q = r ? sb.from("cadencia_wpp").update({ ...campos, atualizado_em: new Date().toISOString() }).eq("ficha_id", id).select().single()
+      : sb.from("cadencia_wpp").insert({ ficha_id: id, usuario_id: S.user.id, ...campos }).select().single();
+    const { data, error } = await q; if (error) throw error;
+    S.cw.mapa.set(id, { ...(r || {}), ...campos, ...(data || {}) });
+  }
+  async function cwRetorno(id, ts, nota) {
+    const { error } = await sb.from("fichas").update({ retorno_em: ts, retorno_nota: nota }).eq("id", id); if (error) throw error;
+    const f = cwFicha(id); if (f) { f.retorno_em = ts; f.retorno_nota = nota; }
+  }
+  async function cwFiz(id, i) {
+    const f = cwFicha(id), n = i + 1, det = "cadencia_" + n, agora = new Date().toISOString(), dia = hojeISO(), Q = cwQuem(f);
+    const doDia = (S.lg.porFicha?.get(id) || S.lg.regs.filter((x) => x.ficha_id === id)).filter((x) => x.data === dia && x.usuario_id === S.user.id && contaComoContato(x) && !x.agendor_id).sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)))[0];
+    let regId, junto = false;
+    if (doDia) {
+      const mud = { detalhes: [...new Set([...(doDia.detalhes || []), det])], envio: n === 1 ? [...new Set([...(doDia.envio || []), "whatsapp"])] : doDia.envio };
+      const { error } = await sb.from("registros").update(mud).eq("id", doDia.id); if (error) throw error;
+      Object.assign(doDia, mud); const g = S.lg.regs.find((x) => x.id === doDia.id); if (g) Object.assign(g, mud);
+      regId = doDia.id; junto = true;
+    } else {
+      const { data: nr, error } = await sb.from("registros").insert({ ficha_id: id, usuario_id: S.user.id, data: dia, tipo: "conversou", canal: "whatsapp", detalhes: [det], envio: n === 1 ? ["whatsapp"] : null, texto: CW[i].reg }).select().single(); if (error) throw error;
+      S.lg.regs.push(nr); regId = nr.id;
+    }
+    await cwGravar(id, { nome: Q.nome || null, whatsapp: Q.num || null, ["c" + n + "_em"]: agora, ["c" + n + "_reg"]: regId, ["c" + n + "_junto"]: junto });
+    let msg;
+    if (n < 3) {
+      const p = cwProximo(agora), antes = f.retorno_em && !String(f.retorno_nota || "").startsWith(CW_NOTA) && diaDe(f.retorno_em) >= dia ? f.retorno_em : null;
+      await cwRetorno(id, p.ts, `${CW_NOTA}: ${n + 1}º contato`);
+      msg = `${n}º contato registrado. O ${n + 1}º ficou para ${cwDiaTxt(p.dia)} às 9h na sua Agenda${antes ? ` (no lugar do retorno de ${quandoTxt(antes).toLowerCase()})` : ""}.`;
+    } else {
+      if (String(f.retorno_nota || "").startsWith(CW_NOTA)) await cwRetorno(id, null, null);
+      msg = "3º contato registrado. Cadência concluída!";
+    }
+    derivar(); carregarAgenda(); render(); toast(msg);
+  }
+  async function cwDesfazer(id, i) {
+    const f = cwFicha(id), r = S.cw.mapa.get(id), n = i + 1, det = "cadencia_" + n, regId = r?.["c" + n + "_reg"];
+    if (regId) {
+      const reg = S.lg.regs.find((x) => x.id === regId);
+      if (r["c" + n + "_junto"]) {
+        const mud = { detalhes: (reg?.detalhes || []).filter((x) => x !== det), envio: n === 1 ? ((reg?.envio || []).filter((x) => x !== "whatsapp").length ? (reg.envio || []).filter((x) => x !== "whatsapp") : null) : reg?.envio ?? null };
+        const { error } = await sb.from("registros").update(mud).eq("id", regId); if (error) throw error;
+        if (reg) Object.assign(reg, mud);
+      } else {
+        const { error } = await sb.from("registros").delete().eq("id", regId); if (error) throw error;
+        S.lg.regs = S.lg.regs.filter((x) => x.id !== regId);
+      }
+    }
+    await cwGravar(id, { ["c" + n + "_em"]: null, ["c" + n + "_reg"]: null, ["c" + n + "_junto"]: false });
+    if (n > 1) { const p = cwProximo(r["c" + (n - 1) + "_em"]); await cwRetorno(id, p.ts, `${CW_NOTA}: ${n}º contato`); }
+    else if (String(f.retorno_nota || "").startsWith(CW_NOTA)) await cwRetorno(id, null, null);
+    derivar(); carregarAgenda(); render(); toast(`Desfeito. O ${n}º contato voltou a ficar pendente.`);
+  }
+  document.addEventListener("click", async (ev) => {
+    const b = ev.target.closest?.("[data-cw]"); if (!b) return;
+    const id = b.dataset.ficha, acao = b.dataset.cw, i = +b.dataset.i, C = S.cw, f = cwFicha(id); if (!f) return;
+    if (acao === "editar") { C.editar = id; return cwPintar(id); }
+    if (acao === "cancelar") { C.editar = null; return cwPintar(id); }
+    if (acao === "copiar") {
+      const t = CW[i].texto(cwQuem(f).nome || "");
+      try { await navigator.clipboard.writeText(t); }
+      catch { const x = document.createElement("textarea"); x.value = t; x.style.position = "fixed"; x.style.opacity = "0"; document.body.appendChild(x); x.select(); try { document.execCommand("copy"); } catch { /* */ } x.remove(); }
+      const tx = b.querySelector("span"); b.classList.add("cw-copiado"); tx.textContent = "Copiado!"; setTimeout(() => { b.classList.remove("cw-copiado"); tx.textContent = "Copiar mensagem"; }, 1800);
+      return;
+    }
+    if (C.ocupado) return;
+    if (acao === "recomecar" && C.recomecar !== id) { C.recomecar = id; cwPintar(id); setTimeout(() => { if (C.recomecar === id) { C.recomecar = null; cwPintar(id); } }, 4000); return; }
+    C.ocupado = true; b.disabled = true;
+    try {
+      if (acao === "fiz") await cwFiz(id, i);
+      else if (acao === "desfazer") await cwDesfazer(id, i);
+      else if (acao === "recomecar") { C.recomecar = null; await cwGravar(id, { c1_em: null, c2_em: null, c3_em: null, c1_reg: null, c2_reg: null, c3_reg: null, c1_junto: false, c2_junto: false, c3_junto: false, parada_em: null, parada_motivo: null }); cwPintar(id); toast("Cadência recomeçada: o 1º contato está pronto para enviar."); }
+    } catch (e) { console.error(e); toast("Não deu para salvar agora. Tente de novo."); }
+    finally { C.ocupado = false; cwPintar(id); }
+  });
+  document.addEventListener("submit", async (ev) => {
+    const form = ev.target.closest?.("[data-cw-form]"); if (!form) return;
+    ev.preventDefault();
+    const id = form.dataset.cwForm, nome = String(form.elements.nome.value || "").trim(), num = String(form.elements.num.value || "").trim();
+    if (num && String(num).replace(/\D/g, "").length < 10) { toast("Confira o número: precisa do DDD."); return; }
+    try { await cwGravar(id, { nome: nome || null, whatsapp: num || null }); S.cw.editar = null; cwPintar(id); toast("Contato do WhatsApp salvo."); }
+    catch (e) { console.error(e); toast("Não deu para salvar agora. Tente de novo."); }
+  });
+  // holofote: a luz segue o mouse nos 3 cartões ao mesmo tempo
+  document.addEventListener("pointermove", (ev) => {
+    const g = ev.target.closest?.(".cw-trilho"); if (!g) return;
+    g.querySelectorAll(".cw-c").forEach((c) => { const q = c.getBoundingClientRect(); c.style.setProperty("--x", ev.clientX - q.left + "px"); c.style.setProperty("--y", ev.clientY - q.top + "px"); });
+  });
+  // contador até o próximo contato (Dias : Horas : Min), com os números rolando
+  function cwDig(box, txt) {
+    while (box.children.length < txt.length) { const d = document.createElement("span"); d.className = "cw-dg"; d.innerHTML = '<span class="cu"></span><span class="nx"></span>'; box.appendChild(d); }
+    while (box.children.length > txt.length) box.removeChild(box.firstChild);
+    [...box.children].forEach((d, k) => { const cu = d.firstChild, nx = d.lastChild, ch = txt[k]; if (cu.textContent === ch) return; if (!cu.textContent) { cu.textContent = ch; return; } nx.textContent = ch; d.classList.add("rola"); setTimeout(() => { cu.textContent = ch; d.classList.remove("rola"); }, 470); });
+  }
+  setInterval(() => {
+    document.querySelectorAll(".cw-cont").forEach((el) => {
+      if (!el.firstChild) el.innerHTML = `<span class="cw-cont-t"><i></i><span></span></span><div class="cw-un"><div class="cw-u"><div class="cw-cx" data-u="d"></div><span>Dias</span></div><span class="cw-sep">:</span><div class="cw-u"><div class="cw-cx" data-u="h"></div><span>Horas</span></div><span class="cw-sep">:</span><div class="cw-u"><div class="cw-cx" data-u="m"></div><span>Min</span></div></div>`;
+      const falta = Math.max(0, +el.dataset.ate - Date.now()), s = Math.floor(falta / 1000), t = el.firstChild, pad = (x) => String(x).padStart(2, "0");
+      t.classList.toggle("cw-hoje", !falta); t.lastChild.textContent = falta ? "Próximo contato em" : "Chegou o dia: pode enviar";
+      cwDig(el.querySelector('[data-u="d"]'), pad(Math.floor(s / 86400))); cwDig(el.querySelector('[data-u="h"]'), pad(Math.floor((s % 86400) / 3600))); cwDig(el.querySelector('[data-u="m"]'), pad(Math.floor((s % 3600) / 60)));
+    });
+  }, 1000);
+
   function fichaGaveta(f, ro) {
     const L = S.lg, hj = hojeISO(); garantirTextos(f.id);
     const regs = [...(L.porFicha.get(f.id) || [])].reverse();
@@ -3872,6 +4122,7 @@
         </div>
         ${ro || !S.vd.carregado ? "" : `<label class="fc-etapa">Etapa no funil SCC ${seletorEtapa(f, "")}</label>`}
       </div>
+      ${blocoCadencia(f, ro)}
       <div class="fc-grade fc-grade-topo">
           ${(() => { const reg = garantirFx(f.id); return blocoCanais(f, reg.emp, reg.contatos, reg.estado === "carregando"); })()}
           <div class="fc-cartao fc-dados-cartao"><h3 class="fc-tit">Dados</h3><div class="mc-dados">${dados}${donosBloco}</div></div>
