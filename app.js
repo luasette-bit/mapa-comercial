@@ -3082,6 +3082,47 @@
     </section>`;
   }
   const ABAS_REG = [["contato", "Registrar contato"], ["retorno", "Retorno"], ["demo", "Agendar demo"], ["envio", "Enviar apresentação"], ["dados", "Cadastro"]];
+  // Excluir administradora: apaga de vez a ficha e tudo ligado a ela (função excluir_ficha no banco); o CNPJ não volta no mapeamento
+  const LIXO = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3"/></svg>';
+  const excluirInicio = () => `<div class="rg-exc-linha"><span class="pilha" style="gap:2px"><b>Excluir administradora</b><span class="t12 fraco">Apaga de vez a ficha, os contatos registrados e tudo ligado a ela. Não tem como desfazer.</span></span><button type="button" class="btn btn-perigo rg-exc-btn" data-acao="lg-excluir-adm">${LIXO}Excluir</button></div>`;
+  function excluirConfirmar(r, nome) {
+    const n = (v, um, varios) => `${v} ${v === 1 ? um : varios}`, itens = [];
+    if (r.registros) itens.push(n(r.registros, "registro de contato", "registros de contato"));
+    if (r.compromissos) itens.push(n(r.compromissos, "compromisso na agenda", "compromissos na agenda"));
+    const pesados = [];
+    if (r.demos) pesados.push(n(r.demos, "demonstração", "demonstrações"));
+    if (r.propostas) pesados.push(n(r.propostas, "proposta", "propostas"));
+    if (r.termos) pesados.push(n(r.termos, "termo de adesão", "termos de adesão"));
+    if (r.contrato) pesados.push("contrato fechado");
+    if (r.oportunidade && !r.demos) pesados.push("negociação em Oportunidades");
+    const alerta = pesados.length ? `<div class="rg-exc-alerta"><b>Atenção: essa administradora tem ${pesados.join(", ").replace(/, ([^,]*)$/, " e $1")}.</b><span>Vai tudo junto${r.demos ? ", e as demonstrações saem da contagem de demos, dos Indicadores e dos relatórios" : ""}.</span></div>` : "";
+    return `<div class="rg-exc-conf" role="alertdialog" aria-labelledby="rg-exc-tit">
+      <b id="rg-exc-tit">Excluir ${esc(nome)} de vez?</b>
+      ${alerta}
+      <span class="t13">${itens.length ? `Também vão ser apagados: ${itens.join(" e ")}.` : "Ela ainda não tem nenhum contato registrado."} Ela não volta a aparecer no mapeamento.</span>
+      <div class="rg-exc-botoes"><button type="button" class="btn btn-sec" data-acao="lg-excluir-cancelar">Cancelar</button><button type="button" class="btn rg-exc-ok" data-acao="lg-excluir-ok">${LIXO}Confirmar exclusão</button></div>
+    </div>`;
+  }
+  async function excluirAdm(b, passo) {
+    const box = b.closest("#rg-excluir"); if (!box) return; const id = box.dataset.id, f = S.lg.fichaPorId.get(id);
+    if (passo === "cancelar") { box.innerHTML = excluirInicio(); return; }
+    if (passo === "pedir") {
+      b.disabled = true; b.textContent = "Conferindo…";
+      const { data, error } = await sb.rpc("resumo_exclusao_ficha", { p_id: id });
+      if (error || !data) { console.warn(error); toast("Não deu para conferir essa administradora. Tente de novo."); box.innerHTML = excluirInicio(); return; }
+      box.innerHTML = excluirConfirmar(data, f?.nome || "esta administradora"); box.querySelector(".rg-exc-ok")?.focus(); return;
+    }
+    b.disabled = true; b.textContent = "Excluindo…";
+    const { error } = await sb.rpc("excluir_ficha", { p_id: id });
+    if (error) { console.warn(error); toast("Não foi possível excluir. Tente de novo."); box.innerHTML = excluirInicio(); return; }
+    const L = S.lg, cnpj = f?.cnpj;
+    L.fichas = L.fichas.filter((x) => x.id !== id); L.regs = L.regs.filter((r) => r.ficha_id !== id);
+    L.sel = null; L.registrar = null; L.passo = null; L.apagar = null;
+    if (cnpj) { S.rows = S.rows.filter((x) => x.cnpj !== cnpj); if (S.reg?.rows) S.reg.rows = S.reg.rows.filter((x) => x.cnpj !== cnpj); }
+    // o que pode ter levado junto: busca de novo quando abrir
+    S.vd.carregado = false; S.op.lista = null; S.op.sel = null; S.pr.lista = null; S.tm.lista = null; S.ae.carregado = false;
+    carregarAgenda(); derivar(); toast(`${f?.nome || "Administradora"} foi excluída.`); render();
+  }
   function formLigacao(f, op = {}) {
     const L = S.lg, hj = hojeISO(), existe = !!f?.id;
     const ret = f?.retorno_em ? localSP(f.retorno_em) : "", retDia = ret.slice(0, 10), vence = ret && retDia <= hj;
@@ -3106,6 +3147,7 @@
           ? `<button type="button" class="btn btn-sec" data-acao="lg-voltar-ficha">Cancelar</button><button type="submit" name="modo" value="dados" class="btn btn-primario">Salvar cadastro</button>`
           : `<button type="submit" name="modo" value="dados" class="btn btn-sec">${existe ? "Salvar só o cadastro" : op.cnpj ? "Só guardar a ficha" : "Só criar a ficha"}</button><button type="button" class="btn btn-primario" data-acao="lg-passo" data-v="contato">Registrar contato →</button>`}
           ${editar || abas ? "" : '<span class="t12 fraco rg-rodape-nota">O cadastro é salvo junto com o contato.</span>'}</div>
+        ${abas ? `<div class="rg-excluir" id="rg-excluir" data-id="${f.id}">${excluirInicio()}</div>` : ""}
       </section>
 
       <section class="rg-passo rg-registro" data-passo="contato" ${noCadastro ? "hidden" : ""}>
@@ -4167,7 +4209,6 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
         </div>
       </div>
       ${formLigacao(f)}
-      <div class="acoes-painel"><button type="button" class="btn btn-perigo" data-acao="lg-apagar-ficha" data-id="${f.id}">${L.apagar === f.id ? "Clique de novo para apagar" : "Apagar ficha"}</button></div>
     </aside>`;
   }
 
@@ -6501,6 +6542,9 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
         break;
       }
       case "lg-voltar-ficha": L.registrar = null; L.passo = null; render(); break;
+      case "lg-excluir-adm": await excluirAdm(b, "pedir"); break;
+      case "lg-excluir-cancelar": await excluirAdm(b, "cancelar"); break;
+      case "lg-excluir-ok": await excluirAdm(b, "ok"); break;
       case "lg-passo": irPasso(b.closest("form"), b.dataset.v); if (b.dataset.v === "contato") document.querySelector('.gaveta [name="res"]')?.focus(); break;
       case "lg-gv-todos": L.gvMostrar = L.gvTodos === b.dataset.id ? (L.gvMostrar || 20) + 20 : 40; L.gvTodos = b.dataset.id; render(); break;
       case "in-continuar": {

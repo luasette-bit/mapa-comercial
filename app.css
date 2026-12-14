@@ -4751,3 +4751,19 @@ a.opf-bt:hover { filter: brightness(.96); }
 .cw-recomecar { padding: 0; border: 0; background: none; color: var(--link); font-size: 12px; font-weight: 600; }
 @media (max-width: 900px) { .cw-trilho { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .cw-dg.rola span { transition: none; } .cw-cont-t i { animation: none; } }
+
+/* v186 — Excluir administradora (Editar cadastro) */
+.rg-excluir { margin-top: 22px; padding-top: 18px; border-top: 1px dashed var(--vermelho-borda); }
+.rg-exc-linha { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.rg-exc-linha b { color: var(--vermelho); font-size: 14px; }
+.rg-exc-btn, .rg-exc-ok { display: inline-flex; align-items: center; gap: 8px; }
+.rg-exc-btn:hover { background: var(--vermelho-fundo); }
+.rg-exc-conf { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; border-radius: 16px; background: linear-gradient(180deg, #FFF6F5, #FFFFFF); border: 1.5px solid var(--vermelho-borda); box-shadow: 0 10px 28px -18px rgba(161, 40, 27, .45); animation: rgExcEntra .22s ease-out; }
+.rg-exc-conf > b { font-size: 16px; color: var(--vermelho); }
+.rg-exc-alerta { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--vermelho-fundo); color: var(--vermelho); font-size: 13px; border-left: 4px solid var(--vermelho); }
+.rg-exc-botoes { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.rg-exc-ok { background: var(--vermelho); color: #fff; border: 1px solid var(--vermelho); }
+.rg-exc-ok:hover { filter: brightness(1.08); }
+.rg-exc-ok:disabled, .rg-exc-btn:disabled { opacity: .6; cursor: wait; }
+@keyframes rgExcEntra { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rg-exc-conf { animation: none; } }

@@ -667,3 +667,10 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - "Fiz o contato" grava um registro `conversou` por WhatsApp (conta como follow-up), com `detalhes` `cadencia_N` (e `envio` WhatsApp no 1º). Se já houver um contato contado da ficha no mesmo dia, junta a esse registro em vez de criar outro. Marca o próximo no retorno da ficha: 7 dias depois, às 9h, pulando sábado, domingo e feriados (nacionais, SP e Santos, com Carnaval e Corpus Christi), nota "Cadência WhatsApp: Nº contato". "Desfazer" volta o último.
 - Para sozinha com demo agendada/realizada, negativa (sem interesse ou follow-up semestral) ou contrato: gatilho `registro_para_cadencia` marca `parada_em/parada_motivo` e tira o lembrete da cadência que vence em até 15 dias. O quadro mostra em que contato parou. Concluída ou parada por sem interesse/follow-up: "Recomeçar a cadência".
 - Banco: tabela `cadencia_wpp` (uma linha por ficha; RLS como `fichas`), migrações `cadencia_whatsapp`, `cadencia_whatsapp_so_lembrete_proximo` e `registros_detalhes_cadencia` (libera `cadencia_1..3` na lista de detalhes do registro).
+
+## v186 — Excluir administradora
+- No fim de "Editar cadastro" (ficha), bloco **Excluir administradora**. O "Apagar ficha" antigo, no rodapé do painel, saiu.
+- "Excluir" busca `resumo_exclusao_ficha(id)` e mostra o que vai junto (registros, compromissos). Se houver demonstração, proposta, termo, contrato ou negociação em Oportunidades, aparece um aviso em vermelho dizendo que as demos saem da contagem. "Confirmar exclusão" chama `excluir_ficha(id)`.
+- `excluir_ficha` (security definer; dono da ficha ou admin) apaga atas das demos/compromissos, atendimentos, notas de concorrência, termos, propostas e compromissos da ficha e depois a ficha (registros, demos, negócios, contatos, tarefas, oportunidades, cadência etc. vão em cascata). Com CNPJ, grava em `removidos` para não voltar no mapeamento.
+- Depois de excluir, o app tira a adm das listas e busca de novo Vendas, Oportunidades, Propostas, Termos e a agenda da equipe.
+- SQL: `sql/2026-12-14_excluir_administradora.sql` (migração `excluir_administradora`).
