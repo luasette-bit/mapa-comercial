@@ -6238,10 +6238,25 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       <p class="rel-lead">${(() => { const n = ajustado ? (+val("follow_up") + +val("primeira_ligacao")) : m.ligacoes; return `<b>${fmtN(n)}</b> ${n === 1 ? "contato" : "contatos"}`; })()}${ajustado ? "" : ` com <b>${fmtN(m.pessoas)}</b> ${m.pessoas === 1 ? "administradora" : "administradoras diferentes"}`}${ajustado ? ' <span class="selo s-nao rel-tela">números corrigidos à mão</span>' : ""}</p>${numsHtml}
       ${R.periodo !== "dia" && m.ligacoes ? graficoPorDia(P, m) : ""}</section>`;
 
-    const listaLig = (rs) => rs.length ? `<table class="tab-simples rel-tab"><thead><tr>${R.periodo === "dia" ? "" : "<th>Dia</th>"}<th>Administradora</th><th>Cidade</th><th>Ligação</th><th>Resultado</th><th>Anotação</th>${donoAtual() === "todos" ? "<th>Quem</th>" : ""}<th class="rel-tela"></th></tr></thead><tbody>${rs.map((r) => { const f = L.fichaPorId.get(r.ficha_id) || {}; return `<tr>${R.periodo === "dia" ? "" : `<td class="num">${ddmm(r.data)}</td>`}<td><b>${esc(f.nome || "")}</b></td><td>${esc([f.cidade, f.uf].filter(Boolean).join(" - "))}</td><td>${contaComoContato(r) ? (r.nova ? "Contato novo" : "Follow-up") : r.tipo === "sem_contato" ? "Sem contato" : "—"}</td><td><span class="selo ${RES[r.tipo]?.c}">${esc(rotuloReg(r))}</span></td><td class="rel-anot">${esc(r.texto || "")}</td>${donoAtual() === "todos" ? `<td>${esc(nomePessoa(r.usuario_id))}</td>` : ""}<td class="rel-tela">${r.usuario_id === S.user.id ? `<button type="button" class="mini" data-acao="rl-reg-editar" data-id="${r.id}">Editar</button>` : ""}</td></tr>`; }).join("")}</tbody></table>` : `<div class="vazio" style="padding:20px">Nenhuma ligação registrada ${R.periodo === "dia" ? "neste dia" : "neste período"}.</div>`;
+    // Ligações na tela: cartões como no PDF (faixa na cor do resultado, anotação inteira embaixo)
+    const corLig = (r) => r.tipo === "sem_contato" ? ["#E0A100", "#FFF4D1", "#8A6300"] : RES[r.tipo]?.c === "s-errado" ? ["#D2402F", "#FBE3E0", "#A1281B"]
+      : r.tipo === "demo_agendada" || r.tipo === "demo_realizada" || r.tipo === "contrato" ? ["#3257B8", "#D5DCF6", "#1F2E7A"] : r.tipo === "anotacao" ? ["#9AA3B5", "#EEF1F7", "#4A5366"] : ["#1E9E5A", "#DDF2E5", "#1E7A46"];
+    const listaLig = (rs) => {
+      if (!rs.length) return `<div class="vazio" style="padding:20px">Nenhuma ligação registrada ${R.periodo === "dia" ? "neste dia" : "neste período"}.</div>`;
+      const todos = donoAtual() === "todos", nOk = rs.filter((r) => r.tipo !== "sem_contato").length, nSc = rs.length - nOk;
+      const resumo = `<div class="rl-lig-res">${nOk ? `<span style="background:#DDF2E5;color:#1E7A46">${nOk} ${nOk === 1 ? "contato realizado" : "contatos realizados"}</span>` : ""}${nSc ? `<span style="background:#FFF4D1;color:#8A6300">${nSc} sem contato</span>` : ""}</div>`;
+      return resumo + `<div class="rl-ligs">${rs.map((r) => {
+        const f = L.fichaPorId.get(r.ficha_id) || {}, [c, fu, tx] = corLig(r);
+        const tipo = contaComoContato(r) ? (r.nova ? "Contato novo" : "Follow-up") : r.tipo === "sem_contato" ? "Sem contato" : "";
+        const canal = CANAL[r.canal] || "Ligação";
+        const sub = [R.periodo === "dia" ? "" : ddmm(r.data), [f.cidade, f.uf].filter(Boolean).join(" - "), tipo, canal, todos ? nomePessoa(r.usuario_id) : ""].filter(Boolean).map(esc).join('<i aria-hidden="true">•</i>');
+        const texto = String(r.texto || "").trim();
+        return `<article class="rl-lig" style="--c:${c};--f:${fu};--t:${tx}"><div class="rl-lig-cab"><div class="rl-lig-nome"><b>${esc(f.nome || "")}</b>${sub ? `<span>${sub}</span>` : ""}</div><div class="rl-lig-dir"><span class="rl-lig-sel">${esc(rotuloRes(r) + envioTxt(r))}</span>${r.usuario_id === S.user.id ? `<button type="button" class="rl-lig-ed" data-acao="rl-reg-editar" data-id="${r.id}">Editar</button>` : ""}</div></div>${texto ? `<p class="rl-lig-an">${esc(texto)}</p>` : ""}</article>`;
+      }).join("")}</div>`;
+    };
     const ordenados = [...m.rs].sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : a.criado_em < b.criado_em ? -1 : 1));
-    const secLista = R.periodo === "dia" ? `<section class="rel-pg"><h2 class="rel-h">Ligações do dia</h2><div class="rolagem">${listaLig(ordenados)}</div></section>`
-      : `<section class="rel-pg rel-sem-print"><details class="rel-tela"><summary><b>Ver todos os registros ${P.curto} (${m.rs.length})</b></summary><div class="rolagem" style="margin-top:10px">${listaLig(ordenados)}</div></details></section>`;
+    const secLista = R.periodo === "dia" ? `<section class="rel-pg"><h2 class="rel-h">Ligações do dia</h2>${listaLig(ordenados)}</section>`
+      : `<section class="rel-pg rel-sem-print"><details class="rel-tela"><summary><b>Ver todos os registros ${P.curto} (${m.rs.length})</b></summary><div style="margin-top:12px">${listaLig(ordenados)}</div></details></section>`;
 
     const ag = m.rs.filter((r) => r.tipo === "demo_agendada"), re = m.rs.filter((r) => r.tipo === "demo_realizada");
     const cardsAg = ag.map((r) => { const f = L.fichaPorId.get(r.ficha_id); if (!f) return ""; const dt = f.demo_em ? localSP(f.demo_em) : ""; return cartaoDemo(f, dt ? `Demonstração ${f.demo_formato === "presencial" ? "presencial" : "virtual"} agendada: ${extenso(dt.slice(0, 10), dt.slice(11, 16))}` : `Demonstração agendada em ${ddmm(r.data)} (data da demo não informada)`); }).join("");
