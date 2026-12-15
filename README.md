@@ -675,3 +675,12 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Depois de excluir, o app tira a adm das listas e busca de novo Vendas, Oportunidades, Propostas, Termos e a agenda da equipe.
 - SQL: `sql/2026-12-14_excluir_administradora.sql` (migração `excluir_administradora`).
 - **Ligações do dia (tela):** a tabela virou cartões no estilo do PDF: resumo "X contatos realizados · Y sem contato", faixa na cor do resultado, nome em destaque, cidade · contato novo/follow-up/sem contato · canal (e dia e pessoa quando for semana/mês ou todos), etiqueta do resultado com Editar à direita e a anotação inteira embaixo. Vale também para "Ver todos os registros" da semana e do mês. O PDF não mudou.
+
+## v187 — Ficha da administradora com a cara da ficha de Oportunidades
+- Topo colorido pela etapa (azul Mapeamento, petróleo Contato/Follow-up, roxo Demonstração, verde Contrato, cinza Sem interesse), com nome, cidade, sistema, condomínios, Pesquisar no Google, Copiar nome, Voltar/Fechar e o cartão branco de **Próximo passo** (vermelho pulsando com retorno atrasado; "Marcar agora" quando não há retorno).
+- Faixa branca com o responsável (lápis abre Editar cadastro) e botões coloridos de telefone, WhatsApp e e-mail.
+- Jornada do funil em bolinhas na cor da etapa, números em blocos coloridos e o seletor "Etapa no funil SCC" na mesma linha.
+- Esquerda: Registrar ou fazer (Registrar contato em destaque + 4 botões com ícone), Cadência WhatsApp e Histórico. Direita (fica parada enquanto rola): contador **Sem contato há** (o mesmo relógio das Oportunidades; vermelho com mais de 15 dias), Retorno e **Anotações fixas**.
+- Embaixo, lado a lado: Como falar e Dados (Dados em 3 colunas). No fim, "Como ganhar da [concorrente]".
+- Anotações fixas: colunas novas `fichas.nota_fixa`, `nota_fixa_por`, `nota_fixa_em` (sql/2026-12-15_fichas_anotacoes_fixas.sql). Buscadas quando a ficha abre; se a coluna ainda não existir, o quadro fica só leitura e o resto da ficha segue normal.
+- "Dias de conversa" e "dias sem contato" passam a contar só contatos (a anotação do mapeamento não conta mais).

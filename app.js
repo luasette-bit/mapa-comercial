@@ -4093,7 +4093,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const passo = ef.ordem != null ? (ef.ordem <= 2 ? 0 : ef.ordem <= 5 ? 1 : ef.ordem <= 11 ? 2 : 3) : { mapeamento: 0, indisponivel: 0, contato: 1, follow_semestral: 1, sem_interesse: 1, demonstracao: 2, contrato: 3 }[f.funil || "mapeamento"];
     const passos = ["Mapeamento", "Contato", "Demonstração", "Contrato"].map((l, i) => `<span class="mc-passo ${i < passo || (i === 3 && passo === 3) ? "feito" : i === passo ? "agora" : ""}"><i></i>${i === passo && ef.ordem != null && ![1, 3, 6, 12].includes(ef.ordem) ? esc(ef.nome) : i === 1 && semInt ? "Sem interesse" : l}</span>`).join("");
     const demoFut = f.demo_em && f.etapa === "demo_agendada" && diaDe(f.demo_em) >= hj ? f.demo_em : null;
-    const primeiro = regs.length ? regs[regs.length - 1].data : null, ultimo = regs[0]?.data;
+    const primeiro = lig.length ? lig[lig.length - 1].data : null, ultimo = lig[0]?.data; // v187: anotação não conta como conversa
     const terceiro = demoFut ? [diasEntre(hj, diaDe(demoFut)), diasEntre(hj, diaDe(demoFut)) === 1 ? "dia para a demo" : "dias para a demo"]
       : f.retorno_em && diaDe(f.retorno_em) >= hj ? [diasEntre(hj, diaDe(f.retorno_em)), diasEntre(hj, diaDe(f.retorno_em)) === 1 ? "dia para o retorno" : "dias para o retorno"]
       : ultimo ? [diasEntre(ultimo, hj), diasEntre(ultimo, hj) === 1 ? "dia sem contato" : "dias sem contato"] : [0, "dias sem contato"];
@@ -4140,42 +4140,140 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     }).join("");
     const filtros = [["todas", "Todos"], ["conversa", "Conversas"], ["sem", "Sem contato"], ["demo", "Demos"]].map(([k, l]) => `<button type="button" class="fc-filtro" data-acao="fc-filtro" data-v="${k}" data-ficha="${f.id}" aria-pressed="${k === filtro}">${l}</button>`).join("");
     L.gvVisto = f.id;
-    return `<section class="fc" aria-label="Ficha de ${esc(f.nome)}">
-      <div class="fc-barra"><button type="button" class="fc-voltar" data-acao="voltar">← Voltar</button></div>
-      <header class="fc-cab">
-        <div class="fc-id">
-          <p class="fc-olho">Ficha da administradora${ro ? ` · ${esc(nomePessoa(f.usuario_id))}` : ""}</p>
-          <h2 class="fc-nome">${esc(f.nome)}</h2>
-          <div class="fc-busca"><a class="fc-busca-b" href="https://www.google.com/search?q=${encodeURIComponent(nomeComCidade(f))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Pesquisar no Google</a><button type="button" class="fc-busca-b" data-acao="fc-copiar-nome" data-txt="${esc(nomeComCidade(f))}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Copiar nome</button></div>
-          <div class="fc-selos"><span class="fc-selo fc-selo-etapa">${esc(ef.nome)}</span>${f.cidade ? `<span class="fc-selo">${esc([f.cidade, f.uf].filter(Boolean).join(" - "))}</span>` : ""}${ef.negocio?.valor ? `<span class="fc-selo">${moeda(ef.negocio.valor)}</span>` : ""}${f.sistema ? `<span class="fc-selo">${esc(f.sistema)}</span>` : ""}${f.qtd_condominios ? `<span class="fc-selo">${fmtN(f.qtd_condominios)} condomínios</span>` : ""}${fezDemo(f) && f.funil !== "demonstracao" ? '<span class="fc-selo">Fez demonstração</span>' : ""}</div>
-        </div>
-        <div class="fc-lado">
-          ${demoFut ? `<div class="fc-demo-prox"><span class="fc-prox-k">Próxima demonstração</span><p>${esc(quandoTxt(demoFut).replace(" · ", " às "))} · ${f.demo_formato === "presencial" ? "presencial" : "virtual"}</p></div>` : ""}
-          <div class="fc-ret-card ${atrasado ? "fc-ret-atrasado" : ""}" id="fc-ret-${f.id}">${retCardHtml(f, ro)}</div>
-          ${ro ? "" : `<div class="fc-acoes-card"><span class="fc-prox-k">Registrar ou fazer</span><div class="fc-prox-acoes"><button type="button" class="btn btn-primario" data-acao="lg-registrar" data-v="contato">Registrar contato</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="retorno">Marcar retorno</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="demo">Agendar demo</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="envio">Enviar apresentação</button><button type="button" class="btn btn-sec" data-acao="lg-registrar" data-v="dados">Editar cadastro</button></div></div>`}
+    return fichaNova(f, ro, { L, hj, ef, semInt, passo, demoFut, atrasado, lig, regs, visiveis, itens, filtros, dados, donosBloco, conversa, terceiro });
+  }
+  /* ---- v187: ficha da administradora no estilo da ficha de Oportunidades
+     Topo colorido pela etapa (azul mapeamento, petróleo contato/follow-up, roxo demonstração, verde contrato, cinza sem interesse),
+     faixa de contato, jornada com números, duas colunas e, embaixo, Como falar e Dados lado a lado. Anotações fixas em fichas.nota_fixa. */
+  const FA_COR = ["#16306F", "#0B6577", "#5B2A86", "#1E7A46"];
+  const faSvg = (d, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const FA_IC = {
+    ok: faSvg('<path d="M5 12l5 5 9-10"/>', 3), busca: faSvg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'), copiar: faSvg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>'),
+    tel: faSvg('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>'),
+    wpp: faSvg('<path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.3-4.4A9 9 0 1 1 21 12z"/>'), mail: faSvg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'),
+    lapis: faSvg('<path d="M4 20h4L19 9l-4-4L4 16z"/>'), cal: faSvg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'), tela: faSvg('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+    envio: faSvg('<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>'), pessoa: faSvg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'), lista: faSvg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
+    pino: faSvg('<path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/>', 2.2), predio: faSvg('<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>'),
+  };
+  const faIc = (ic, c, fd) => `<span class="fa-ic" style="--c:${c};--fd:${fd}">${FA_IC[ic]}</span>`;
+  function fichaNova(f, ro, c) {
+    const { L, hj, ef, semInt, passo, demoFut, atrasado, lig, regs, visiveis, itens, filtros, dados, donosBloco, conversa, terceiro } = c;
+    const ganho = ef.negocio?.status === "ganho" || (ef.ordem == null && f.funil === "contrato");
+    const parado = semInt || ef.cor === "s-errado";
+    const cab = ganho ? FA_COR[3] : parado ? "#4A5568" : FA_COR[passo] || FA_COR[0];
+    const nomes = ["Mapeamento", "Contato", "Demonstração", "Contrato"].map((l, i) => (i === passo && ef.ordem != null && ![1, 3, 6, 12].includes(ef.ordem) ? ef.nome : i === 1 && semInt ? "Sem interesse" : l));
+    const jornada = nomes.map((l, i) => `<li class="fa-passo ${i < passo || (i === 3 && passo === 3) ? "feito" : i === passo ? "agora" : ""}"><i>${FA_IC.ok}</i><span>${esc(l)}</span></li>`).join("");
+    // próximo passo (cartão branco do topo)
+    const quando = (ts) => esc(quandoTxt(ts).replace(" · ", " às "));
+    const prox = demoFut ? { k: "Próxima demonstração", t: quando(demoFut), s: f.demo_formato === "presencial" ? "Presencial" : "Virtual" }
+      : f.retorno_em ? { k: atrasado ? "Retorno atrasado" : "Próximo passo", t: `${atrasado ? "Era " : "Ligar "}${quando(f.retorno_em)}`, s: f.retorno_nota ? esc(f.retorno_nota) : "", alerta: atrasado }
+      : ganho ? { k: "Próximo passo", t: "Contrato fechado", s: "Agora é com o time de implantação." }
+      : { k: "Próximo passo", t: "Nenhum retorno marcado", marcar: !ro };
+    const proxHtml = `<div class="fa-prox ${prox.alerta ? "fa-alerta" : ""}"><small>${prox.k}</small><b>${prox.t}</b>${prox.s ? `<span>${prox.s}</span>` : ""}${prox.marcar ? `<button type="button" class="fa-prox-bt" data-acao="lg-registrar" data-v="retorno">Marcar agora →</button>` : ""}</div>`;
+    const tags = [[f.cidade, f.uf].filter(Boolean).join(" - "), f.sistema ? `Usa ${f.sistema}` : "", f.qtd_condominios ? `${fmtN(f.qtd_condominios)} condomínios` : "", ef.negocio?.valor ? moeda(ef.negocio.valor) : "", fezDemo(f) && f.funil !== "demonstracao" ? "Fez demonstração" : ""].filter(Boolean);
+    // faixa de contato: primeiro telefone, WhatsApp e e-mail da ficha (a lista completa fica em Como falar)
+    const tel = String(f.telefones || "").split(/[|,/]| e /).map((t) => digitos(t)).find((n) => n.length >= 10);
+    const wpp = digitos(f.whatsapp), mail = String(f.email || "").split(/[\s,;]+/).find((m) => m.includes("@"));
+    const faixa = `<div class="fa-faixa">
+      <span class="fa-resp">${f.responsavel ? `Responsável <b>${esc(f.responsavel)}</b>` : "Sem responsável anotado"}${ro ? "" : `<button type="button" class="fa-resp-ed" data-acao="lg-registrar" data-v="dados" aria-label="Editar cadastro" title="Editar cadastro">${FA_IC.lapis}</button>`}</span>
+      ${tel ? `<a class="fa-ct fa-ct-lig" href="tel:+55${tel.slice(-11)}">${FA_IC.tel}<span class="num">${esc(fmtTel(tel.slice(-11)))}</span></a>` : ""}
+      ${wpp.length >= 10 ? `<a class="fa-ct fa-ct-wpp" href="${linkWpp(wpp.slice(-11))}" target="_blank" rel="noopener">${FA_IC.wpp}<span>WhatsApp</span></a>` : ""}
+      ${mail ? `<a class="fa-ct fa-ct-mail" href="mailto:${esc(mail)}?subject=${encodeURIComponent(ASSUNTO_EMAIL)}">${FA_IC.mail}<span>${esc(mail)}</span></a>` : ""}
+    </div>`;
+    // contador "Sem contato há" (o mesmo relógio da ficha de Oportunidades)
+    const u = lig[0], salvoNoDia = u?.criado_em && localSP(u.criado_em).slice(0, 10) === u.data;
+    const desde = u ? (salvoNoDia ? u.criado_em : `${u.data}T00:00:00-03:00`) : null, semDias = u ? diasEntre(u.data, hj) : 0;
+    const rc = semDias > 15 ? ["#A1281B", "#FBE3E0"] : ["#1E7A46", "#DDF2E5"];
+    const relogio = desde ? `<section class="opf-rel fa-rel" style="--c:${rc[0]};--f:${rc[1]}" data-desde="${esc(desde)}"><p class="opf-rel-t"><i aria-hidden="true"></i>Sem contato há</p>
+      <div class="opf-rel-un" role="timer" aria-live="off">${[["d", "Dias"], ["h", "Horas"], ["m", "Min"], ["s", "Seg"]].map(([k, l], i) => `${i ? '<span class="opf-rel-sep" aria-hidden="true">:</span>' : ""}<div class="opf-rel-u"><div class="opf-rel-cx" data-u="${k}"></div><span>${l}</span></div>`).join("")}</div>
+      <small>Último contato em ${ddmmaaaa(u.data)}${L.dono === "todos" || u.usuario_id !== S.user.id ? ` · ${esc(nomePessoa(u.usuario_id))}` : ""}</small></section>`
+      : `<section class="fa-card fa-nada"><b>Nenhum contato ainda</b><span>O contador começa no primeiro contato registrado.</span></section>`;
+    if (desde) queueMicrotask(opRelogio);
+    // anotações fixas: buscadas quando a ficha abre (fichas.nota_fixa); rascunho por ficha para não perder o texto quando a tela redesenha
+    faCarregarNota(f);
+    const pronta = L.faNotaOk?.[f.id] === true, rasc = L.faNota?.[f.id], salva = f.nota_fixa || "", txt = rasc ?? salva;
+    const notaQuem = f.nota_fixa_em ? `Salva por ${esc(nomePessoa(f.nota_fixa_por))} em ${ddmmaaaa(localSP(f.nota_fixa_em).slice(0, 10))}` : "Fica sempre na ficha e não vira contato";
+    const nota = `<section class="opf-nota fa-nota"><h3>${faIc("pino", "#fff", "#E0A100")}Anotações fixas</h3>
+      <textarea id="fa-nota-${f.id}" name="fa_nota" data-ficha="${f.id}" rows="5" maxlength="3000" ${ro || !pronta ? "readonly" : ""} placeholder="${!pronta ? (L.faNotaOk?.[f.id] === false ? "As anotações fixas ainda não estão disponíveis." : "Carregando…") : ro ? "Nenhuma anotação." : "O que vale lembrar sempre: quem decide, objeções, quando vence o contrato atual…"}">${esc(txt)}</textarea>
+      <div class="opf-nota-pe"><small id="fa-nota-quem-${f.id}">${notaQuem}</small>${ro ? "" : `<button type="button" class="opf-nota-bt" data-acao="fa-nota" data-id="${f.id}" ${!pronta || L.faSalvando === f.id || txt === salva ? "disabled" : ""}>${L.faSalvando === f.id ? "Salvando…" : "Salvar anotação"}</button>`}</div></section>`;
+    const acoes = ro ? "" : `<section class="fa-card"><h3>${faIc("lapis", "#2C63DB", "#EDF2FC")}Registrar ou fazer</h3>
+      <button type="button" class="fa-bt-prim" data-acao="lg-registrar" data-v="contato">Registrar contato</button>
+      <div class="fa-acoes">
+        <button type="button" data-acao="lg-registrar" data-v="retorno">${faIc("cal", "#7A5A00", "#FFF3CC")}Marcar retorno</button>
+        <button type="button" data-acao="lg-registrar" data-v="demo">${faIc("tela", "#5B2A86", "#F4EEFB")}Agendar demo</button>
+        <button type="button" data-acao="lg-registrar" data-v="envio">${faIc("envio", "#1E7A46", "#DDF2E5")}Enviar apresentação</button>
+        <button type="button" data-acao="lg-registrar" data-v="dados">${faIc("pessoa", "#16306F", "#E6ECF8")}Editar cadastro</button>
+      </div></section>`;
+    const hist = `<section class="fa-card fc-hist" aria-label="Histórico de contatos">
+      <div class="fa-hist-cab"><h3>${faIc("lista", "#5B2A86", "#F4EEFB")}Histórico</h3>${regs.length ? `<div class="fc-filtros" role="group" aria-label="Filtrar contatos">${filtros}</div>` : ""}</div>
+      ${regs.length ? `<ol class="fc-lista">${itens}</ol>${regs.length > visiveis.length ? `<button type="button" class="fc-mais" data-acao="lg-gv-todos" data-id="${f.id}">Ver mais ${fmtN(Math.min(20, regs.length - visiveis.length))} contatos antigos (faltam ${fmtN(regs.length - visiveis.length)})</button>` : ""}`
+      : `<p class="fc-vazio">Nenhum contato registrado ainda. Cada contato que você registrar aparece aqui.</p>`}</section>`;
+    const num = (n, t, cor, fd) => `<div class="fa-num" style="--c:${cor};--fd:${fd}"><b class="num">${n}</b><span>${t}</span></div>`;
+    return `<section class="fc fa" style="--cab:${cab}" aria-label="Ficha de ${esc(f.nome)}">
+      <header class="fa-topo">
+        <div class="fa-tl"><span class="fa-sit"><i></i>${esc(ef.nome)} · Funil SCC</span>
+          <div class="fa-nav"><button type="button" data-acao="voltar">← Voltar</button><button type="button" data-acao="lg-fechar">Fechar ✕</button></div></div>
+        <div class="fa-cab">
+          <div class="fa-id"><p class="fa-olho">Ficha da administradora${ro ? ` · ${esc(nomePessoa(f.usuario_id))}` : ""}</p>
+            <h2 class="fa-nome">${esc(f.nome)}</h2>
+            ${tags.length ? `<div class="fa-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+            <div class="fa-busca"><a href="https://www.google.com/search?q=${encodeURIComponent(nomeComCidade(f))}" target="_blank" rel="noopener">${FA_IC.busca}Pesquisar no Google</a><button type="button" data-acao="fc-copiar-nome" data-txt="${esc(nomeComCidade(f))}">${FA_IC.copiar}Copiar nome</button></div>
+          </div>
+          ${proxHtml}
         </div>
       </header>
-      <div class="fc-faixa">
-        <div class="mc-jornada" style="--mc-passo: ${passo}" aria-label="Etapa atual: ${esc(ef.nome)}">${passos}</div>
-        <div class="fc-numeros">
-          <div><b>${lig.length}</b><span>${lig.length === 1 ? "contato" : "contatos"}</span></div>
-          <div><b>${conversa}</b><span>${conversa === 1 ? "dia de conversa" : "dias de conversa"}</span></div>
-          <div><b>${terceiro[0]}</b><span>${terceiro[1]}</span></div>
-        </div>
-        ${ro || !S.vd.carregado ? "" : `<label class="fc-etapa">Etapa no funil SCC ${seletorEtapa(f, "")}</label>`}
+      ${faixa}
+      <section class="fa-jornada-card">
+        <ol class="fa-jornada" aria-label="Etapa atual: ${esc(ef.nome)}">${jornada}</ol>
+        <div class="fa-nums">${num(lig.length, lig.length === 1 ? "contato" : "contatos", "#16306F", "#EDF2FC")}${num(conversa, conversa === 1 ? "dia de conversa" : "dias de conversa", "#5B2A86", "#F4EEFB")}${num(terceiro[0], terceiro[1], semDias > 15 && /sem contato/.test(terceiro[1]) ? "#A1281B" : "#1E7A46", semDias > 15 && /sem contato/.test(terceiro[1]) ? "#FBE3E0" : "#DDF2E5")}</div>
+        ${ro || !S.vd.carregado ? "" : `<label class="fa-etapa">Etapa no funil SCC ${seletorEtapa(f, "")}</label>`}
+      </section>
+      <div class="fa-corpo">
+        <div class="fa-col fa-col-l">${acoes}${blocoCadencia(f, ro)}${hist}</div>
+        <div class="fa-col fa-col-r">${relogio}<section class="fa-card fa-ret"><div class="fc-ret-card ${atrasado ? "fc-ret-atrasado" : ""}" id="fc-ret-${f.id}">${retCardHtml(f, ro)}</div></section>${nota}</div>
       </div>
-      ${blocoCadencia(f, ro)}
-      <div class="fc-grade fc-grade-topo">
-          ${(() => { const reg = garantirFx(f.id); return blocoCanais(f, reg.emp, reg.contatos, reg.estado === "carregando"); })()}
-          <div class="fc-cartao fc-dados-cartao"><h3 class="fc-tit">Dados</h3><div class="mc-dados">${dados}${donosBloco}</div></div>
+      <div class="fa-linha">
+        <section class="fa-card fa-canais">${(() => { const reg = garantirFx(f.id); return blocoCanais(f, reg.emp, reg.contatos, reg.estado === "carregando"); })()}</section>
+        <section class="fa-card fa-dados"><h3>${faIc("predio", "#16306F", "#E6ECF8")}Dados</h3><div class="mc-dados">${dados}${donosBloco}</div></section>
       </div>
-      <div class="fc-grade fc-grade-baixo fc-grade-so-hist">
-        <section class="fc-cartao fc-hist" aria-label="Histórico de contatos">
-          <div class="fc-hist-cab"><h3 class="fc-tit">Histórico</h3>${regs.length ? `<div class="fc-filtros" role="group" aria-label="Filtrar contatos">${filtros}</div>` : ""}</div>
-          ${regs.length ? `<ol class="fc-lista">${itens}</ol>${regs.length > visiveis.length ? `<button type="button" class="fc-mais" data-acao="lg-gv-todos" data-id="${f.id}">Ver mais ${fmtN(Math.min(20, regs.length - visiveis.length))} contatos antigos (faltam ${fmtN(regs.length - visiveis.length)})</button>` : ""}`
-          : `<p class="fc-vazio">Nenhum contato registrado ainda. Cada contato que você registrar aparece aqui.</p>`}
-        </section>
-      </div>${blocoAtaque(f)}</section>`;
+      <div class="fa-fim">${blocoAtaque(f)}</div></section>`;
+  }
+  // Anotações fixas da ficha: busca uma vez por ficha (se a coluna ainda não existir no banco, o quadro fica só leitura e o resto da ficha segue normal)
+  function faCarregarNota(f) {
+    const L = S.lg; L.faNotaOk ||= {}; if (f.id in L.faNotaOk) return; L.faNotaOk[f.id] = null;
+    sb.from("fichas").select("nota_fixa,nota_fixa_por,nota_fixa_em").eq("id", f.id).maybeSingle().then(({ data, error }) => {
+      if (error) { console.warn("anotações fixas:", error.message); L.faNotaOk[f.id] = false; }
+      else { Object.assign(f, data || {}); const g = L.fichaPorId?.get(f.id); if (g && g !== f) Object.assign(g, data || {}); L.faNotaOk[f.id] = true; }
+      const el = document.getElementById(`fa-nota-${f.id}`), sec = el?.closest(".fa-nota"); if (!sec) return;
+      const ro = f.usuario_id !== S.user.id, txt = L.faNota?.[f.id] ?? (f.nota_fixa || "");
+      el.value = txt; el.readOnly = ro || !L.faNotaOk[f.id];
+      el.placeholder = !L.faNotaOk[f.id] ? "As anotações fixas ainda não estão disponíveis." : ro ? "Nenhuma anotação." : "O que vale lembrar sempre: quem decide, objeções, quando vence o contrato atual…";
+      const q = document.getElementById(`fa-nota-quem-${f.id}`); if (q && f.nota_fixa_em) q.textContent = `Salva por ${nomePessoa(f.nota_fixa_por)} em ${ddmmaaaa(localSP(f.nota_fixa_em).slice(0, 10))}`;
+      const bt = sec.querySelector('[data-acao="fa-nota"]'); if (bt) bt.disabled = !L.faNotaOk[f.id] || txt === (f.nota_fixa || "");
+    });
+  }
+  // Anotações fixas da ficha: guarda o rascunho enquanto digita e salva em fichas.nota_fixa
+  app.addEventListener("input", (ev) => {
+    const t = ev.target; if (t.name !== "fa_nota") return;
+    const L = S.lg, id = t.dataset.ficha, f = fichaLocal(id); (L.faNota ||= {})[id] = t.value;
+    const bt = app.querySelector(`[data-acao="fa-nota"][data-id="${id}"]`); if (bt && L.faSalvando !== id) bt.disabled = t.value === (f?.nota_fixa || "");
+  });
+  app.addEventListener("click", (ev) => { const b = ev.target.closest?.('[data-acao="fa-nota"]'); if (b) salvarNotaFicha(b.dataset.id); });
+  async function salvarNotaFicha(id) {
+    const L = S.lg, f = fichaLocal(id); if (!f || L.faSalvando === id) return;
+    const el = document.getElementById(`fa-nota-${id}`), txt = String(el ? el.value : L.faNota?.[id] ?? "").trim();
+    const bt = app.querySelector(`[data-acao="fa-nota"][data-id="${id}"]`);
+    L.faSalvando = id; if (bt) { bt.disabled = true; bt.textContent = "Salvando…"; }
+    try {
+      const mud = { nota_fixa: txt || null, nota_fixa_por: S.user.id, nota_fixa_em: new Date().toISOString() };
+      const { error } = await sb.from("fichas").update(mud).eq("id", id); if (error) throw error;
+      Object.assign(f, mud); const g = L.fichaPorId?.get(id); if (g && g !== f) Object.assign(g, mud);
+      if (L.faNota) delete L.faNota[id];
+      if (el && el.value.trim() !== el.value) el.value = txt;
+      const q = document.getElementById(`fa-nota-quem-${id}`); if (q) q.textContent = `Salva por ${nomePessoa(S.user.id)} em ${ddmmaaaa(hojeISO())}`;
+      toast("Anotação salva.");
+    } catch (e) { console.error(e); toast("Não foi possível salvar a anotação. Tente de novo."); if (bt) bt.disabled = false; }
+    finally { L.faSalvando = null; if (bt) bt.textContent = "Salvar anotação"; }
   }
   function painelFicha() {
     const L = S.lg;
