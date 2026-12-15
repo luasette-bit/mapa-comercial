@@ -690,3 +690,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - "O que aconteceu" virou 5 cartões coloridos com uma dica em cada um. Demo agendada abre o quadro roxo; Negativa abre o vermelho.
 - Nas abas de registro, a lateral mostra Últimos contatos e as Anotações fixas da ficha. No Retorno, o próximo contato fica em destaque com os últimos contatos ao lado.
 - Cadastro em blocos com faixa de cor; Excluir separado em vermelho. Nenhum campo, botão ou regra mudou: só o visual.
+
+## v189 — Conserto do topo das telas de registro
+- Na gaveta grande, o "← Ficha da administradora" e o Fechar ficavam presos por cima do título; agora ficam no topo colorido, acima do nome.

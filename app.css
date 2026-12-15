@@ -4997,3 +4997,9 @@ a.opf-bt:hover { filter: brightness(.96); }
 @media (max-width: 900px) { .rg-painel-lg .rg-res .rg-opcoes:not(.rg-opcoes2) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
 .rg-painel-lg .rg-registro .rg-res .rg-opcoes:not(.rg-opcoes2) { display: grid !important; }
 .rg-painel-lg .rg-registro .rg-op span { white-space: normal; }
+/* v188.1: na gaveta grande o "← Ficha" e o Fechar eram fixos por cima do título; agora ficam no fluxo do topo colorido */
+.gaveta-grande .painel.rg-painel-lg { padding: 0 !important; }
+.gaveta-grande .painel.rg-painel-lg > .rg-cab .rg-voltar { position: static; height: 38px; padding: 0 16px; margin-bottom: 8px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .38); background: rgba(255, 255, 255, .12); color: #fff; font: 500 13.5px/1 var(--f); }
+.gaveta-grande .painel.rg-painel-lg > .rg-cab .rg-voltar:hover { background: rgba(255, 255, 255, .24); color: #fff; border-color: rgba(255, 255, 255, .6); }
+.gaveta-grande .painel.rg-painel-lg > .fechar-painel { top: 20px; right: 30px; height: 38px; padding: 0 16px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .38); background: rgba(255, 255, 255, .12); color: #fff; font: 500 13.5px/1 var(--f); }
+.gaveta-grande .painel.rg-painel-lg > .fechar-painel:hover { background: rgba(255, 255, 255, .24); color: #fff; border-color: rgba(255, 255, 255, .6); }
