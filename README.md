@@ -684,3 +684,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Embaixo, lado a lado: Como falar e Dados (Dados em 3 colunas). No fim, "Como ganhar da [concorrente]".
 - Anotações fixas: colunas novas `fichas.nota_fixa`, `nota_fixa_por`, `nota_fixa_em` (sql/2026-12-15_fichas_anotacoes_fixas.sql). Buscadas quando a ficha abre; se a coluna ainda não existir, o quadro fica só leitura e o resto da ficha segue normal.
 - "Dias de conversa" e "dias sem contato" passam a contar só contatos (a anotação do mapeamento não conta mais).
+
+## v188 — Telas que abrem da ficha com a cara nova
+- Registrar contato, Retorno, Agendar demo, Enviar apresentação e Cadastro: topo colorido que muda com a aba (azul, âmbar, roxo, verde, petróleo), abas com ícone encaixadas no topo, cartões com holofote que segue o mouse e botões de salvar presos embaixo.
+- "O que aconteceu" virou 5 cartões coloridos com uma dica em cada um. Demo agendada abre o quadro roxo; Negativa abre o vermelho.
+- Nas abas de registro, a lateral mostra Últimos contatos e as Anotações fixas da ficha. No Retorno, o próximo contato fica em destaque com os últimos contatos ao lado.
+- Cadastro em blocos com faixa de cor; Excluir separado em vermelho. Nenhum campo, botão ou regra mudou: só o visual.

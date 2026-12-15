@@ -3081,6 +3081,9 @@
       <div class="px-acoes"><button type="submit" name="modo" value="retorno" class="btn px-agendar">${ret ? "Remarcar retorno" : "Agendar retorno"}</button>${ret ? '<button type="submit" name="modo" value="tirar" class="px-tirar">Tirar retorno</button>' : ""}</div>
     </section>`;
   }
+  // v188: ícone de cada aba e dica embaixo de cada "O que aconteceu"
+  const RG_ABA_IC = { contato: "tel", retorno: "cal", demo: "tela", envio: "envio", dados: "pessoa" };
+  const RG_OP_DICA = { sem_contato: "Ninguém atendeu", conversou: "Conversei", demo_agendada: "Marcou a demo", demo_realizada: "Já apresentou", negativa: "Não quer agora" };
   const ABAS_REG = [["contato", "Registrar contato"], ["retorno", "Retorno"], ["demo", "Agendar demo"], ["envio", "Enviar apresentação"], ["dados", "Cadastro"]];
   // Excluir administradora: apaga de vez a ficha e tudo ligado a ela (função excluir_ficha no banco); o CNPJ não volta no mapeamento
   const LIXO = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3"/></svg>';
@@ -3132,7 +3135,7 @@
     const semestral = diaSemestral();
     return `<form class="pilha lg-lig" style="gap:16px" data-acao="lg-salvar" autocomplete="off" novalidate ${abas ? `data-aba="${aba}"` : ""} ${existe ? `data-ficha="${f.id}"` : ""} ${op.cnpj ? `data-origem="mapa" data-cnpj="${esc(op.cnpj)}"` : ""} data-chave="${esc(f?.id || op.cnpj || "novo")}">
       <input type="hidden" name="retorno_orig" value="${esc(ret)}">
-      ${abas ? `<div class="rg-abas" role="tablist" aria-label="O que fazer">${ABAS_REG.map(([k, l]) => `<button type="button" class="rg-aba" data-acao="lg-passo" data-v="${k}" role="tab" aria-selected="${k === aba}">${l}</button>`).join("")}</div>` : editar ? "" : `<div class="rg-etapas" role="tablist" aria-label="Etapas">
+      ${abas ? `<div class="rg-abas" role="tablist" aria-label="O que fazer">${ABAS_REG.map(([k, l]) => `<button type="button" class="rg-aba" data-acao="lg-passo" data-v="${k}" role="tab" aria-selected="${k === aba}"><i class="rg-aba-ic" aria-hidden="true">${FA_IC[RG_ABA_IC[k]] || ""}</i>${l}</button>`).join("")}</div>` : editar ? "" : `<div class="rg-etapas" role="tablist" aria-label="Etapas">
         <button type="button" class="rg-etapa" data-acao="lg-passo" data-v="dados" role="tab" aria-selected="${noCadastro}"><i>1</i>Cadastro</button>
         <span class="rg-etapa-linha" aria-hidden="true"></span>
         <button type="button" class="rg-etapa" data-acao="lg-passo" data-v="contato" role="tab" aria-selected="${!noCadastro}"><i>2</i>Registrar contato</button>
@@ -3159,7 +3162,7 @@
                 <div class="campo" style="min-width:0"><span class="rotulo">Contato feito por</span><div class="chips rg-canal">${Object.entries(CANAL).map(([k, l], i) => `<label class="chip-radio"><input type="radio" name="canal" value="${k}" ${i === 0 ? "checked" : ""}><span>${l}</span></label>`).join("")}</div></div>
               </div>
               <fieldset class="rg-res"><legend class="rotulo">O que aconteceu</legend>
-                <div class="rg-opcoes">${OPCOES.map(([k, l]) => `<label class="chip-radio rg-op" data-res="${k}"><input type="radio" name="res" value="${k}"><span><i class="rg-op-dot" aria-hidden="true"></i>${l}</span></label>`).join("")}</div>
+                <div class="rg-opcoes">${OPCOES.map(([k, l]) => `<label class="chip-radio rg-op" data-res="${k}"><input type="radio" name="res" value="${k}"><span><i class="rg-op-dot" aria-hidden="true"></i><b>${l}</b>${RG_OP_DICA[k] ? `<small>${RG_OP_DICA[k]}</small>` : ""}</span></label>`).join("")}</div>
                 <label class="rg-so-anot"><input type="radio" name="res" value="anotacao"><span>Só anotação (não conta no relatório)</span></label></fieldset>
               <div id="rg-neg" class="rg-neg" hidden>
                 <span class="rotulo">Para onde vai essa negativa?</span>
@@ -3177,7 +3180,7 @@
               <div class="linha-flex rg-salvar">${abas ? `<button type="submit" name="modo" value="ligacao" data-depois="retorno" class="btn btn-sec rg-salvar-ret">Salvar e marcar retorno</button>` : ""}<button type="submit" name="modo" value="ligacao" class="btn btn-primario">${existe ? "Salvar contato" : op.cnpj ? "Salvar contato" : "Criar e salvar contato"}</button><span class="rg-conta t12" id="rg-conta" aria-live="polite">Escolha o que aconteceu.</span></div>
             </div>
           </div>
-          <aside class="rg-lado">${blocoProximo(f)}<div class="rg-resumo" id="rg-resumo">${resumoCadastro(f || {})}</div>${ultimosContatos(f)}</aside>
+          <aside class="rg-lado">${blocoProximo(f)}<div class="rg-resumo" id="rg-resumo">${resumoCadastro(f || {})}</div>${ultimosContatos(f)}${existe && f.nota_fixa ? `<section class="rg-nota"><b>Anotações fixas</b><p>${esc(f.nota_fixa).replace(/\n/g, "<br>")}</p></section>` : ""}</aside>
         </div>
       </section>
     </form>`;
@@ -4275,6 +4278,12 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     } catch (e) { console.error(e); toast("Não foi possível salvar a anotação. Tente de novo."); if (bt) bt.disabled = false; }
     finally { L.faSalvando = null; if (bt) bt.textContent = "Salvar anotação"; }
   }
+  // v188: holofote dos cartões das telas de registro (a luz acompanha o mouse)
+  const RG_SPOT = ".rg-painel-lg .rg-caixa, .rg-painel-lg .rg-lado > *, .rg-painel-lg .rg-grupo, .rg-painel-lg .ps-bloco, .rg-painel-lg details.lg-dados";
+  app.addEventListener("pointermove", (ev) => {
+    const el = ev.target.closest?.(RG_SPOT); if (!el) return;
+    const r = el.getBoundingClientRect(); el.style.setProperty("--mx", `${ev.clientX - r.left}px`); el.style.setProperty("--my", `${ev.clientY - r.top}px`);
+  }, { passive: true });
   function painelFicha() {
     const L = S.lg;
     if (L.novo) return `<aside class="cartao painel painel-lg" aria-label="Nova administradora"><button type="button" class="mini fechar-painel" data-acao="lg-fechar">Fechar ✕</button><div class="pilha"><h2>Nova administradora</h2><span class="t13 fraco">Preencha o que souber. Se já estiver ligando, registre o contato no mesmo lugar.</span></div>${formLigacao(null)}</aside>`;
