@@ -4186,13 +4186,12 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       if (A.removido) avisos.push(["alerta", `Este CNPJ tinha sido excluído do sistema${A.removido.usuario_nome ? ` por ${esc(A.removido.usuario_nome)}` : ""}${A.removido.criado_em ? ` em ${ddmmaaaa(localSP(A.removido.criado_em).slice(0, 10))}` : ""}.`]);
       if (!f.cidade && d.municipio) avisos.push(["info", `A ficha não tinha cidade: vai ficar <b>${esc(d.municipio)} - ${esc(d.uf)}</b>, como está na Receita.`]);
       const linha = (l, v, ok) => (v ? `<div class="ac-l"><span>${l}</span><b>${v}${ok ? ' <i class="ac-ok">bate com a ficha</i>' : ""}</b></div>` : "");
-      const donos = d.socios.length ? d.socios.map((s) => `${esc(s.nome)} <small>${esc(/^titular/i.test(s.cargo) ? s.cargo.toLowerCase() : s.cargo)}</small>`).join("<br>") : '<span class="fraco">A Receita não lista sócios</span>';
-      const nomes = [d.fantasia, d.razao].filter(Boolean).map((n) => titulo(n));
+      const donos = d.socios.length ? d.socios.map((s) => `${esc(s.nome)} <small>${esc(/^titular/i.test(s.cargo) ? cargoDono(s.cargo) : s.cargo)}</small>`).join("<br>") : '<span class="fraco">A Receita não lista sócios</span>';
       corpo = `<h3>${ic}É esta empresa?</h3>
         <p class="ac-sub">Na ficha: <b>${esc(f.nome)}</b>${f.cidade ? ` · ${esc([f.cidade, f.uf].filter(Boolean).join(" - "))}` : ""}. Na Receita, pelo CNPJ <b class="num">${esc(fmtCnpj(d.cnpj))}</b>:</p>
         <div class="ac-grade">
-          ${linha("Nome", esc(nomes[0] || "—"))}
-          ${nomes[1] && nomes[1] !== nomes[0] ? linha("Razão social", esc(nomes[1])) : ""}
+          ${d.fantasia ? linha("Nome fantasia", esc(titulo(d.fantasia))) : ""}
+          ${linha("Razão social", esc(titulo(d.razao) || "—"))}
           ${linha("Cidade", esc([d.municipio, d.uf].filter(Boolean).join(" - ")), f.cidade && mesmaCidade)}
           ${linha("Situação", esc(d.situacao ? titulo(d.situacao) : ""))}
           ${linha("Endereço", esc([d.endereco, d.bairro].filter(Boolean).join(" · ")))}

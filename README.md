@@ -701,3 +701,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Empresário individual / MEI não tem quadro de sócios na Receita: o titular (nome da razão social, sem CPF) entra em `socios` como "Titular (MEI)" ou "Titular (empresário individual)" e aparece como dono ("titular MEI").
 - Ficha com CNPJ mas sem nenhum sócio guardado: ao abrir, busca a Receita uma vez (`dados-cnpj` gravar) e atualiza os donos.
 - Função nova `dados-cnpj` (ações `ver` e `gravar`; exige login aprovado). Banco: `empresas.natureza_juridica` e `empresas.mei`.
+
+## v191 — "É esta empresa?" mostra nome fantasia e razão social separados
+- Nome fantasia (quando a Receita tem; se a BrasilAPI vier sem, usa o da OpenCNPJ) e razão social em linhas próprias; titular aparece como "titular MEI".
