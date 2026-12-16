@@ -5003,3 +5003,31 @@ a.opf-bt:hover { filter: brightness(.96); }
 .gaveta-grande .painel.rg-painel-lg > .rg-cab .rg-voltar:hover { background: rgba(255, 255, 255, .24); color: #fff; border-color: rgba(255, 255, 255, .6); }
 .gaveta-grande .painel.rg-painel-lg > .fechar-painel { top: 20px; right: 30px; height: 38px; padding: 0 16px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .38); background: rgba(255, 255, 255, .12); color: #fff; font: 500 13.5px/1 var(--f); }
 .gaveta-grande .painel.rg-painel-lg > .fechar-painel:hover { background: rgba(255, 255, 255, .24); color: #fff; border-color: rgba(255, 255, 255, .6); }
+
+/* ---- v190: Achar dados pelo CNPJ (ficha sem CNPJ) ---- */
+.fa-card.ac { margin: 22px 30px 0; border: 1px solid #B9DDE3; background: linear-gradient(180deg, #F2FAFB, #fff 70%); box-shadow: 0 10px 26px rgba(11, 101, 119, .08); }
+.ac h3 { margin-bottom: 6px; }
+.ac-sub { margin: 0 0 14px; font-size: 13.5px; line-height: 1.55; color: var(--fraco); max-width: 760px; } .ac-sub b { color: var(--tinta); font-weight: 600; }
+.ac-form { display: flex; flex-wrap: wrap; gap: 10px; }
+.ac-in { flex: 0 1 280px; height: 46px; border-radius: 12px; font: 600 16px var(--f); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.ac-in:focus { border-color: #0B6577; box-shadow: 0 0 0 4px rgba(11, 101, 119, .14); outline: none; }
+.ac-sim, .ac-nao { height: 46px; padding: 0 22px; border-radius: 12px; font: 600 14.5px var(--f); cursor: pointer; }
+.ac-sim { border: 0; color: #fff; background: linear-gradient(90deg, #0B6577, #1593A8); box-shadow: 0 8px 18px rgba(11, 101, 119, .22); }
+.ac-sim:hover:not(:disabled) { filter: brightness(1.07); }
+.ac-nao { border: 1px solid var(--borda); background: #fff; color: #33405C; }
+.ac-nao:hover:not(:disabled) { border-color: var(--vermelho); color: var(--vermelho); }
+.ac-sim:disabled, .ac-nao:disabled { opacity: .55; cursor: default; box-shadow: none; }
+.ac-erro { margin: 12px 0 0; font-size: 13.5px; font-weight: 500; color: var(--vermelho); }
+.ac-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 22px; padding: 16px 18px; border-radius: 14px; background: #fff; border: 1px solid var(--linha); }
+.ac-l { display: grid; gap: 3px; min-width: 0; }
+.ac-l > span { font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #7A8496; }
+.ac-l > b { font-size: 14px; font-weight: 600; line-height: 1.45; color: var(--tinta); overflow-wrap: anywhere; }
+.ac-l small { font-size: 12px; font-weight: 500; color: var(--fraco); }
+.ac-ok { font-style: normal; font-size: 11.5px; font-weight: 600; color: #1E7A46; background: #DDF2E5; padding: 2px 8px; border-radius: 99px; margin-left: 4px; white-space: nowrap; }
+.ac-avisos { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.ac-avisos li { font-size: 13.5px; line-height: 1.5; padding: 10px 14px; border-radius: 12px; }
+.ac-avisos .ac-erro { margin: 0; background: var(--vermelho-fundo); color: var(--vermelho); border: 1px solid var(--vermelho-borda); }
+.ac-avisos .ac-alerta { background: #FFF4D6; color: #7A5A00; border: 1px solid #F0D893; }
+.ac-avisos .ac-info { background: var(--azul-claro); color: var(--azul); }
+.ac-bts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+@media (max-width: 640px) { .fa-card.ac { margin: 16px 18px 0; } .ac-in, .ac-sim, .ac-nao { flex: 1 1 100%; } }

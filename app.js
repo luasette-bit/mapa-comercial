@@ -2964,7 +2964,7 @@
   // responsáveis e donos da ficha: o responsável principal (★) primeiro, depois quem tem papel de dono, sócio, responsável,
   // administrador, diretor ou presidente nos contatos. Nome completo (o da Receita costuma trazer o nome da administradora).
   // + os sócios da Receita (pelo CNPJ da ficha), sem repetir quem já está nos contatos
-  const DONO_ORD = (c) => c.prin ? 0 : ehDono(c.cargo) ? 1 : /^administrador|presidente|diretor/i.test(norm(c.cargo || "")) ? 2 : /s[oó]cio/i.test(c.cargo || "") ? 3 : 4;
+  const DONO_ORD = (c) => c.prin ? 0 : ehDono(c.cargo) || /^titular/i.test(c.cargo || "") ? 1 : /^administrador|presidente|diretor/i.test(norm(c.cargo || "")) ? 2 : /s[oó]cio/i.test(c.cargo || "") ? 3 : 4;
   function donosLista(fichaId) {
     const f = S.lg.fichaPorId?.get(fichaId), reg = fichaId ? garantirFx(fichaId) : null;
     const mesmo = (a, b) => { const x = norm(a || "").split(/\s+/).filter(Boolean), y = norm(b || "").split(/\s+/).filter(Boolean); return x.length && y.length && (x.join(" ") === y.join(" ") || (x[0] === y[0] && x[x.length - 1] === y[y.length - 1])); };
@@ -2982,14 +2982,15 @@
     for (const c of ds) c.prin = !!f?.responsavel && mesmo(c.nome, f.responsavel);
     return ds.sort((a, b) => DONO_ORD(a) - DONO_ORD(b) || COLL.compare(a.nome, b.nome));
   }
+  const cargoDono = (v) => (ehDono(v) ? "dono" : /^titular \(mei\)/i.test(v || "") ? "titular MEI" : /^titular/i.test(v || "") ? "titular" : String(v || "").toLowerCase());
   function donosHtml(fichaId) {
-    return donosLista(fichaId).map((c) => `<span class="fc-dono ${c.prin ? "fc-dono-prin" : ""}" ${c.prin ? 'title="Responsável principal"' : c.receita ? 'title="Sócio no cadastro da Receita"' : ""}>${c.prin ? '<span class="fc-estrela" aria-label="principal">★</span>' : ""}${esc(c.nome)}<i>${esc(ehDono(c.cargo) ? "dono" : String(c.cargo || "").toLowerCase())}${c.receita ? " · Receita" : ""}</i></span>`).join("");
+    return donosLista(fichaId).map((c) => `<span class="fc-dono ${c.prin ? "fc-dono-prin" : ""}" ${c.prin ? 'title="Responsável principal"' : c.receita ? 'title="Sócio no cadastro da Receita"' : ""}>${c.prin ? '<span class="fc-estrela" aria-label="principal">★</span>' : ""}${esc(c.nome)}<i>${esc(cargoDono(c.cargo))}${c.receita ? " · Receita" : ""}</i></span>`).join("");
   }
   // "Peça por": a primeira pessoa da lista de donos, com primeiro e último nome
   function pecaPorHtml(fichaId) {
     const c = donosLista(fichaId)[0]; if (!c) return "";
     const p = String(c.nome || "").trim().split(/\s+/), curto = p.length > 2 ? `${p[0]} ${p[p.length - 1]}` : p.join(" ");
-    return `<p class="ct-peca"><span>Peça por:</span> <b>${esc(curto)}</b> <i>(${esc(ehDono(c.cargo) ? "dono" : String(c.cargo || "").toLowerCase())})</i></p>`;
+    return `<p class="ct-peca"><span>Peça por:</span> <b>${esc(curto)}</b> <i>(${esc(cargoDono(c.cargo))})</i></p>`;
   }
   function atualizarDonos(fichaId) { const el = document.getElementById(`fc-donos-${fichaId}`); if (!el) return; const h = donosHtml(fichaId); el.hidden = !h; const b = el.querySelector("b"); if (b) b.innerHTML = h; }
   function atualizarPessoas(fichaId) {
@@ -4159,6 +4160,144 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     pino: faSvg('<path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/>', 2.2), predio: faSvg('<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>'),
   };
   const faIc = (ic, c, fd) => `<span class="fa-ic" style="--c:${c};--fd:${fd}">${FA_IC[ic]}</span>`;
+  /* ---- v190: Achar dados pelo CNPJ (fichas que vieram sem CNPJ, como as do Agendor).
+     A pessoa cola o CNPJ que achou; o sistema mostra o cadastro da Receita ("É esta empresa?") SEM gravar nada.
+     Só depois do "Sim, é esta" grava: CNPJ na ficha (e razão social, endereço e cidade quando a ficha não tinha),
+     empresa e sócios pela função dados-cnpj, e o sistema/WhatsApp pelo site (acao "sistema" de buscar-administradoras).
+     Nada é preenchido por palpite: sem confirmação, a ficha fica como está. */
+  S.ac = {};
+  const cnpjValido = (c) => {
+    if (!/^\d{14}$/.test(c) || /^(\d)\1{13}$/.test(c)) return false;
+    const dv = (b) => { const p = b.length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]; const s = [...b].reduce((a, n, i) => a + +n * p[i], 0) % 11; return s < 2 ? 0 : 11 - s; };
+    return dv(c.slice(0, 12)) === +c[12] && dv(c.slice(0, 13)) === +c[13];
+  };
+  const AC_ERRO = { cnpj_invalido: "Esse CNPJ não existe (os números não fecham). Confira se copiou certinho.", sem_dados: "A Receita não respondeu com esse CNPJ agora. Tente de novo em alguns minutos.", rede: "Sem conexão com o servidor. Tente de novo.", faca_login: "Sua sessão expirou. Entre de novo no sistema." };
+  function blocoAcharCnpj(f, ro) {
+    if (ro || digitos(f.cnpj).length === 14) return "";
+    const A = S.ac[f.id] || { etapa: "colar", txt: "" };
+    const ic = faIc("busca", "#0B6577", "#E1F3F5");
+    let corpo;
+    if (A.etapa === "ver" || A.etapa === "gravando") {
+      const d = A.d, mesmaCidade = !f.cidade || (norm(f.cidade) === norm(d.municipio) && (!f.uf || f.uf === d.uf));
+      const avisos = [];
+      if (A.dup) avisos.push(["erro", `Este CNPJ já está na ficha <b>${esc(A.dup.nome)}</b>${A.dup.usuario_id !== S.user.id ? ` (${esc(nomePessoa(A.dup.usuario_id))})` : ""}. Para não duplicar, ele não pode entrar aqui.`]);
+      if (!mesmaCidade) avisos.push(["erro", `A cidade não bate: a ficha diz <b>${esc([f.cidade, f.uf].filter(Boolean).join(" - "))}</b> e a Receita diz <b>${esc([d.municipio, d.uf].filter(Boolean).join(" - "))}</b>. Só confirme se tiver certeza de que é a mesma empresa.`]);
+      if (d.situacao && d.situacao !== "ATIVA") avisos.push(["erro", `Situação na Receita: <b>${esc(d.situacao)}</b>.`]);
+      if (A.removido) avisos.push(["alerta", `Este CNPJ tinha sido excluído do sistema${A.removido.usuario_nome ? ` por ${esc(A.removido.usuario_nome)}` : ""}${A.removido.criado_em ? ` em ${ddmmaaaa(localSP(A.removido.criado_em).slice(0, 10))}` : ""}.`]);
+      if (!f.cidade && d.municipio) avisos.push(["info", `A ficha não tinha cidade: vai ficar <b>${esc(d.municipio)} - ${esc(d.uf)}</b>, como está na Receita.`]);
+      const linha = (l, v, ok) => (v ? `<div class="ac-l"><span>${l}</span><b>${v}${ok ? ' <i class="ac-ok">bate com a ficha</i>' : ""}</b></div>` : "");
+      const donos = d.socios.length ? d.socios.map((s) => `${esc(s.nome)} <small>${esc(/^titular/i.test(s.cargo) ? s.cargo.toLowerCase() : s.cargo)}</small>`).join("<br>") : '<span class="fraco">A Receita não lista sócios</span>';
+      const nomes = [d.fantasia, d.razao].filter(Boolean).map((n) => titulo(n));
+      corpo = `<h3>${ic}É esta empresa?</h3>
+        <p class="ac-sub">Na ficha: <b>${esc(f.nome)}</b>${f.cidade ? ` · ${esc([f.cidade, f.uf].filter(Boolean).join(" - "))}` : ""}. Na Receita, pelo CNPJ <b class="num">${esc(fmtCnpj(d.cnpj))}</b>:</p>
+        <div class="ac-grade">
+          ${linha("Nome", esc(nomes[0] || "—"))}
+          ${nomes[1] && nomes[1] !== nomes[0] ? linha("Razão social", esc(nomes[1])) : ""}
+          ${linha("Cidade", esc([d.municipio, d.uf].filter(Boolean).join(" - ")), f.cidade && mesmaCidade)}
+          ${linha("Situação", esc(d.situacao ? titulo(d.situacao) : ""))}
+          ${linha("Endereço", esc([d.endereco, d.bairro].filter(Boolean).join(" · ")))}
+          ${linha("Telefones", esc(d.telefones.join(" · ")))}
+          ${linha("E-mail", esc(d.email))}
+          ${linha("Tipo", esc(d.mei ? "MEI" : d.natureza.replace(/^\d+\s*-\s*/, "")))}
+          ${linha("Donos", donos)}
+        </div>
+        ${avisos.length ? `<ul class="ac-avisos">${avisos.map(([t, h]) => `<li class="ac-${t}">${h}</li>`).join("")}</ul>` : ""}
+        <div class="ac-bts">
+          <button type="button" class="ac-sim" data-acao="ac-confirmar" data-id="${f.id}" ${A.dup || A.etapa === "gravando" ? "disabled" : ""}>${A.etapa === "gravando" ? "Completando a ficha…" : !mesmaCidade || (d.situacao && d.situacao !== "ATIVA") ? "Tenho certeza, é esta" : "Sim, é esta. Completar a ficha"}</button>
+          <button type="button" class="ac-nao" data-acao="ac-nao" data-id="${f.id}" ${A.etapa === "gravando" ? "disabled" : ""}>Não é esta</button>
+        </div>
+        ${A.erro ? `<p class="ac-erro" role="alert">${esc(A.erro)}</p>` : ""}`;
+    } else {
+      const busy = A.etapa === "buscando";
+      corpo = `<h3>${ic}Esta administradora está sem CNPJ</h3>
+        <p class="ac-sub">Por isso a ficha não tem donos, telefones nem endereço da Receita. Ache o CNPJ (no Google, no site ou com a própria adm), cole aqui e confira antes de gravar.</p>
+        <div class="ac-form">
+          <input type="text" class="input ac-in" id="ac-in-${f.id}" data-id="${f.id}" inputmode="numeric" autocomplete="off" maxlength="22" placeholder="00.000.000/0000-00" value="${esc(A.txt || "")}" aria-label="CNPJ da administradora" ${busy ? "disabled" : ""}>
+          <button type="button" class="ac-sim" data-acao="ac-buscar" data-id="${f.id}" ${busy ? "disabled" : ""}>${busy ? "Buscando na Receita…" : "Buscar na Receita"}</button>
+        </div>
+        ${A.erro ? `<p class="ac-erro" role="alert">${esc(A.erro)}</p>` : ""}`;
+    }
+    return `<section class="fa-card ac" id="fa-cnpj-${f.id}" aria-live="polite">${corpo}</section>`;
+  }
+  function atualizarAcharCnpj(fichaId) {
+    const el = document.getElementById(`fa-cnpj-${fichaId}`), f = S.lg.fichaPorId?.get(fichaId); if (!el || !f) return;
+    el.outerHTML = blocoAcharCnpj(f, false) || "";
+  }
+  async function acBuscar(fichaId) {
+    const inp = document.getElementById(`ac-in-${fichaId}`), txt = inp?.value || S.ac[fichaId]?.txt || "", c = digitos(txt);
+    const A = (S.ac[fichaId] = { etapa: "colar", txt });
+    if (c.length !== 14) { A.erro = "O CNPJ tem 14 números. Cole o CNPJ completo."; return atualizarAcharCnpj(fichaId); }
+    if (!cnpjValido(c)) { A.erro = AC_ERRO.cnpj_invalido; return atualizarAcharCnpj(fichaId); }
+    A.etapa = "buscando"; atualizarAcharCnpj(fichaId);
+    const [r, dup, rem] = await Promise.all([
+      chamar("dados-cnpj", { acao: "ver", cnpj: c }),
+      sb.from("fichas").select("id,nome,usuario_id").eq("cnpj", c).neq("id", fichaId).limit(1).then((x) => x.data?.[0] || null, () => null),
+      sb.from("removidos").select("usuario_nome,criado_em").eq("cnpj", c).maybeSingle().then((x) => x.data || null, () => null),
+    ]);
+    if (S.ac[fichaId] !== A) return;
+    if (r.erro || !r.empresa) { A.etapa = "colar"; A.erro = AC_ERRO[r.erro] || "Não deu para buscar agora. Tente de novo."; return atualizarAcharCnpj(fichaId); }
+    Object.assign(A, { etapa: "ver", d: r.empresa, dup, removido: rem, erro: "" });
+    atualizarAcharCnpj(fichaId);
+  }
+  async function acConfirmar(fichaId) {
+    const A = S.ac[fichaId], f = S.lg.fichaPorId?.get(fichaId); if (!A?.d || !f || A.dup || A.etapa === "gravando") return;
+    const d = A.d, c = d.cnpj, basico = c.slice(0, 8);
+    A.etapa = "gravando"; A.erro = ""; atualizarAcharCnpj(fichaId);
+    const falhou = (msg) => { A.etapa = "ver"; A.erro = msg; atualizarAcharCnpj(fichaId); };
+    // 1. empresa e sócios (se a Receita falhar aqui, a ficha não muda)
+    const g = await chamar("dados-cnpj", { acao: "gravar", cnpjs: [c] }), res = g.resultados?.[0];
+    if (g.erro || !res?.ok) return falhou(AC_ERRO[g.erro || res?.erro] || "Não deu para gravar os dados da Receita. Nada foi mudado na ficha. Tente de novo.");
+    // 2. a ficha: CNPJ sempre; razão social, endereço e cidade só se estavam vazios
+    const { data: atual, error: e1 } = await sb.from("fichas").select("cnpj,razao_social,endereco,cidade,uf").eq("id", fichaId).maybeSingle();
+    if (e1 || !atual) return falhou("Não deu para abrir a ficha agora. Tente de novo.");
+    if (digitos(atual.cnpj).length === 14 && digitos(atual.cnpj) !== c) return falhou("Outra pessoa já colocou um CNPJ diferente nesta ficha. Atualize os dados e confira.");
+    const mud = { cnpj: c };
+    if (!String(atual.razao_social || "").trim() && d.razao) mud.razao_social = d.razao;
+    if (!String(atual.endereco || "").trim() && d.endereco) mud.endereco = [d.endereco, d.bairro, d.cep].filter(Boolean).join(", ");
+    if (!String(atual.cidade || "").trim() && d.municipio) { mud.cidade = d.municipio; mud.uf = d.uf || null; }
+    const { error: e2 } = await sb.from("fichas").update(mud).eq("id", fichaId);
+    if (e2) { console.error(e2); return falhou("Não deu para salvar o CNPJ na ficha. Tente de novo."); }
+    Object.assign(f, mud);
+    delete S.ac[fichaId];
+    S.fx.cache.delete(fichaId); S.socios.delete(basico); S.sociosPedidos?.delete(basico);
+    S.dv++; renderDados();
+    toast(`Pronto: ficha completada com os dados da Receita${res.socios ? ` (${res.socios === 1 ? "1 dono" : `${res.socios} donos`})` : ""}.`);
+    // 3. sistema e WhatsApp pelo site da empresa (só o que tiver prova: link do portal no site)
+    const s = (await chamar(FUNCAO, { acao: "sistema", cnpjs: [c] })).resultados?.[0];
+    if (s?.sistema && s.site_situacao === "identificado" && !f.sistema) {
+      const { error } = await sb.from("fichas").update({ sistema: s.sistema }).eq("id", fichaId);
+      if (!error) f.sistema = s.sistema;
+    }
+    S.fx.cache.delete(fichaId); S.dv++; renderDados();
+  }
+  // Fichas que já têm CNPJ mas ficaram sem dono (empresário individual/MEI, ou sócios nunca buscados): busca a Receita uma vez
+  S.rfReceita = new Set();
+  function revisarDonosReceita(fichaId, cnpj, emp) {
+    const c = digitos(cnpj), basico = c.slice(0, 8);
+    if (c.length !== 14 || S.rfReceita.has(c) || (emp && emp.natureza_juridica != null)) return;
+    carregarSocios([basico]).then(async () => {
+      if ((S.socios.get(basico) || []).length || S.rfReceita.has(c)) return;
+      S.rfReceita.add(c);
+      const g = await chamar("dados-cnpj", { acao: "gravar", cnpjs: [c] });
+      if (!g.resultados?.[0]?.ok) return;
+      S.socios.delete(basico); S.sociosPedidos?.delete(basico);
+      await carregarSocios([basico]);
+      atualizarDonos(fichaId); atualizarCanais(fichaId); atualizarPessoas(fichaId);
+    });
+  }
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest?.('[data-acao="ac-buscar"],[data-acao="ac-confirmar"],[data-acao="ac-nao"]'); if (!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const id = b.dataset.id;
+    if (b.dataset.acao === "ac-buscar") return acBuscar(id);
+    if (b.dataset.acao === "ac-confirmar") return acConfirmar(id);
+    S.ac[id] = { etapa: "colar", txt: "" }; atualizarAcharCnpj(id); document.getElementById(`ac-in-${id}`)?.focus();
+  }, true);
+  document.addEventListener("input", (ev) => { const t = ev.target; if (!t.classList?.contains("ac-in")) return; const A = (S.ac[t.dataset.id] ||= { etapa: "colar", txt: "" }); A.txt = t.value; if (A.erro) { A.erro = ""; t.closest(".ac")?.querySelector(".ac-erro")?.remove(); } });
+  document.addEventListener("keydown", (ev) => { const t = ev.target; if (ev.key !== "Enter" || !t.classList?.contains("ac-in")) return; ev.preventDefault(); acBuscar(t.dataset.id); });
+  // ao colar, já busca (o CNPJ costuma vir com pontos e barra; os 14 números bastam)
+  document.addEventListener("paste", (ev) => { const t = ev.target; if (!t.classList?.contains("ac-in")) return; setTimeout(() => { if (digitos(t.value).length === 14) acBuscar(t.dataset.id); }, 0); });
+
   function fichaNova(f, ro, c) {
     const { L, hj, ef, semInt, passo, demoFut, atrasado, lig, regs, visiveis, itens, filtros, dados, donosBloco, conversa, terceiro } = c;
     const ganho = ef.negocio?.status === "ganho" || (ef.ordem == null && f.funil === "contrato");
@@ -4226,6 +4365,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
         </div>
       </header>
       ${faixa}
+      ${blocoAcharCnpj(f, ro)}
       <section class="fa-jornada-card">
         <ol class="fa-jornada" aria-label="Etapa atual: ${esc(ef.nome)}">${jornada}</ol>
         <div class="fa-nums">${num(lig.length, lig.length === 1 ? "contato" : "contatos", "#16306F", "#EDF2FC")}${num(conversa, conversa === 1 ? "dia de conversa" : "dias de conversa", "#5B2A86", "#F4EEFB")}${num(terceiro[0], terceiro[1], semDias > 15 && /sem contato/.test(terceiro[1]) ? "#A1281B" : "#1E7A46", semDias > 15 && /sem contato/.test(terceiro[1]) ? "#FBE3E0" : "#DDF2E5")}</div>
@@ -6869,11 +7009,11 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     if (!S.vd.carregado && !S.vd.carregando) carregarVendas();
     const cnpj = S.lg.fichaPorId?.get(fichaId)?.cnpj;
     Promise.all([
-      cnpj ? sb.from("empresas").select("cnpj,whatsapp,whatsapp_em,telefone1,telefone2,email").eq("cnpj", cnpj).maybeSingle().then((r) => r.data || null) : null,
+      cnpj ? sb.from("empresas").select("cnpj,whatsapp,whatsapp_em,telefone1,telefone2,email,natureza_juridica,mei").eq("cnpj", cnpj).maybeSingle().then((r) => r.data || null) : null,
       sb.from("tarefas").select(COLS_TAREFA).eq("ficha_id", fichaId).order("prazo", { ascending: true, nullsFirst: false }).then(dados),
       sb.from("contatos").select(COLS_CONTATO).eq("ficha_id", fichaId).order("nome").then(dados),
       sb.from("google_fones").select("*").eq("ficha_id", fichaId).maybeSingle().then((r) => r.data || null, () => null),
-    ]).then(([emp, t, c, g]) => { reg.emp = emp; reg.tarefas = t; reg.contatos = c; reg.google = g; reg.estado = "ok"; if (!g) buscarGoogle(fichaId, reg); }, (e) => { console.error(e); reg.estado = "erro"; C.delete(fichaId); })
+    ]).then(([emp, t, c, g]) => { reg.emp = emp; reg.tarefas = t; reg.contatos = c; reg.google = g; reg.estado = "ok"; if (!g) buscarGoogle(fichaId, reg); if (cnpj) revisarDonosReceita(fichaId, cnpj, emp); }, (e) => { console.error(e); reg.estado = "erro"; C.delete(fichaId); })
       .finally(() => { atualizarPainelFx(fichaId); atualizarCanais(fichaId); atualizarPessoas(fichaId); atualizarDonos(fichaId); });
     return reg;
   }

@@ -693,3 +693,11 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v189 — Conserto do topo das telas de registro
 - Na gaveta grande, o "← Ficha da administradora" e o Fechar ficavam presos por cima do título; agora ficam no topo colorido, acima do nome.
+
+## v190 — Achar dados pelo CNPJ (fichas sem CNPJ, como as do Agendor)
+- Ficha sem CNPJ ganha o quadro **"Esta administradora está sem CNPJ"**: cola o CNPJ (ao colar já busca), o sistema confere os dígitos e mostra **"É esta empresa?"** com o cadastro da Receita (nome, razão social, cidade, situação, endereço, telefones, e-mail, tipo e donos), **sem gravar nada**.
+- Avisos: cidade diferente da ficha, situação diferente de ativa, CNPJ excluído antes do sistema; CNPJ que já está em outra ficha fica bloqueado (não duplica).
+- **Sim, é esta**: grava empresa e sócios (função `dados-cnpj`, ação `gravar`), põe o CNPJ na ficha e preenche razão social, endereço e cidade/UF só quando estavam vazios; depois procura o sistema e o WhatsApp pelo site (`buscar-administradoras`, ação `sistema`) e só grava o sistema na ficha quando ele foi identificado pelo link do portal. **Não é esta** volta para colar outro.
+- Empresário individual / MEI não tem quadro de sócios na Receita: o titular (nome da razão social, sem CPF) entra em `socios` como "Titular (MEI)" ou "Titular (empresário individual)" e aparece como dono ("titular MEI").
+- Ficha com CNPJ mas sem nenhum sócio guardado: ao abrir, busca a Receita uma vez (`dados-cnpj` gravar) e atualiza os donos.
+- Função nova `dados-cnpj` (ações `ver` e `gravar`; exige login aprovado). Banco: `empresas.natureza_juridica` e `empresas.mei`.
