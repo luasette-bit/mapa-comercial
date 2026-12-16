@@ -704,3 +704,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v191 — "É esta empresa?" mostra nome fantasia e razão social separados
 - Nome fantasia (quando a Receita tem; se a BrasilAPI vier sem, usa o da OpenCNPJ) e razão social em linhas próprias; titular aparece como "titular MEI".
+
+## v192 — Número errado no Como falar
+- Números que vêm do cadastro do CNPJ (Receita) ou do site ganham o botão ✕ ("Não é desta administradora"): o número sai da lista daquela ficha e fica em "Marcados como errados", com **desfazer**. Números da própria ficha e dos contatos continuam sendo corrigidos em Editar cadastro.
+- Banco: tabela `numeros_errados` (ficha_id, numero; só o dono da ficha ou a gestão marcam e desfazem).

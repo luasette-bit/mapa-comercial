@@ -320,6 +320,24 @@
     const ordem = { site: 0, contato: 1, ficha: 2, resp: 2, cnpj: 3 };
     return { cnpjNums, tels: [...tels.values()].sort((a, b) => ordem[a.origem] - ordem[b.origem] || b.wpp - a.wpp), mails: [...mails.values()].sort((a, b) => ordem[a.origem] - ordem[b.origem]) };
   }
+  // v192: número da Receita ou do site que não é da administradora: some do Como falar (dá para desfazer)
+  document.addEventListener("click", async (ev) => {
+    const b = ev.target.closest?.('[data-acao="ct-errado"],[data-acao="ct-desfazer"]'); if (!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const id = b.dataset.id, n = digitos(b.dataset.n), reg = S.fx.cache.get(id); if (!reg || !n) return;
+    b.disabled = true;
+    if (b.dataset.acao === "ct-errado") {
+      const { error } = await sb.from("numeros_errados").insert({ ficha_id: id, numero: n, usuario_nome: S.perfil?.nome || null });
+      if (error && error.code !== "23505") { console.error(error); b.disabled = false; toast("Não deu para tirar o número agora. Tente de novo."); return; }
+      reg.errados = [...(reg.errados || []).filter((e) => e.numero !== n), { numero: n, usuario_nome: S.perfil?.nome, criado_em: new Date().toISOString() }];
+      toast(`${fmtTel(n)} marcado como errado. Saiu da lista.`);
+    } else {
+      const { error } = await sb.from("numeros_errados").delete().eq("ficha_id", id).eq("numero", n);
+      if (error) { console.error(error); b.disabled = false; toast("Não deu para desfazer agora. Tente de novo."); return; }
+      reg.errados = (reg.errados || []).filter((e) => e.numero !== n);
+    }
+    atualizarCanais(id);
+  }, true);
   /* ---- Telefone do Google Meu Negócio: buscado uma vez por ficha (função telefone-google) e mostrado em 1º no Como falar */
   async function buscarGoogle(fichaId, reg, refazer) {
     reg.googleBuscando = true; reg.googleErro = ""; atualizarCanais(fichaId);
@@ -364,13 +382,16 @@
     const reg = S.fx.cache.get(f.id), g = reg?.google;
     const { tels: todos, mails } = canaisDaFicha(f, emp, contatos);
     const gn = g && g.status === "ok" ? nacional(g.telefone) : "";
-    const tels = gn ? todos.filter((t) => t.n.slice(-10) !== gn.slice(-10)) : todos;
+    const errados = reg?.errados || [], ehErrado = (n) => errados.some((e) => e.numero.slice(-10) === n.slice(-10));
+    const tels = (gn ? todos.filter((t) => t.n.slice(-10) !== gn.slice(-10)) : todos).filter((t) => !ehErrado(t.n));
+    const podeMarcar = f.usuario_id === S.user?.id || S.perfil?.papel === "admin" || S.perfil?.funcao === "gestor";
+    const btErrado = (t) => (podeMarcar && (t.origem === "cnpj" || t.origem === "site") ? `<button type="button" class="ct-errado" data-acao="ct-errado" data-id="${f.id}" data-n="${esc(t.n)}" title="Não é desta administradora: tirar da lista" aria-label="Marcar ${esc(fmtTel(t.n))} como número errado">✕</button>` : "");
     const tag = (o, mail) => `<span class="ct-tag">${o === "site" ? "site" : o === "contato" ? "contato" : o === "cnpj" ? "CNPJ" : o === "resp" ? "responsável" : "ficha"}</span>`;
     const vazio = '<span class="ct-slot" aria-hidden="true"></span>';
     const quem = (x) => (x.quem ? `<span class="ct-quem">${esc(x.quem)}${x.cargo ? ` · ${esc(x.cargo)}` : ""}</span>` : "");
     // cada linha: valor e etiqueta à esquerda; dois lugares fixos de botão à direita (WhatsApp | Ligar ou E-mail)
     const linhaTel = (t) => `<li class="ct-linha"><span class="ct-valor"><b class="num">${esc(fmtTel(t.n))}</b>${t.origem === "cnpj" ? "" : tag(t.origem)}${quem(t)}</span>
-      <span class="ct-acoes">${t.wpp ? botaoWpp(t.n, t.quem || f.nome, "ct-bt") : vazio}${botaoLigar(t.n, t.quem || f.nome, "ct-bt")}</span></li>`;
+      <span class="ct-acoes">${t.wpp ? botaoWpp(t.n, t.quem || f.nome, "ct-bt") : vazio}${botaoLigar(t.n, t.quem || f.nome, "ct-bt")}${btErrado(t)}</span></li>`;
     const linhaMail = (m) => `<li class="ct-linha"><span class="ct-valor"><b class="ct-mail">${esc(m.email)}</b>${m.origem === "cnpj" ? "" : tag(m.origem, true)}${quem(m)}</span>
       <span class="ct-acoes">${botaoEmail(m.email, m.quem || f.nome, "ct-bt")}</span></li>`;
     const ehCnpj = (x) => x.origem === "cnpj";
@@ -383,7 +404,8 @@
       ${(prim.length || cnpj.length) && blocoGoogle(f, g, reg) ? '<div class="ct-grupo"><span>Outros números</span></div>' : ""}
       ${prim.length ? `<ul class="ct-lista">${prim.join("")}</ul>` : ""}
       ${cnpj.length ? `<div class="ct-grupo"><span>Cadastro do CNPJ</span><i>pode ser da contabilidade</i></div><ul class="ct-lista">${cnpj.join("")}</ul>` : ""}
-      ${!prim.length && !cnpj.length && !gn ? `<p class="ct-nada">Nenhum número ou e-mail ainda.</p>` : ""}</div>`;
+      ${!prim.length && !cnpj.length && !gn ? `<p class="ct-nada">Nenhum número ou e-mail ainda.</p>` : ""}
+      ${errados.length ? `<p class="ct-errados"><span>Marcados como errados:</span> ${errados.map((e) => `<s class="num">${esc(fmtTel(e.numero))}</s>${podeMarcar ? `<button type="button" class="ct-desfazer" data-acao="ct-desfazer" data-id="${f.id}" data-n="${esc(e.numero)}">desfazer</button>` : ""}`).join(" · ")}</p>` : ""}</div>`;
   }
   function atualizarCanais(fichaId) {
     const el = document.getElementById("mc-canais-" + fichaId), f = S.lg.fichaPorId?.get(fichaId), reg = S.fx.cache.get(fichaId);
@@ -7012,7 +7034,8 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       sb.from("tarefas").select(COLS_TAREFA).eq("ficha_id", fichaId).order("prazo", { ascending: true, nullsFirst: false }).then(dados),
       sb.from("contatos").select(COLS_CONTATO).eq("ficha_id", fichaId).order("nome").then(dados),
       sb.from("google_fones").select("*").eq("ficha_id", fichaId).maybeSingle().then((r) => r.data || null, () => null),
-    ]).then(([emp, t, c, g]) => { reg.emp = emp; reg.tarefas = t; reg.contatos = c; reg.google = g; reg.estado = "ok"; if (!g) buscarGoogle(fichaId, reg); if (cnpj) revisarDonosReceita(fichaId, cnpj, emp); }, (e) => { console.error(e); reg.estado = "erro"; C.delete(fichaId); })
+      sb.from("numeros_errados").select("numero,usuario_nome,criado_em").eq("ficha_id", fichaId).then((r) => r.data || [], () => []),
+    ]).then(([emp, t, c, g, ne]) => { reg.emp = emp; reg.tarefas = t; reg.contatos = c; reg.google = g; reg.errados = ne; reg.estado = "ok"; if (!g) buscarGoogle(fichaId, reg); if (cnpj) revisarDonosReceita(fichaId, cnpj, emp); }, (e) => { console.error(e); reg.estado = "erro"; C.delete(fichaId); })
       .finally(() => { atualizarPainelFx(fichaId); atualizarCanais(fichaId); atualizarPessoas(fichaId); atualizarDonos(fichaId); });
     return reg;
   }
