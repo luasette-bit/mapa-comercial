@@ -712,3 +712,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v193 — Raio-X: cidade do print lida de verdade
 - A leitura do endereço do cartão do Google pegava a cidade só no formato "Rua, 12 - Cidade - UF"; com bairro antes ("Rua, 12 - Bairro, Cidade - UF, CEP", o formato normal do Google) a cidade ficava vazia e a busca parava em "Coloque a cidade". Agora a cidade é o trecho logo antes de " - UF" (UF conferida), mesmo com o endereço quebrado em duas linhas ou sem o rótulo "Endereço:".
 - Se ainda assim não achar a cidade e o print tiver CEP, a cidade vem do CEP (BrasilAPI).
+
+## v194 — Raio-X lê melhor o nome do print
+- Nome do cartão do Google: vale primeiro a linha logo acima da nota ("3,8 ★★★★ 60 avaliações"); o texto do logo não engana mais.
+- Letras soltas viram sigla ("J H I" = "JHI") dos dois lados da comparação.
+- Palavras comuns (consultoria, imobiliária, administradora, condomínios…) não bastam para dizer que é parecida: sem uma palavra que diferencie, não lista empresas aleatórias e avisa para digitar o nome completo.

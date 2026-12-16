@@ -9587,12 +9587,16 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   const RX_GENERICAS = new Set(("ltda me epp eireli sa s a ss slu cia de da do das dos e em o a the administracao administracoes administradora administradoras adm adms admin "
     + "condominio condominios condominial condominiais condom predial prediais imoveis imovel imobiliaria imobiliarias bens servicos servico gestao gestora assessoria consultoria "
     + "sindico sindicos sindica profissional empreendimentos negocios solucoes grupo empresa empresarial").split(" "));
-  const rxPalavras = (s) => norm(s).replace(/&/g, " e ").replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
+  // v194: letras soltas seguidas viram uma sigla ("J H I" = "jhi", "J.H.I." = "jhi")
+  const rxPalavras = (s) => norm(s).replace(/&/g, " e ").replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean)
+    .reduce((acc, w, i, arr) => { const solta = (x) => x && x.length === 1 && /[a-z]/.test(x) && x !== "e" && x !== "a" && x !== "o";
+      if (solta(w) && (solta(arr[i - 1]) || solta(arr[i + 1]))) { if (solta(arr[i - 1]) && acc._s) acc[acc.length - 1] += w; else acc.push(w); acc._s = true; } else { acc.push(w); acc._s = false; } return acc; }, []).filter(Boolean);
   // 0 a 1: quanto do nome digitado aparece no nome da empresa (as palavras que diferenciam valem mais)
   function rxNota(q, r) {
     const alvo = rxPalavras(`${r.razao_social || ""} ${r.nome_fantasia || r.nome || ""}`); if (!alvo.length) return 0;
-    const todas = rxPalavras(q).filter((w) => w.length >= 2), nucleo = todas.filter((w) => !RX_GENERICAS.has(w) && w.length >= 3);
-    const usa = nucleo.length ? nucleo : todas; if (!usa.length) return 0;
+    const todas = rxPalavras(q).filter((w) => w.length >= 2), nucleo = todas.filter((w) => !RX_GENERICAS.has(w));
+    // v194: nome só com palavras comuns ("Consultoria Imobiliária") não identifica ninguém
+    const usa = nucleo; if (!usa.length) return 0;
     const tem = (w) => alvo.some((a) => a === w || (w.length >= 4 && (a.startsWith(w) || w.startsWith(a) && a.length >= 4)));
     let n = usa.filter(tem).length / usa.length;
     if (nucleo.length && todas.length > nucleo.length) n = n * .85 + .15 * (todas.filter(tem).length / todas.length);
@@ -9670,6 +9674,8 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       rows = (await sb.from("mapa").select(RX_COLS).eq("cnpj", cnpj).limit(1)).data || [];
     }
     let fonte = false;
+    if (!cnpj && !porTel && !rows.length && p.nome && !rxPalavras(p.nome).some((w) => w.length >= 2 && !RX_GENERICAS.has(w)))
+      return { status: "nada", msg: `O nome "${p.nome}" só tem palavras que quase toda empresa tem, então não dá para saber qual é. Digite o nome completo na aba "Nome e cidade".` };
     if (!cnpj && !porTel && !(rows[0]?.nota >= 1) && p.cidade) {
       if (!p.uf) return { status: rows.length ? "parecidas" : "nada", cands: rows, msg: rows.length ? "" : "Coloque a UF junto da cidade (ex.: Mongaguá/SP) para eu procurar na Receita." };
       const f = await rxNaFonte(p.nome, p.cidade, p.uf, avisar);
@@ -9723,8 +9729,10 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       if (m) { cidade = m[1].trim(); uf = RX_ESTADOS.get(norm(m[2])) || ""; }
     }
     const ruim = (l) => /:|avalia|ver fotos|ver por fora|rotas|^site\b|hor[aá]rio|aberto|fecha|reabre|escrit[oó]rio da empresa|google/i.test(l) || (l.replace(/[^0-9]/g, "").length > l.length / 3);
-    let nome = linhas.find((l) => !ruim(l) && l.length <= 70 && /administra|condom|\badm\b|im[oó]ve|imobili|s[ií]ndic|gest[aã]o|predial/i.test(l)) || "";
-    if (!nome) { const i = linhas.findIndex((l) => /^\d[,.]\d\b/.test(l)); if (i > 0 && !ruim(linhas[i - 1])) nome = linhas[i - 1]; }
+    // v194: no cartão do Google o nome fica logo acima da nota ("3,8 ★★★★ 60 avaliações"); o texto do logo vem antes e engana
+    let nome = "";
+    { const i = linhas.findIndex((l) => /^\d[,.]\d\b/.test(l)); if (i > 0 && !ruim(linhas[i - 1]) && /[a-zà-ú]{2}/i.test(linhas[i - 1])) nome = linhas[i - 1]; }
+    if (!nome) nome = linhas.find((l) => !ruim(l) && l.length <= 70 && /administra|condom|\badm\b|im[oó]ve|imobili|s[ií]ndic|gest[aã]o|predial/i.test(l)) || "";
     if (!nome) nome = linhas.filter((l) => !ruim(l) && /[a-zà-ú]{3}/i.test(l)).slice(0, 6).sort((a, b) => b.length - a.length)[0] || "";
     const cep = (tudo.match(/\b(\d{5})-?(\d{3})\b/) || []).slice(1).join("");
     return { nome: nome.replace(/[^\wÀ-ú&.'\- ]+/g, "").trim(), tel, cidade, uf, endereco, cep };
