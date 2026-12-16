@@ -708,3 +708,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v192 — Número errado no Como falar
 - Números que vêm do cadastro do CNPJ (Receita) ou do site ganham o botão ✕ ("Não é desta administradora"): o número sai da lista daquela ficha e fica em "Marcados como errados", com **desfazer**. Números da própria ficha e dos contatos continuam sendo corrigidos em Editar cadastro.
 - Banco: tabela `numeros_errados` (ficha_id, numero; só o dono da ficha ou a gestão marcam e desfazem).
+
+## v193 — Raio-X: cidade do print lida de verdade
+- A leitura do endereço do cartão do Google pegava a cidade só no formato "Rua, 12 - Cidade - UF"; com bairro antes ("Rua, 12 - Bairro, Cidade - UF, CEP", o formato normal do Google) a cidade ficava vazia e a busca parava em "Coloque a cidade". Agora a cidade é o trecho logo antes de " - UF" (UF conferida), mesmo com o endereço quebrado em duas linhas ou sem o rótulo "Endereço:".
+- Se ainda assim não achar a cidade e o print tiver CEP, a cidade vem do CEP (BrasilAPI).

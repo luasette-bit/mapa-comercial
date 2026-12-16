@@ -9698,20 +9698,26 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     return rxOcr;
   }
   const RX_ESTADOS = new Map(UFS.map(([s, n]) => [norm(n), s]));
+  const RX_UFS = new Set(UFS.map(([s]) => s));
   function rxLerTexto(txt) {
     const linhas = String(txt || "").split(/\n+/).map((l) => l.replace(/[|•·]+/g, " ").replace(/\s+/g, " ").trim()).filter((l) => l.length > 2);
     const tudo = linhas.join("\n");
     const tm = tudo.match(/\(?\b(\d{2})\)?\s*(9?\d{4})\s*[-.\s]?\s*(\d{4})\b/);
     const tel = tm ? rxFone(tm[1] + tm[2] + tm[3]) : "";
     let cidade = "", uf = "", endereco = "";
+    // v193: a cidade é o trecho logo antes de " - UF", depois da última vírgula ou traço
+    // (o Google escreve "Rua X, 12 - Bairro, Cidade - UF, CEP"; o bairro antes da cidade não atrapalha mais)
+    const cidadeUf = (txt) => { let m, ult = null; const re = /(?:^|[,\-–])\s*([A-Za-zÀ-ú' .]{2,}?)\s*[-–\/]\s*([A-Z]{2})\b(?![A-Za-zÀ-ú])/g; while ((m = re.exec(txt))) if (RX_UFS.has(m[2]) && !/^\s*\d/.test(m[1])) ult = m; return ult ? { cidade: ult[1].trim(), uf: ult[2], i: ult.index } : null; };
     const end = linhas.find((l) => /^endere[cç]o/i.test(l));
     if (end) {
       endereco = end.replace(/^endere[cç]o\s*:?\s*/i, "");
-      const i = linhas.indexOf(end), cont = linhas[i + 1] && /\d{5}-?\d{3}/.test(linhas[i + 1]) ? " " + linhas[i + 1] : "";
-      const m = (endereco + cont).match(/-\s*([A-Za-zÀ-ú' .]+?)\s*-\s*([A-Z]{2})\b/);
-      if (m) { cidade = m[1].trim(); uf = m[2]; }
-      endereco = endereco.replace(/,?\s*\d{5}-?\d{3}.*$/, "").replace(/,?\s*[A-Za-zÀ-ú' .]+\s*-\s*[A-Z]{2}\b.*$/, "").trim();
+      const i = linhas.indexOf(end), cont = linhas[i + 1] && /\d{5}-?\d{3}|\b[A-Z]{2}\b/.test(linhas[i + 1]) ? " " + linhas[i + 1] : "";
+      const c = cidadeUf(endereco + cont);
+      if (c) { cidade = c.cidade; uf = c.uf; if (c.i < endereco.length) endereco = endereco.slice(0, c.i); }
+      endereco = endereco.replace(/,?\s*\d{5}-?\d{3}.*$/, "").replace(/[,\s]+$/, "").trim();
     }
+    // sem a linha "Endereço:" (o leitor às vezes perde o rótulo): procura "Cidade - UF" no texto todo
+    if (!cidade) { const c = cidadeUf(linhas.filter((l) => !/\d{4,}\s*-\s*\d{4}/.test(l)).join(", ")); if (c) { cidade = c.cidade; uf = c.uf; } }
     if (!cidade) {
       const m = tudo.match(/\bem\s+([A-ZÀ-Ú][A-Za-zÀ-ú' ]+?),\s*([A-Za-zÀ-ú ]+?)\s*(?:\n|$)/);
       if (m) { cidade = m[1].trim(); uf = RX_ESTADOS.get(norm(m[2])) || ""; }
@@ -9720,7 +9726,8 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     let nome = linhas.find((l) => !ruim(l) && l.length <= 70 && /administra|condom|\badm\b|im[oó]ve|imobili|s[ií]ndic|gest[aã]o|predial/i.test(l)) || "";
     if (!nome) { const i = linhas.findIndex((l) => /^\d[,.]\d\b/.test(l)); if (i > 0 && !ruim(linhas[i - 1])) nome = linhas[i - 1]; }
     if (!nome) nome = linhas.filter((l) => !ruim(l) && /[a-zà-ú]{3}/i.test(l)).slice(0, 6).sort((a, b) => b.length - a.length)[0] || "";
-    return { nome: nome.replace(/[^\wÀ-ú&.'\- ]+/g, "").trim(), tel, cidade, uf, endereco };
+    const cep = (tudo.match(/\b(\d{5})-?(\d{3})\b/) || []).slice(1).join("");
+    return { nome: nome.replace(/[^\wÀ-ú&.'\- ]+/g, "").trim(), tel, cidade, uf, endereco, cep };
   }
   async function rxLerPrint(arquivo) {
     const R = S.rx;
@@ -9731,6 +9738,11 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       await rxCarregarOcr();
       const { data } = await window.Tesseract.recognize(arquivo, "por", { logger: (m) => { if (m.status === "recognizing text" && S.rx.print) { S.rx.print.prog = Math.round(m.progress * 100); const el = $("#rx-prog"); if (el) el.textContent = `${S.rx.print.prog}%`; } } });
       const c = rxLerTexto(data.text);
+      // v193: ainda sem cidade, mas com CEP no print: a cidade vem do CEP (BrasilAPI, gratuito)
+      if (!c.cidade && c.cep) {
+        const z = await fetch(`https://brasilapi.com.br/api/cep/v1/${c.cep}`, { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (z?.city && RX_UFS.has(z.state)) { c.cidade = z.city; c.uf = z.state; }
+      }
       R.print.lendo = false; R.print.campos = c;
       if (!c.nome && !c.tel) { R.erro = ""; R.etapa = ""; R.print.falhou = true; rxPintar(); return; }
       R.nome = c.nome; R.cidade = c.cidade ? `${c.cidade}${c.uf ? "/" + c.uf : ""}` : "";
