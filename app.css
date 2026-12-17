@@ -4698,6 +4698,8 @@ a.opf-bt:hover { filter: brightness(.96); }
 .cw-lapis svg { width: 15px; height: 15px; }
 .cw-parou { display: flex; align-items: center; gap: 10px; margin: -4px 0 16px; padding: 10px 14px; border-radius: 12px; background: var(--roxo-fundo); border: 1px solid var(--roxo-borda); color: var(--roxo); font-size: 13px; }
 .cw-parou svg { width: 18px; height: 18px; flex: none; }
+.cw-parou.cw-info { background: #E9F6EE; border-color: #BFE3CC; color: #1E7A46; }
+.cw-parou.cw-info svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .cw-trilho { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .cw-c { --c: #9AA6BC; --x: -999px; --y: -999px; position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 16px; background: #fff; border: 1px solid var(--linha); }
 .cw-c::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(240px circle at var(--x) var(--y), color-mix(in srgb, var(--c) 12%, transparent), transparent 70%); }

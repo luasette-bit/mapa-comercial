@@ -3932,16 +3932,26 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const num = r?.whatsapp || f.whatsapp || cwCelular(f.numero_responsavel) || emp?.whatsapp || "";
     return { nome, num, salvo: !!r?.whatsapp, origem: r?.whatsapp ? "" : f.whatsapp ? "WhatsApp da ficha" : cwCelular(f.numero_responsavel) ? "celular do responsável" : emp?.whatsapp ? "WhatsApp do site" : "" };
   }
-  // a cadência para quando a adm agenda demo, vira sem interesse/follow-up semestral ou fecha contrato
+  // demo da ficha: "agendada" (marcada para hoje ou depois, ou sem data) ou "feita" (realizada ou com a data já passada)
+  function cwDemo(f) {
+    const temDemo = f.funil === "demonstracao" || ["demo_agendada", "demo_realizada"].includes(f.etapa);
+    if (!temDemo) return null;
+    const dia = f.demo_em ? diaDe(f.demo_em) : null;
+    if (f.etapa === "demo_agendada" && (!dia || dia >= hojeISO())) return { tipo: "agendada", dia };
+    return { tipo: "feita", dia };
+  }
+  // a cadência para quando a adm tem demo marcada para frente, vira sem interesse/follow-up semestral ou fecha contrato.
+  // Demo que já aconteceu não trava: dá para reenviar o material pelo WhatsApp.
   function cwParada(f, r) {
-    if (r?.parada_motivo) return r.parada_motivo;
+    const dm = cwDemo(f);
+    if (r?.parada_motivo) return r.parada_motivo === "demo" && dm?.tipo !== "agendada" ? "demo_feita" : r.parada_motivo;
     if (f.funil === "contrato" || f.etapa === "contrato") return "contrato";
-    if (f.funil === "demonstracao" || ["demo_agendada", "demo_realizada"].includes(f.etapa)) return "demo";
+    if (dm?.tipo === "agendada") return "demo";
     if (f.funil === "sem_interesse") return "sem_interesse";
     if (f.funil === "follow_semestral") return "follow";
     return null;
   }
-  const CW_MOTIVO = { demo: "demo agendada", contrato: "contrato fechado", sem_interesse: "sem interesse", follow: "follow-up semestral" };
+  const CW_MOTIVO = { demo: "demo agendada", demo_feita: "demo realizada", contrato: "contrato fechado", sem_interesse: "sem interesse", follow: "follow-up semestral" };
   const CW_IC = {
     wpp: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.2-1.4A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3.1.8.8-3-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1.1 2.7.1.2 1.8 2.8 4.5 3.9 1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>',
     copiar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
@@ -3956,7 +3966,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const r = C.mapa.get(f.id), feitos = [r?.c1_em, r?.c2_em, r?.c3_em].filter(Boolean).length;
     const parada = feitos < 3 ? cwParada(f, r) : null, Q = cwQuem(f), conclu = feitos === 3;
     if (!C.carregado) return `<section class="cw" id="cw-${f.id}" data-ficha="${f.id}" aria-label="Cadência WhatsApp"><div class="cw-topo"><div class="cw-tit"><span class="cw-ic">${CW_IC.wpp}</span><div><h3>Cadência WhatsApp</h3><p>carregando…</p></div></div></div></section>`;
-    const editando = !ro && (C.editar === f.id || (!Q.num && !parada && !conclu));
+    const editando = !ro && (C.editar === f.id || !Q.num);
     const quem = editando ? `<form class="cw-quem" data-cw-form="${f.id}">
         <label>Falando com<input class="input" name="nome" value="${esc(Q.nome)}" placeholder="Nome da pessoa" maxlength="60"></label>
         <label>WhatsApp<input class="input cw-num" name="num" value="${esc(Q.num)}" placeholder="(DDD) 9 0000-0000" inputmode="tel" maxlength="20"></label>
@@ -3991,9 +4001,13 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
         ${ultimo ? `<button type="button" class="cw-desfazer" data-cw="desfazer" data-ficha="${f.id}" data-i="${i}">Marquei sem querer? Desfazer</button>` : ""}
       </article>`;
     };
-    const podeRecomecar = !ro && feitos && (conclu || ["sem_interesse", "follow"].includes(parada)) && !["demo", "contrato"].includes(cwParada(f, null) || "");
-    const aviso = parada && feitos ? `<div class="cw-parou">${CW_IC.pausa}<span><b>Cadência parada no ${feitos}º contato</b> · ${CW_MOTIVO[parada]}${parada === "demo" && f.demo_em ? ` para ${cwDiaTxt(diaDe(f.demo_em))}` : ""}. Nada mais é enviado nem agendado.</span></div>`
-      : parada ? `<div class="cw-parou">${CW_IC.pausa}<span><b>Sem cadência para esta administradora</b> · ${CW_MOTIVO[parada]}.</span></div>` : "";
+    const podeRecomecar = !ro && ((feitos && (conclu || ["sem_interesse", "follow"].includes(parada))) || parada === "demo_feita") && !["demo", "contrato"].includes(cwParada(f, null) || "");
+    const dm = cwDemo(f), dmDia = dm?.dia ? ` em ${dm.dia.slice(8, 10)}/${dm.dia.slice(5, 7)}` : "";
+    const motivo = (p) => p === "demo" ? `demo agendada${dm?.dia ? ` para ${cwDiaTxt(dm.dia)}` : ""}` : p === "demo_feita" ? `demo realizada${dmDia}` : CW_MOTIVO[p];
+    const aviso = parada && feitos ? `<div class="cw-parou">${CW_IC.pausa}<span><b>Cadência parada no ${feitos}º contato</b> · ${motivo(parada)}. ${parada === "demo_feita" ? "Para reenviar o material, use Recomeçar a cadência aqui embaixo." : "Nada mais é enviado nem agendado."}</span></div>`
+      : parada === "demo_feita" ? `<div class="cw-parou">${CW_IC.pausa}<span><b>Cadência parada</b> · ${motivo(parada)}. Para reenviar o material, use Recomeçar a cadência aqui embaixo.</span></div>`
+      : parada ? `<div class="cw-parou">${CW_IC.pausa}<span><b>Sem cadência para esta administradora</b> · ${motivo(parada)}.</span></div>`
+      : dm?.tipo === "feita" && !conclu ? `<div class="cw-parou cw-info">${CW_IC.ok}<span><b>Demo realizada${dmDia}</b> · a cadência continua liberada para reenviar o material.</span></div>` : "";
     return `<section class="cw" id="cw-${f.id}" data-ficha="${f.id}" aria-label="Cadência WhatsApp">
       <div class="cw-topo">
         <div class="cw-tit"><span class="cw-ic">${CW_IC.wpp}</span><div><h3>Cadência WhatsApp</h3><p>${conclu ? "Os 3 contatos foram feitos." : "3 contatos, um por semana, só em dias úteis."}</p></div></div>

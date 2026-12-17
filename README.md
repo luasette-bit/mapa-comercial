@@ -717,3 +717,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Nome do cartão do Google: vale primeiro a linha logo acima da nota ("3,8 ★★★★ 60 avaliações"); o texto do logo não engana mais.
 - Letras soltas viram sigla ("J H I" = "JHI") dos dois lados da comparação.
 - Palavras comuns (consultoria, imobiliária, administradora, condomínios…) não bastam para dizer que é parecida: sem uma palavra que diferencie, não lista empresas aleatórias e avisa para digitar o nome completo.
+
+## v195 — Cadência WhatsApp depois de demo realizada
+- A demo só para a cadência quando está agendada para hoje ou depois (ou agendada sem data). Demo realizada, ou agendada com a data já passada, não trava: dá para reenviar o material pelo WhatsApp.
+- O aviso mostra a situação certa: "demo agendada para qua, 23/12" ou "Demo realizada em 23/07" (verde, com a cadência liberada). A data vem de `fichas.demo_em`.
+- Cadência que o gatilho `registro_para_cadencia` parou por demo, quando a demo já passou, aparece como "demo realizada" e ganha o botão "Recomeçar a cadência", mesmo sem nenhum contato feito.
+- Nome e WhatsApp ("Falando com") sempre podem ser preenchidos ou trocados, mesmo com a cadência parada ou concluída.
