@@ -727,3 +727,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v196 — Login vencido se renova sozinho
 - Quando o banco responde 401 (login vencido, por exemplo depois de a aba ficar aberta muito tempo ou o computador entrar em suspensão), o app renova a sessão e repete o pedido, sem mostrar erro. Vale para todas as telas, porque fica no cliente do Supabase (`global.fetch` → `fetchComLogin`).
 - Vários pedidos ao mesmo tempo esperam uma renovação só. Pedidos do próprio login (`/auth/v1/`) não passam por isso. Se a renovação falhar (login realmente encerrado), o erro aparece como antes.
+
+## v197 — Pesquisa na lista da cidade (Prospecções novas)
+- A busca da lista da cidade ganhou uma linha própria, larga, com ícone e a contagem do que achou ("3 encontradas").
+- Busca por palavras-chave em qualquer ordem, sem acento nem maiúscula (`pxBate`): razão social, nome fantasia, donos, bairro, endereço, cidade, e-mail, site, sistema, status e números (telefone, WhatsApp, CNPJ). Ignora pontuação: "wj" acha "W.J.". Vale junto com os filtros de status.
+- Se não achar nada na cidade aberta, mostra o que achou nas outras cidades do estado.
+- A mesma busca vale na lista de todas as cidades (Já falei, Demo…).

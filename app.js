@@ -2420,13 +2420,23 @@
           <span class="px-selo" style="background:${PX_ST[x.s][2]};color:${PX_ST[x.s][3]}">${esc(x.txt)}</span>
           <div class="px-acoes"><button type="button" class="btn btn-sec" data-acao="px-abrir" data-cnpj="${esc(r.cnpj)}">Abrir ficha</button><button type="button" class="btn btn-primario" data-acao="px-ligar" data-cnpj="${esc(r.cnpj)}">${x.s === "nunca" ? "Primeiro contato" : "Registrar contato"}</button></div></div>`;
   }
+  // busca por palavras-chave, em qualquer ordem, sem acento: todas as palavras precisam aparecer em algum lugar da empresa
+  function pxBate(x, cidade, busca) {
+    const palavras = norm(busca).split(/\s+/).filter(Boolean); if (!palavras.length) return true;
+    const r = x.r, dig = (v) => String(v || "").replace(/\D/g, "");
+    const donos = (S.socios.get(r.cnpj_basico) || []).map((d) => d.nome).join(" ");
+    const texto = norm(`${r.razao_social} ${r.nome_fantasia} ${r.nome_condominio || ""} ${r.bairro} ${r.logradouro || ""} ${cidade || ""} ${donos} ${r.email || ""} ${r.site || ""} ${r.sistema || ""} ${x.txt || ""}`);
+    const nums = `${dig(r.cnpj)} ${dig(r.telefone1)} ${dig(r.telefone2)} ${dig(r.whatsapp)}`;
+    const junto = texto.replace(/[^a-z0-9]/g, "");
+    return palavras.every((w) => texto.includes(w) || (w.replace(/[^a-z0-9]/g, "") && junto.includes(w.replace(/[^a-z0-9]/g, ""))) || (/\d/.test(w) && dig(w).length >= 3 && nums.includes(dig(w))));
+  }
   function pxListaFoco(D) {
     const P = S.px, ok = P.foco === "tentou" ? (s) => s !== "nunca" : (s) => s === P.foco;
     const todas = D.cidades.flatMap((c) => c.rows.filter((x) => ok(x.s)).map((x) => ({ ...x, cid: c.nome })));
     const faltam = todas.filter((x) => !S.socios.has(x.r.cnpj_basico)).map((x) => x.r.cnpj_basico);
     if (faltam.length && !P.socFoco) { P.socFoco = true; carregarSocios(faltam).catch((e) => console.error(e)).finally(() => { P.socFoco = false; if (S.view === "adms" && P.aba === "prosp" && P.foco) pxParcial("lista"); }); }
     let rows = todas;
-    if (P.busca) { const q = norm(P.busca); rows = rows.filter((x) => norm(`${x.r.razao_social} ${x.r.nome_fantasia} ${x.r.bairro} ${x.cid} ${(S.socios.get(x.r.cnpj_basico) || []).map((d) => d.nome).join(" ")}`).includes(q)); }
+    if (P.busca) rows = rows.filter((x) => pxBate(x, x.cid, P.busca));
     rows.sort((a, b) => (b.dia || "").localeCompare(a.dia || "") || a.cid.localeCompare(b.cid, "pt-BR"));
     const cor = PX_ST[P.foco]?.[1] || PX_ST.falei[1], volta = D.cidades.find((x) => x.k === P.cidade)?.nome;
     return `<div class="px-lcab"><div><h3><i class="px-bola" style="background:${cor}"></i>${esc(ufNome(P.uf))} · ${esc(PX_FOCO[P.foco])}</h3><div class="t13 fraco">${fmtN(todas.length)} ${todas.length === 1 ? "administradora" : "administradoras"}, de todas as cidades · as mais recentes primeiro</div></div>
@@ -2446,14 +2456,20 @@
     }
     let rows = c.rows;
     if (P.filtro !== "todas") rows = rows.filter((x) => x.s === P.filtro);
-    if (P.busca) { const q = norm(P.busca); rows = rows.filter((x) => norm(`${x.r.razao_social} ${x.r.nome_fantasia} ${x.r.bairro} ${(S.socios.get(x.r.cnpj_basico) || []).map((d) => d.nome).join(" ")}`).includes(q)); }
+    if (P.busca) rows = rows.filter((x) => pxBate(x, c.nome, P.busca));
     const vis = rows.slice(0, P.show);
+    // a busca não achou nada nesta cidade: mostra o que achou nas outras cidades do estado
+    const fora = P.busca && !rows.length ? D.cidades.filter((o) => o.k !== c.k).flatMap((o) => o.rows.filter((x) => (P.filtro === "todas" || x.s === P.filtro) && pxBate(x, o.nome, P.busca)).map((x) => ({ ...x, cid: o.nome }))) : [];
     return `<div class="px-lcab"><div><h3>${esc(c.nome)}</h3><div class="t13 fraco">${fmtN(c.n)} ${c.n === 1 ? "administradora mapeada" : "administradoras mapeadas"}</div></div>
         <div class="px-mini"><div class="px-mini-t"><span>Já falei com <b>${fmtN(c.falou)}</b> de ${fmtN(c.n)}</span><span>${pxPct(c.falou, c.n)}%</span></div>${pxBarra(c.c, c.n)}</div></div>
       <div class="px-filtros"><button type="button" class="px-fch ${P.filtro === "todas" ? "on" : ""}" data-acao="px-filtro" data-v="todas">Todas <small>${fmtN(cnt.todas)}</small></button>${["nunca", "tentei", "falei", "demo", "nao"].map((k) => `<button type="button" class="px-fch ${P.filtro === k ? "on" : ""}" data-acao="px-filtro" data-v="${k}"><i style="background:${PX_ST[k][1]}"></i>${PX_ST[k][0]} <small>${fmtN(cnt[k])}</small></button>`).join("")}
-        <input class="input px-abusca" id="px-abusca" type="search" placeholder="Buscar administradora ou dono" autocomplete="off" value="${esc(P.busca)}"></div>
+</div>
+      <div class="px-busca-adm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="input px-abusca" id="px-abusca" type="search" placeholder="Pesquisar em ${esc(c.nome)}: nome, dono, bairro, telefone, e-mail ou palavras-chave" autocomplete="off" value="${esc(P.busca)}" aria-label="Pesquisar administradoras">
+        ${P.busca ? `<span class="px-busca-n">${rows.length ? `${fmtN(rows.length)} ${rows.length === 1 ? "encontrada" : "encontradas"}` : "nenhuma aqui"}</span>` : ""}</div>
       ${vis.length ? vis.map((x) => pxLinha(x)).join("")
-        : `<div class="vazio">Nenhuma administradora com esse filtro.</div>`}
+        : fora.length ? `<div class="px-fora">Nada em ${esc(c.nome)}${P.filtro !== "todas" ? ` com o filtro ${esc(PX_ST[P.filtro][0])}` : ""}, mas achei <b>${fmtN(fora.length)}</b> em outras cidades de ${esc(ufNome(P.uf))}:</div>${fora.slice(0, 40).map((x) => pxLinha(x, x.cid)).join("")}`
+        : `<div class="vazio">${P.busca ? `Nenhuma administradora com “${esc(P.busca)}” em ${esc(ufNome(P.uf))}${P.filtro !== "todas" ? ` com o filtro ${esc(PX_ST[P.filtro][0])}` : ""}.` : "Nenhuma administradora com esse filtro."}</div>`}
       ${rows.length > vis.length ? `<button type="button" class="px-mais px-mais-l" data-acao="px-mais">Mostrar mais ${fmtN(Math.min(80, rows.length - vis.length))} (faltam ${fmtN(rows.length - vis.length)})</button>` : ""}`;
   }
   // donos (sócios da Receita): quem manda primeiro; menor de idade e cotas da própria empresa ficam de fora

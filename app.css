@@ -5043,3 +5043,12 @@ a.opf-bt:hover { filter: brightness(.96); }
 .ct-errados s { color: #8A93A5; }
 .ct-desfazer { border: 0; background: none; padding: 0; color: var(--link); font: 600 12.5px var(--f); cursor: pointer; }
 .ct-desfazer:hover { text-decoration: underline; }
+
+/* v197: busca da lista da cidade em destaque, com ícone e contagem */
+.px-busca-adm { display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-bottom: 1px solid var(--linha-clara); background: var(--branco); position: relative; }
+.px-busca-adm svg { position: absolute; left: 36px; color: var(--fraco); pointer-events: none; }
+.px-busca-adm .px-abusca { flex: 1; width: auto; margin-left: 0; height: 44px; padding-left: 42px; font-size: 15px; border-radius: 12px; }
+.px-busca-adm .px-abusca:focus { border-color: var(--azul); box-shadow: 0 0 0 3px var(--azul-claro); }
+.px-busca-n { font-size: 13px; font-weight: 600; color: var(--azul-escuro); white-space: nowrap; }
+.px-fora { padding: 14px 22px; font-size: 14px; color: var(--fraco); background: #FFF9E8; border-bottom: 1px solid var(--linha-clara); }
+@media (max-width: 700px) { .px-busca-adm { padding: 10px 14px; } .px-busca-adm svg { left: 28px; } }
