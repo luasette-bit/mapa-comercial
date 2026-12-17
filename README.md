@@ -733,3 +733,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Busca por palavras-chave em qualquer ordem, sem acento nem maiúscula (`pxBate`): razão social, nome fantasia, donos, bairro, endereço, cidade, e-mail, site, sistema, status e números (telefone, WhatsApp, CNPJ). Ignora pontuação: "wj" acha "W.J.". Vale junto com os filtros de status.
 - Se não achar nada na cidade aberta, mostra o que achou nas outras cidades do estado.
 - A mesma busca vale na lista de todas as cidades (Já falei, Demo…).
+
+## v198 — Lista da cidade com holofote e linha clicável (Prospecções novas)
+- Clicar em qualquer lugar da linha abre a ficha (Enter ou espaço também). O botão "Abrir ficha" saiu; aparece "Abrir ficha →" ao lado do nome e uma seta no hover. "Registrar contato" / "Primeiro contato" continua como botão. Selecionar o telefone para copiar não abre a ficha.
+- Holofote: a luz segue o mouse em todas as linhas ao mesmo tempo, na cor do status (`--luz`). Quadradinho com as iniciais (`pxIniciais`) na cor do status, faixa da esquerda que cresce no hover, ícones de bairro e telefone.
+- Vale para a lista da cidade e para a lista de todas as cidades (Já falei, Demo…).

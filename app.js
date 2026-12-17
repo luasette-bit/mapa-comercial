@@ -2413,13 +2413,25 @@
       ${!P.buscaCid && !soComec && l.length > 12 ? `<button type="button" class="px-mais" data-acao="px-tudo">${P.tudo ? "Mostrar menos cidades" : `Ver todas as cidades (+${fmtN(l.length - 12)})`}</button>` : ""}`;
   }
   const PX_FOCO = { falei: "Já falei", tentei: "Tentei, não falei", demo: "Demo", nao: "Sem interesse", tentou: "Já tentei contato" };
+  // iniciais da administradora para o quadradinho da linha (pula "de", "da", "e"...)
+  const pxIniciais = (nome) => { const w = norm(nome).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((p) => p && !/^(de|da|do|das|dos|e|a|o|s|ltda|me|eireli|epp)$/.test(p)); return ((w[0]?.[0] || "") + (w[1]?.[0] || w[0]?.[1] || "")).toUpperCase() || "AD"; };
+  const PX_ICO_LOCAL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+  const PX_ICO_TEL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
+  // v198: a linha inteira abre a ficha; "Registrar contato" continua separado; holofote na cor do status
   function pxLinha(x, cidade) {
-    const r = x.r, tel = r.telefone1 || r.telefone2;
-    return `<div class="px-adm"><span class="px-tira" style="background:${PX_ST[x.s][1]}"></span>
-          <div class="px-adm-tx"><div class="px-adm-n">${esc(nomeEmp(r))}${cidade ? ` <span class="px-adm-cid">${esc(cidade)}</span>` : ""}</div>${pxDonosHtml(r)}<div class="px-adm-i">${r.bairro ? `<span>${esc(titulo(r.bairro))}</span>` : ""}${tel ? `<span>☎ ${esc(tel)}</span>` : `<span>sem telefone</span>`}${r.whatsapp ? "<span>WhatsApp</span>" : ""}</div></div>
-          <span class="px-selo" style="background:${PX_ST[x.s][2]};color:${PX_ST[x.s][3]}">${esc(x.txt)}</span>
-          <div class="px-acoes"><button type="button" class="btn btn-sec" data-acao="px-abrir" data-cnpj="${esc(r.cnpj)}">Abrir ficha</button><button type="button" class="btn btn-primario" data-acao="px-ligar" data-cnpj="${esc(r.cnpj)}">${x.s === "nunca" ? "Primeiro contato" : "Registrar contato"}</button></div></div>`;
+    const r = x.r, tel = r.telefone1 || r.telefone2, nome = nomeEmp(r);
+    return `<div class="px-adm px-adm-${x.s}" data-acao="px-abrir" data-cnpj="${esc(r.cnpj)}" role="link" tabindex="0" aria-label="Abrir a ficha de ${esc(nome)}">
+          <span class="px-mono" aria-hidden="true">${esc(pxIniciais(nome))}</span>
+          <div class="px-adm-tx"><div class="px-adm-n">${esc(nome)}${cidade ? ` <span class="px-adm-cid">${esc(cidade)}</span>` : ""}<span class="px-adm-abrir" aria-hidden="true">Abrir ficha →</span></div>${pxDonosHtml(r)}<div class="px-adm-i">${r.bairro ? `<span>${PX_ICO_LOCAL}${esc(titulo(r.bairro))}</span>` : ""}${tel ? `<span>${PX_ICO_TEL}${esc(tel)}</span>` : `<span>sem telefone</span>`}${r.whatsapp ? '<span class="px-adm-wa">WhatsApp</span>' : ""}</div></div>
+          <span class="px-selo">${esc(x.txt)}</span>
+          <div class="px-acoes"><button type="button" class="btn btn-primario" data-acao="px-ligar" data-cnpj="${esc(r.cnpj)}">${x.s === "nunca" ? "Primeiro contato" : "Registrar contato"}</button><span class="px-seta" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 6 6 6-6 6"/></svg></span></div></div>`;
   }
+  // holofote das linhas: a luz segue o mouse em todas as linhas visíveis ao mesmo tempo
+  let pxLuz = 0;
+  app.addEventListener("pointermove", (ev) => { const l = ev.target.closest?.("#px-lista"); if (!l || pxLuz) return; const x = ev.clientX, y = ev.clientY;
+    pxLuz = requestAnimationFrame(() => { pxLuz = 0; for (const c of l.querySelectorAll(".px-adm")) { const r = c.getBoundingClientRect(); if (r.bottom < y - 500 || r.top > y + 500) continue; c.style.setProperty("--mx", x - r.left + "px"); c.style.setProperty("--my", y - r.top + "px"); } }); }, { passive: true });
+  // Enter ou espaço na linha abre a ficha
+  app.addEventListener("keydown", (ev) => { const l = ev.target; if (!l.classList?.contains("px-adm") || (ev.key !== "Enter" && ev.key !== " ")) return; ev.preventDefault(); l.click(); });
   // busca por palavras-chave, em qualquer ordem, sem acento: todas as palavras precisam aparecer em algum lugar da empresa
   function pxBate(x, cidade, busca) {
     const palavras = norm(busca).split(/\s+/).filter(Boolean); if (!palavras.length) return true;
@@ -2497,6 +2509,7 @@
   }
   app.addEventListener("click", async (ev) => {
     const b = ev.target.closest("[data-acao]"); if (!b || !b.dataset.acao.startsWith("px-")) return;
+    if (b.classList.contains("px-adm") && String(getSelection?.() || "")) return; // selecionando o telefone para copiar: não abre a ficha
     const P = S.px, v = b.dataset.v;
     switch (b.dataset.acao) {
       case "px-aba": P.aba = v; pxGuardar(); render(); break;
@@ -2512,7 +2525,8 @@
       case "px-mais": P.show += 80; pxParcial("lista"); break;
       case "px-abrir": case "px-ligar": {
         const r = (P.rows || []).find((x) => x.cnpj === b.dataset.cnpj); if (!r) break;
-        b.disabled = true; await abrirFichaDaEmpresa(r); b.disabled = false;
+        if (b.dataset.ocupado) break; b.dataset.ocupado = "1"; if (b.tagName === "BUTTON") b.disabled = true;
+        try { await abrirFichaDaEmpresa(r); } finally { delete b.dataset.ocupado; if (b.tagName === "BUTTON") b.disabled = false; }
         if (b.dataset.acao === "px-ligar" && S.lg.sel) { S.lg.registrar = S.lg.sel; render(); }
         break;
       }
