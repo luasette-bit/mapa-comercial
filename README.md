@@ -757,3 +757,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v203 — Cadência WhatsApp: selo do cartão não corta
 - No topo do cartão, "1º contato" fica numa linha só e o selo ("Pronto para enviar", "Agendado"...) desce para a linha de baixo quando não cabe, em vez de ficar cortado.
+
+## v204 — Cadência WhatsApp: PDF da apresentação no 1º contato
+- O 1º contato ganhou o PDF oficial da apresentação do SCC Online (`cadencia/apresentacao-scc-online.pdf`, 26 páginas): clicar em "PDF da apresentação" abre o PDF na janela do sistema, e o botão "Baixar PDF" baixa o arquivo para enviar no WhatsApp.
+- Agora os três contatos têm o anexo no sistema.

@@ -3913,7 +3913,7 @@
      ou, se já houver contato contado da ficha no mesmo dia, junta ao registro do dia; e marca o próximo no retorno da ficha. */
   const CW_NOTA = "Cadência WhatsApp";
   const CW = [
-    { assunto: "Apresentação do SCC Online", anexo: "PDF da apresentação", icone: "pdf",
+    { assunto: "Apresentação do SCC Online", anexo: "PDF da apresentação", icone: "pdf", arquivo: "cadencia/apresentacao-scc-online.pdf?v=1", baixar: "Apresentação SCC Online.pdf",
       reg: "1º contato da cadência WhatsApp: enviei o PDF da apresentação do SCC Online com o texto das automações.",
       texto: () => `✨ Neste material, você encontrará todas nossas automações para simplificar a rotina da sua administradora, incluindo:
 
@@ -4047,7 +4047,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
         <div class="cw-bt">
           ${href ? `<a class="cw-b cw-wpp" href="${href}" target="_blank" rel="noopener">${CW_IC.wpp}WhatsApp</a>` : `<span class="cw-b cw-wpp" aria-disabled="true" title="Salve o número acima">${CW_IC.wpp}WhatsApp</span>`}
           <button type="button" class="cw-b" data-cw="copiar" data-ficha="${f.id}" data-i="${i}">${CW_IC.copiar}<span>Copiar mensagem</span></button>
-          ${P.arquivo ? `<a class="cw-b" href="${P.arquivo}" download="${esc(P.baixar || "")}">${CW_IC.img}Baixar imagem</a>` : ""}
+          ${P.arquivo ? `<a class="cw-b" href="${P.arquivo}" download="${esc(P.baixar || "")}">${CW_IC[P.icone]}${P.icone === "pdf" ? "Baixar PDF" : "Baixar imagem"}</a>` : ""}
           ${estado === "agora" && !ro ? `<button type="button" class="cw-b cw-ok" data-cw="fiz" data-ficha="${f.id}" data-i="${i}" ${C.ocupado ? "disabled" : ""}>${CW_IC.ok}Fiz o ${n}º contato</button>` : ""}
         </div>
         ${ultimo ? `<button type="button" class="cw-desfazer" data-cw="desfazer" data-ficha="${f.id}" data-i="${i}">Marquei sem querer? Desfazer</button>` : ""}
