@@ -3926,7 +3926,7 @@
 🤖 CheckPay (lançamento de despesas com Inteligência Artificial)
 
 💡 IA disponível para dúvidas e acesso rápido a informações dos clientes.` },
-    { assunto: "Fluxo financeiro e CheckPay", anexo: "Imagem do fluxo financeiro", icone: "img",
+    { assunto: "Fluxo financeiro e CheckPay", anexo: "Imagem do fluxo financeiro", icone: "img", arquivo: "cadencia/fluxo-financeiro-checkpay.png?v=1", baixar: "PRG - Fluxo financeiro CheckPay.png",
       reg: "2º contato da cadência WhatsApp: enviei a imagem do fluxo financeiro com o CheckPay.",
       texto: (n) => `Bom dia ${n}, tudo bem?
 Dando continuidade ao material que compartilhei com você, gostaria de enviar uma imagem para que conheça melhor nosso fluxo financeiro e visualize como é simples e prático realizar os processos dentro do nosso sistema, especialmente com o auxílio do CheckPay, nossa automação com Inteligência Artificial.
@@ -4040,7 +4040,8 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       return `<article class="cw-c cw-${estado}"><span class="cw-anel" aria-hidden="true"></span>
         <div class="cw-c-t"><span class="cw-n"><i>${em ? CW_IC.ok : n}</i>${n}º contato</span><span class="cw-s">${selo}</span></div>
         <p class="cw-assunto">${P.assunto}</p>
-        <span class="cw-anexo ${P.falta ? "cw-falta" : ""}">${CW_IC[P.icone]}${P.anexo}${P.falta ? " · o marketing vai mandar" : ""}</span>
+        ${P.arquivo ? `<button type="button" class="cw-anexo cw-anexo-ver" data-cw-ver="${i}" title="Abrir ${esc(P.anexo.toLowerCase())}">${CW_IC[P.icone]}<span>${P.anexo}</span><i class="cw-anexo-abrir" aria-hidden="true">Abrir</i></button>`
+          : `<span class="cw-anexo ${P.falta ? "cw-falta" : ""}">${CW_IC[P.icone]}${P.anexo}${P.falta ? " · o marketing vai mandar" : ""}</span>`}
         <span class="cw-quando">${quando}</span>${cont}
         <details class="cw-msg"><summary>Ver a mensagem</summary><pre>${esc(P.texto(Q.nome || "(nome)"))}</pre></details>
         <div class="cw-bt">
@@ -4123,6 +4124,22 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     else if (String(f.retorno_nota || "").startsWith(CW_NOTA)) await cwRetorno(id, null, null);
     derivar(); carregarAgenda(); render(); toast(`Desfeito. O ${n}º contato voltou a ficar pendente.`);
   }
+  // v202: abrir o anexo da cadência (imagem ou PDF) no próprio sistema
+  function cwVer(i) {
+    const P = CW[i]; if (!P?.arquivo) return;
+    document.querySelector(".cw-ver")?.remove();
+    const pdf = /\.pdf(\?|$)/i.test(P.arquivo), el = document.createElement("div");
+    el.className = "cw-ver"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", P.anexo);
+    el.innerHTML = `<div class="cw-ver-caixa ${pdf ? "cw-ver-pdf" : ""}"><div class="cw-ver-topo"><b>${esc(P.anexo)}</b><span>${i + 1}º contato · ${esc(P.assunto)}</span>
+        <a class="cw-ver-b" href="${P.arquivo}" download="${esc(P.baixar || "")}">${CW_IC.img}Baixar</a><button type="button" class="cw-ver-b cw-ver-x" data-cw-fechar aria-label="Fechar">✕</button></div>
+      <div class="cw-ver-corpo">${pdf ? `<iframe src="${P.arquivo}#view=FitH" title="${esc(P.anexo)}"></iframe>` : `<img src="${P.arquivo}" alt="${esc(P.anexo)}">`}</div></div>`;
+    document.body.appendChild(el); document.body.style.overflow = "hidden";
+    const fechar = () => { el.remove(); document.body.style.overflow = ""; document.removeEventListener("keydown", tecla); };
+    const tecla = (e) => { if (e.key === "Escape") fechar(); };
+    el.addEventListener("click", (e) => { if (e.target === el || e.target.closest("[data-cw-fechar]")) fechar(); });
+    document.addEventListener("keydown", tecla); el.querySelector(".cw-ver-x").focus();
+  }
+  document.addEventListener("click", (ev) => { const b = ev.target.closest?.("[data-cw-ver]"); if (b) cwVer(+b.dataset.cwVer); });
   document.addEventListener("click", async (ev) => {
     const b = ev.target.closest?.("[data-cw]"); if (!b) return;
     const id = b.dataset.ficha, acao = b.dataset.cw, i = +b.dataset.i, C = S.cw, f = cwFicha(id); if (!f) return;

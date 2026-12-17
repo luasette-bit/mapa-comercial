@@ -749,3 +749,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v201 — Cadência WhatsApp: 3º contato com a Pasta Digital
 - O 3º contato virou "Pasta Digital do condomínio" (antes "Pasta Interativa do síndico"). Saiu o aviso "o marketing vai mandar": a imagem oficial está em `cadencia/pasta-digital.png` e o cartão ganhou o botão "Baixar imagem" (campo `arquivo` em `CW`).
 - Mensagem reescrita com o que a imagem mostra: gráficos de receitas e despesas, documentos num só lugar e aprovação do síndico em poucos cliques, vista pela administradora na hora. Registros antigos continuam com o texto de antes.
+
+## v202 — Cadência WhatsApp: anexos abrem no sistema
+- 2º contato ganhou a imagem oficial do fluxo financeiro com CheckPay (`cadencia/fluxo-financeiro-checkpay.png`) e o botão "Baixar imagem".
+- Clicar no anexo do cartão (ex.: "Imagem do fluxo financeiro") abre a imagem ou o PDF numa janela no próprio sistema (`cwVer`), com Baixar e Fechar (Esc ou clique fora também fecham). Só fica clicável o anexo que tem arquivo (`arquivo` em `CW`).
+- O 1º contato (PDF da apresentação) ainda não tem arquivo no sistema.
