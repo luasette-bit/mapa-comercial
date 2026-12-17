@@ -9739,7 +9739,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     }
     let fonte = false;
     if (!cnpj && !porTel && !rows.length && p.nome && !rxPalavras(p.nome).some((w) => w.length >= 2 && !RX_GENERICAS.has(w)))
-      return { status: "nada", msg: `O nome "${p.nome}" só tem palavras que quase toda empresa tem, então não dá para saber qual é. Digite o nome completo na aba "Nome e cidade".` };
+      return { status: "nada", msg: `O nome "${p.nome}" só tem palavras que quase toda empresa tem, então não dá para achar o CNPJ por ele. Se souber o nome completo ou o CNPJ, digite na aba "Nome e cidade".` };
     if (!cnpj && !porTel && !(rows[0]?.nota >= 1) && p.cidade) {
       if (!p.uf) return { status: rows.length ? "parecidas" : "nada", cands: rows, msg: rows.length ? "" : "Coloque a UF junto da cidade (ex.: Mongaguá/SP) para eu procurar na Receita." };
       const f = await rxNaFonte(p.nome, p.cidade, p.uf, avisar);
@@ -9758,6 +9758,23 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const certo = cnpj || porTel || rows.length === 1 || fortes.length === 1;
     const escolhido = certo ? (porTel || cnpj ? rows[0] : fortes[0] || rows[0]).cnpj : null;
     return { status: certo ? "achada" : "parecidas", cands: rows.slice(0, 8), escolhido, porTel, fonte };
+  }
+
+  // v199: a Receita não achou: abre a ficha com o que veio do print ou do que foi digitado (sem CNPJ; completa depois na ficha)
+  async function rxFichaManual(q) {
+    const L = S.lg;
+    if (L.dono && L.dono !== S.user.id) { L.dono = null; L.carregado = false; }
+    if (!L.carregado) await carregarLig();
+    const tel = rxFone(q.tel), dig = rxDigitos(tel), nomeN = norm(q.nome || "");
+    // já existe ficha minha com o mesmo telefone ou o mesmo nome na mesma cidade? abre ela em vez de repetir
+    let f = L.fichas.find((x) => x.usuario_id === S.user.id && ((dig && rxDigitos(x.telefones).includes(dig)) || (nomeN && norm(x.nome) === nomeN && (!q.cidade || norm(x.cidade) === norm(q.cidade)))));
+    if (!f) {
+      const end = S.rx.print?.campos && norm(S.rx.print.campos.nome) === nomeN ? S.rx.print.campos.endereco : "";
+      const { data, error } = await sb.from("fichas").insert({ usuario_id: S.user.id, cnpj: null, nome: q.nome || tel || "Administradora", telefones: tel || null, cidade: q.cidade ? titulo(q.cidade) : null, uf: q.uf || null, endereco: end || null, origem: "Raio-X" }).select().single();
+      if (error) { console.error(error); toast("Não deu para criar a ficha. Tente de novo."); return; }
+      L.fichas.push(data); derivar(); f = data; carregarAgenda();
+    } else toast("Você já tinha uma ficha dessa administradora. Abri ela.");
+    S.view = "adms"; S.sel = null; S.selRow = null; L.sel = f.id; L.novo = false; L.busca = ""; L.etapa = "todas"; L.dadosAberto = true; render(); window.scrollTo(0, 0);
   }
 
   // ---- leitura do print (no navegador)
@@ -9795,7 +9812,14 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const ruim = (l) => /:|avalia|ver fotos|ver por fora|rotas|^site\b|hor[aá]rio|aberto|fecha|reabre|escrit[oó]rio da empresa|google/i.test(l) || (l.replace(/[^0-9]/g, "").length > l.length / 3);
     // v194: no cartão do Google o nome fica logo acima da nota ("3,8 ★★★★ 60 avaliações"); o texto do logo vem antes e engana
     let nome = "";
-    { const i = linhas.findIndex((l) => /^\d[,.]\d\b/.test(l)); if (i > 0 && !ruim(linhas[i - 1]) && /[a-zà-ú]{2}/i.test(linhas[i - 1])) nome = linhas[i - 1]; }
+    { const i = linhas.findIndex((l) => /^\d[,.]\d\b/.test(l)); if (i > 0 && !ruim(linhas[i - 1]) && /[a-zà-ú]{2}/i.test(linhas[i - 1])) {
+      nome = linhas[i - 1];
+      // v199: nome comprido quebra em duas linhas no cartão do Google ("New Prime Gestão & Consultoria" / "Condominial").
+      // Junta com a linha de cima quando a de baixo sozinha não identifica ninguém, começa minúscula ou a de cima termina em "&", "de", "e"...
+      const cima = linhas[i - 2] || "", baixo = rxPalavras(nome);
+      const quebrou = !baixo.some((w) => !RX_GENERICAS.has(w)) || /^[a-zà-ú]/.test(nome) || /(&|\b(de|da|do|das|dos|e|em))$/i.test(cima.trim());
+      if (i > 1 && quebrou && !ruim(cima) && cima.length <= 70 && /[a-zà-ú]{2}/i.test(cima)) nome = `${cima} ${nome}`;
+    } }
     if (!nome) nome = linhas.find((l) => !ruim(l) && l.length <= 70 && /administra|condom|\badm\b|im[oó]ve|imobili|s[ií]ndic|gest[aã]o|predial/i.test(l)) || "";
     if (!nome) nome = linhas.filter((l) => !ruim(l) && /[a-zà-ú]{3}/i.test(l)).slice(0, 6).sort((a, b) => b.length - a.length)[0] || "";
     const cep = (tudo.match(/\b(\d{5})-?(\d{3})\b/) || []).slice(1).join("");
@@ -9932,7 +9956,12 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const R = S.rx, res = rxResAtual();
     if (R.buscando && !R.fila.length) return `<div class="rx-res rx-esperando"><span class="rx-radar" aria-hidden="true"></span><b>${esc(R.etapa || "Procurando…")}</b><span class="fraco t13">Quando a administradora não está no sistema, a busca na Receita leva alguns segundos.</span></div>`;
     if (!res) return "";
-    if (res.status === "erro" || res.status === "nada") return `<div class="rx-res rx-vazio"><b>${res.status === "erro" ? "Não deu certo" : "Não encontrei"}</b><span>${esc(res.msg || "")}</span></div>`;
+    if (res.status === "erro" || res.status === "nada") {
+      const q = res.q || {}, pode = res.status === "nada" && !!(q.nome || q.tel);
+      return `<div class="rx-res rx-vazio"><b>${res.status === "erro" ? "Não deu certo" : "Não achei o CNPJ"}</b><span>${esc(res.msg || "")}</span>${pode ? `
+        <div class="rx-manual"><span>Mesmo assim você pode abrir a ficha com o que já tem${q.nome ? ` (<b>${esc(q.nome)}</b>${q.tel ? `, ${esc(q.tel)}` : ""}${q.cidade ? `, ${esc(q.cidade)}${q.uf ? "/" + esc(q.uf) : ""}` : ""})` : ""}. Depois é só completar o CNPJ na ficha, em "Achar dados pelo CNPJ".</span>
+        <button type="button" class="rx-principal" data-acao="rx-ficha-manual">Cadastrar e abrir ficha com esses dados</button></div>` : ""}</div>`;
+    }
     const sel = res.cands.find((x) => x.cnpj === res.escolhido);
     if (sel) return rxCartao(sel, res) + (res.cands.length > 1 ? `<details class="rx-outras"><summary>Não é esta? Ver mais ${res.cands.length - 1} parecida${res.cands.length > 2 ? "s" : ""}</summary>${rxLista(res.cands.filter((x) => x !== sel))}</details>` : "");
     return `<div class="rx-res rx-escolha"><div class="rx-escolha-cab"><b>Encontrei ${res.cands.length} parecidas</b><span class="fraco t13">Qual delas é a que você procura?</span></div>${rxLista(res.cands)}</div>`;
@@ -10029,6 +10058,11 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
         if (r && v) Object.assign(r, { sistema: v.sistema, site: v.site, site_situacao: v.site_situacao, sistema_pista: v.sistema_pista, whatsapp: v.whatsapp || r.whatsapp, sistema_em: new Date().toISOString() });
         else toast("Não deu para olhar o site agora.");
         rxPintar(false); break;
+      }
+      case "rx-ficha-manual": {
+        const res = rxResAtual(); if (!res?.q) return;
+        b.disabled = true; b.textContent = "Abrindo…";
+        await rxFichaManual(res.q); b.disabled = false; b.textContent = "Cadastrar e abrir ficha com esses dados"; break;
       }
       case "rx-ficha": {
         const r = rxAchar(b.dataset.cnpj); if (!r) return;

@@ -5092,3 +5092,7 @@ a.opf-bt:hover { filter: brightness(.96); }
   .px-seta { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { #px-lista .px-adm *, #px-lista .px-adm::before, #px-lista .px-adm::after { transition: none !important; } }
+
+/* v199: Raio-X sem CNPJ: abrir a ficha mesmo assim */
+.rx-manual { margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--linha-clara); display: flex; flex-direction: column; gap: 12px; align-items: flex-start; width: 100%; }
+.rx-manual span { color: var(--tinta); font-size: 14px; }

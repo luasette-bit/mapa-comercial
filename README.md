@@ -738,3 +738,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Clicar em qualquer lugar da linha abre a ficha (Enter ou espaço também). O botão "Abrir ficha" saiu; aparece "Abrir ficha →" ao lado do nome e uma seta no hover. "Registrar contato" / "Primeiro contato" continua como botão. Selecionar o telefone para copiar não abre a ficha.
 - Holofote: a luz segue o mouse em todas as linhas ao mesmo tempo, na cor do status (`--luz`). Quadradinho com as iniciais (`pxIniciais`) na cor do status, faixa da esquerda que cresce no hover, ícones de bairro e telefone.
 - Vale para a lista da cidade e para a lista de todas as cidades (Já falei, Demo…).
+
+## v199 — Raio-X: nome em duas linhas e ficha mesmo sem CNPJ
+- Print do Google com nome comprido quebra em duas linhas ("New Prime Gestão & Consultoria" / "Condominial"). O Raio-X junta com a linha de cima quando a linha logo acima da nota sozinha só tem palavras genéricas, começa minúscula, ou a de cima termina em "&", "de", "e"...
+- Quando não acha o CNPJ (nem no sistema, nem na lista da cidade na fonte pública), mostra "Cadastrar e abrir ficha com esses dados": cria a ficha sem CNPJ com nome, telefone, cidade/UF e endereço do print (`origem` = "Raio-X"). Se já existir ficha sua com o mesmo telefone ou o mesmo nome na cidade, abre ela. O CNPJ se completa depois na ficha ("Achar dados pelo CNPJ").
