@@ -723,3 +723,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - O aviso mostra a situação certa: "demo agendada para qua, 23/12" ou "Demo realizada em 23/07" (verde, com a cadência liberada). A data vem de `fichas.demo_em`.
 - Cadência que o gatilho `registro_para_cadencia` parou por demo, quando a demo já passou, aparece como "demo realizada" e ganha o botão "Recomeçar a cadência", mesmo sem nenhum contato feito.
 - Nome e WhatsApp ("Falando com") sempre podem ser preenchidos ou trocados, mesmo com a cadência parada ou concluída.
+
+## v196 — Login vencido se renova sozinho
+- Quando o banco responde 401 (login vencido, por exemplo depois de a aba ficar aberta muito tempo ou o computador entrar em suspensão), o app renova a sessão e repete o pedido, sem mostrar erro. Vale para todas as telas, porque fica no cliente do Supabase (`global.fetch` → `fetchComLogin`).
+- Vários pedidos ao mesmo tempo esperam uma renovação só. Pedidos do próprio login (`/auth/v1/`) não passam por isso. Se a renovação falhar (login realmente encerrado), o erro aparece como antes.

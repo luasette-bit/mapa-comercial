@@ -42,7 +42,27 @@
   const COR_TIPO = { "Administradora": "#2A3F72", "Imobiliária": "#B4410E", "Construtora": "#5B2A86", "Contabilidade": "#1E7A46" };
   const COLS = "cnpj,cnpj_basico,razao_social,nome_fantasia,matriz,situacao,data_inicio,cnae_principal,cnaes_secundarios,tipo,atividade_principal_condominio,uf,municipio,logradouro,numero,complemento,bairro,cep,telefone1,telefone2,whatsapp,whatsapp_em,email,porte,referencia_receita,atualizado_em,tel_status,tel_por,tel_em,email_status,qtd_socios,removido,exportada,nova,nota,lat,lon,geo_precisao,nome_condominio,site,site_situacao,sistema,sistema_prova,sistema_em,sistema_status,sistema_por,sistema_marcado,sistema_pista,sistema_pista_url";
 
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+  // login vencido (aba aberta muito tempo, computador em suspensão): quando o banco responde 401,
+  // renova a sessão uma vez (todos os pedidos esperam a mesma renovação) e repete o pedido com o login novo
+  let renovandoLogin = null;
+  function renovarLogin() {
+    if (!renovandoLogin) renovandoLogin = sb.auth.refreshSession()
+      .then(({ data, error }) => (error ? null : data?.session?.access_token || null))
+      .catch(() => null)
+      .finally(() => setTimeout(() => { renovandoLogin = null; }, 3000));
+    return renovandoLogin;
+  }
+  async function fetchComLogin(entrada, opcoes = {}) {
+    const resp = await fetch(entrada, opcoes);
+    const url = typeof entrada === "string" ? entrada : entrada?.url || String(entrada);
+    if (resp.status !== 401 || url.includes("/auth/v1/")) return resp;
+    const token = await renovarLogin();
+    if (!token) return resp;
+    const cab = new Headers(opcoes.headers || (entrada instanceof Request ? entrada.headers : undefined));
+    cab.set("Authorization", `Bearer ${token}`);
+    return fetch(entrada, { ...opcoes, headers: cab });
+  }
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: fetchComLogin } });
   const $ = (s, r = document) => r.querySelector(s);
   const app = $("#app");
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
