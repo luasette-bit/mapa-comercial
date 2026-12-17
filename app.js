@@ -4038,7 +4038,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       const href = Q.num ? `https://wa.me/${cwDigitos(Q.num)}` : "";
       const ultimo = em && n === feitos && !parada && !ro;
       return `<article class="cw-c cw-${estado}"><span class="cw-anel" aria-hidden="true"></span>
-        <div class="cw-c-t"><span class="cw-n"><i>${em ? CW_IC.ok : n}</i>${n}º contato</span><span class="cw-s">${selo}</span></div>
+        <div class="cw-c-t"><span class="cw-n"><i>${em ? CW_IC.ok : n}</i>${n}º contato</span>${selo === "Pronto para enviar" ? "" : `<span class="cw-s">${selo}</span>`}</div>
         <p class="cw-assunto">${P.assunto}</p>
         ${P.arquivo ? `<button type="button" class="cw-anexo cw-anexo-ver" data-cw-ver="${i}" title="Abrir ${esc(P.anexo.toLowerCase())}">${CW_IC[P.icone]}<span>${P.anexo}</span><i class="cw-anexo-abrir" aria-hidden="true">Abrir</i></button>`
           : `<span class="cw-anexo ${P.falta ? "cw-falta" : ""}">${CW_IC[P.icone]}${P.anexo}${P.falta ? " · o marketing vai mandar" : ""}</span>`}

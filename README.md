@@ -761,3 +761,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v204 — Cadência WhatsApp: PDF da apresentação no 1º contato
 - O 1º contato ganhou o PDF oficial da apresentação do SCC Online (`cadencia/apresentacao-scc-online.pdf`, 26 páginas): clicar em "PDF da apresentação" abre o PDF na janela do sistema, e o botão "Baixar PDF" baixa o arquivo para enviar no WhatsApp.
 - Agora os três contatos têm o anexo no sistema.
+
+## v205 — Cadência WhatsApp: sem o selo "Pronto para enviar"
+- O 1º contato não mostra mais o selo "Pronto para enviar" (o cartão já fica em destaque); os três cartões ficam com o topo alinhado.
