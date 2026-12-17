@@ -3931,12 +3931,12 @@
       texto: (n) => `Bom dia ${n}, tudo bem?
 Dando continuidade ao material que compartilhei com você, gostaria de enviar uma imagem para que conheça melhor nosso fluxo financeiro e visualize como é simples e prático realizar os processos dentro do nosso sistema, especialmente com o auxílio do CheckPay, nossa automação com Inteligência Artificial.
 Vou te encaminhar para conhecer melhor! 😊` },
-    { assunto: "Pasta Interativa do síndico", anexo: "Imagem da Pasta Interativa", icone: "img", falta: true,
-      reg: "3º contato da cadência WhatsApp: enviei a imagem da Pasta Interativa do síndico.",
+    { assunto: "Pasta Digital do condomínio", anexo: "Imagem da Pasta Digital", icone: "img", arquivo: "cadencia/pasta-digital.png?v=1", baixar: "PRG - Pasta Digital.png",
+      reg: "3º contato da cadência WhatsApp: enviei a imagem da Pasta Digital.",
       texto: (n) => `Bom dia ${n}, tudo bem?
-Mais transparência e autonomia para o síndico, menos burocracia para a administradora!
+Mais transparência para o síndico e menos burocracia para a administradora!
 
-Com a Pasta Interativa do SCC Online, o síndico visualiza gráficos, despesas, gastos e documentos de forma simples e didática, acompanha aprovações e se comunica diretamente com a administradora, sem precisar consultar extensos PDFs.
+Com a Pasta Digital da PRG, integrada ao SCC Online, a apresentação das pastas do condomínio fica automática: o síndico acompanha receitas e despesas em gráficos simples, encontra notas fiscais, recibos, boletos e comprovantes em um só lugar e aprova tudo em poucos cliques. E a administradora vê cada aprovação na hora, no próprio sistema.
 Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   ];
   CW.forEach((c, i) => { NOME_BOTAO["cadencia_" + (i + 1)] = `${i + 1}º contato da cadência`; });
@@ -4046,6 +4046,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
         <div class="cw-bt">
           ${href ? `<a class="cw-b cw-wpp" href="${href}" target="_blank" rel="noopener">${CW_IC.wpp}WhatsApp</a>` : `<span class="cw-b cw-wpp" aria-disabled="true" title="Salve o número acima">${CW_IC.wpp}WhatsApp</span>`}
           <button type="button" class="cw-b" data-cw="copiar" data-ficha="${f.id}" data-i="${i}">${CW_IC.copiar}<span>Copiar mensagem</span></button>
+          ${P.arquivo ? `<a class="cw-b" href="${P.arquivo}" download="${esc(P.baixar || "")}">${CW_IC.img}Baixar imagem</a>` : ""}
           ${estado === "agora" && !ro ? `<button type="button" class="cw-b cw-ok" data-cw="fiz" data-ficha="${f.id}" data-i="${i}" ${C.ocupado ? "disabled" : ""}>${CW_IC.ok}Fiz o ${n}º contato</button>` : ""}
         </div>
         ${ultimo ? `<button type="button" class="cw-desfazer" data-cw="desfazer" data-ficha="${f.id}" data-i="${i}">Marquei sem querer? Desfazer</button>` : ""}

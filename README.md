@@ -745,3 +745,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v200 — Oportunidades: Pesquisar no Google e Copiar nome
 - A ficha aberta em Oportunidades ganhou, embaixo do nome, os mesmos botões da ficha da administradora: "Pesquisar no Google" (nome - cidade - UF numa aba nova) e "Copiar nome".
+
+## v201 — Cadência WhatsApp: 3º contato com a Pasta Digital
+- O 3º contato virou "Pasta Digital do condomínio" (antes "Pasta Interativa do síndico"). Saiu o aviso "o marketing vai mandar": a imagem oficial está em `cadencia/pasta-digital.png` e o cartão ganhou o botão "Baixar imagem" (campo `arquivo` em `CW`).
+- Mensagem reescrita com o que a imagem mostra: gráficos de receitas e despesas, documentos num só lugar e aprovação do síndico em poucos cliques, vista pela administradora na hora. Registros antigos continuam com o texto de antes.
