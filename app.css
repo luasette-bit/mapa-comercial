@@ -5123,3 +5123,19 @@ a.opf-bt:hover { filter: brightness(.96); }
 .cw-c-t { flex-wrap: wrap; row-gap: 6px; }
 .cw-n { white-space: nowrap; }
 .cw-s { flex-shrink: 0; max-width: 100%; }
+
+/* v206: a ficha da administradora abre como janela no meio da tela, igual à de Oportunidades
+   (fundo desfocado, cantos arredondados, centralizada). Vale para a ficha e para a tela de registrar contato. */
+.gaveta-fundo:has(+ .gaveta-grande :is(.ficha-clara, .rg-painel-lg)) { background: rgba(10, 24, 71, .45); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: opfAparece .18s ease; }
+.gaveta-grande:has(:is(.ficha-clara, .rg-painel-lg)) {
+  top: 24px; bottom: 24px; left: 24px; right: 24px; margin: 0 auto; width: auto; max-width: 1180px;
+  display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; background: #F6F8FC;
+  box-shadow: 0 30px 80px rgba(5, 14, 45, .35); animation: opfSobe .22s ease;
+}
+.gaveta-grande:has(:is(.ficha-clara, .rg-painel-lg)) > .painel { position: relative; top: 0; max-height: none; flex: 1 1 auto; min-height: 0; height: auto; border-radius: 0; box-shadow: none; border: 0; overscroll-behavior: contain; }
+.gaveta-grande:has(:is(.ficha-clara, .rg-painel-lg)) > :not(.painel) { flex: none; }
+@media (min-width: 901px) { .gaveta-grande:has(:is(.ficha-clara, .rg-painel-lg)) { left: calc(var(--lat) + 24px); } }
+@media (max-width: 700px) {
+  .gaveta-grande:has(:is(.ficha-clara, .rg-painel-lg)) { top: 10px; bottom: 10px; left: 10px; right: 10px; border-radius: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .gaveta-grande:has(:is(.ficha-clara, .rg-painel-lg)), .gaveta-fundo { animation: none !important; } }

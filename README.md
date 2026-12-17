@@ -764,3 +764,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v205 — Cadência WhatsApp: sem o selo "Pronto para enviar"
 - O 1º contato não mostra mais o selo "Pronto para enviar" (o cartão já fica em destaque); os três cartões ficam com o topo alinhado.
+
+## v206 — Ficha da administradora abre como janela
+- A ficha da administradora (e a tela de registrar contato) abre como janela no meio da área ao lado do menu, igual à de Oportunidades: fundo escuro desfocado, cantos arredondados, sombra e a mesma animação de entrada; a ficha rola por dentro da janela. Só CSS (`.gaveta-grande:has(.ficha-clara, .rg-painel-lg)`); as outras gavetas não mudam.
