@@ -742,3 +742,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v199 — Raio-X: nome em duas linhas e ficha mesmo sem CNPJ
 - Print do Google com nome comprido quebra em duas linhas ("New Prime Gestão & Consultoria" / "Condominial"). O Raio-X junta com a linha de cima quando a linha logo acima da nota sozinha só tem palavras genéricas, começa minúscula, ou a de cima termina em "&", "de", "e"...
 - Quando não acha o CNPJ (nem no sistema, nem na lista da cidade na fonte pública), mostra "Cadastrar e abrir ficha com esses dados": cria a ficha sem CNPJ com nome, telefone, cidade/UF e endereço do print (`origem` = "Raio-X"). Se já existir ficha sua com o mesmo telefone ou o mesmo nome na cidade, abre ela. O CNPJ se completa depois na ficha ("Achar dados pelo CNPJ").
+
+## v200 — Oportunidades: Pesquisar no Google e Copiar nome
+- A ficha aberta em Oportunidades ganhou, embaixo do nome, os mesmos botões da ficha da administradora: "Pesquisar no Google" (nome - cidade - UF numa aba nova) e "Copiar nome".
