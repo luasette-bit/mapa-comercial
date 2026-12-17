@@ -754,3 +754,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - 2º contato ganhou a imagem oficial do fluxo financeiro com CheckPay (`cadencia/fluxo-financeiro-checkpay.png`) e o botão "Baixar imagem".
 - Clicar no anexo do cartão (ex.: "Imagem do fluxo financeiro") abre a imagem ou o PDF numa janela no próprio sistema (`cwVer`), com Baixar e Fechar (Esc ou clique fora também fecham). Só fica clicável o anexo que tem arquivo (`arquivo` em `CW`).
 - O 1º contato (PDF da apresentação) ainda não tem arquivo no sistema.
+
+## v203 — Cadência WhatsApp: selo do cartão não corta
+- No topo do cartão, "1º contato" fica numa linha só e o selo ("Pronto para enviar", "Agendado"...) desce para a linha de baixo quando não cabe, em vez de ficar cortado.
