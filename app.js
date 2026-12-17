@@ -506,13 +506,21 @@
     // quem navega pelo teclado continua no mesmo item do menu
     if (m?.foco) app.querySelector(m.focoMarca ? ".topo.lateral .marca-topo" : `.topo.lateral .nav-item[data-view="${m.foco}"]`)?.focus({ preventScroll: true });
   }
+  // nome de cada tela, para o botão "Voltar para ..." da ficha
+  const NOME_TELA = { inicio: "Início", meudia: "Meu dia", agenda: "Agenda", mapeamento: "Mapeamento", raiox: "Raio-X", regiao: "Região", listas: "Listas", concorrencia: "Concorrência", ligacao: "Na ligação", guia: "Guia do SDR", pordentro: "Por dentro da Adm", oportunidades: "Oportunidades", propostas: "Propostas", termos: "Termos de Adesão", relatorios: "Relatórios", indicadores: "Indicadores", vendas: "Vendas", clientes: "Clientes" };
   function render() {
     contaRedesenho++;
     S.mesmaTela = app.dataset.ultimaTela === S.view && !!app.querySelector("main") && !app.querySelector(".in-esqueleto");
     app.dataset.ultimaTela = S.user && S.perfil?.aprovado ? S.view : "";
     const menu = guardarMenu();
+    const fichaAntes = !!app.querySelector(".gaveta .painel"), yAntes = window.scrollY, telaAntes = contaRedesenho > 1 ? S.telaAnterior : null;
     const g = guardarForm(), rolagem = app.querySelector(".gaveta .painel")?.scrollTop || 0; renderTela(); devolverForm(g); devolverMenu(menu, !S.mesmaTela);
     const gv = app.querySelector(".gaveta .painel"); if (gv && rolagem) gv.scrollTop = rolagem;
+    // v207: a ficha abre por cima da tela; ao fechar, a tela volta exatamente para onde estava (não sobe tudo)
+    if (gv && !fichaAntes) { S.lg.veioDe = S.mesmaTela ? null : telaAntes; S.yFicha = S.mesmaTela ? { view: S.view, y: yAntes } : null; }
+    if (!gv && fichaAntes) { const r = S.yFicha; S.yFicha = null; S.lg.veioDe = null;
+      if (r && r.view === S.view) { const ir = () => window.scrollTo(0, r.y); ir(); requestAnimationFrame(ir); setTimeout(ir, 120); setTimeout(ir, 400); } }
+    S.telaAnterior = S.view;
     if (window.Gaveta && app.querySelector(".upw-sec-files")) window.Gaveta.ligar(app);
     if (window.RaioX && app.querySelector(".rx-palco")) window.RaioX.ligar(app);
     if (window.Bolhas && app.querySelector(".upw-sec-bubbles")) { window.Bolhas.ligar(app); abrirBolhaPendente(); }
@@ -4457,7 +4465,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     return `<section class="fc fa" style="--cab:${cab}" aria-label="Ficha de ${esc(f.nome)}">
       <header class="fa-topo">
         <div class="fa-tl"><span class="fa-sit"><i></i>${esc(ef.nome)} · Funil SCC</span>
-          <div class="fa-nav"><button type="button" data-acao="voltar">← Voltar</button><button type="button" data-acao="lg-fechar">Fechar ✕</button></div></div>
+          <div class="fa-nav">${L.veioDe ? `<button type="button" data-acao="voltar" title="Voltar para ${esc(NOME_TELA[L.veioDe] || "a tela anterior")}">← Voltar${NOME_TELA[L.veioDe] ? ` para ${esc(NOME_TELA[L.veioDe])}` : ""}</button>` : ""}<button type="button" data-acao="lg-fechar">Fechar ✕</button></div></div>
         <div class="fa-cab">
           <div class="fa-id"><p class="fa-olho">Ficha da administradora${ro ? ` · ${esc(nomePessoa(f.usuario_id))}` : ""}</p>
             <h2 class="fa-nome">${esc(f.nome)}</h2>
@@ -4736,7 +4744,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     else if (L.dono && L.dono !== S.user.id && !L.fichaPorId?.get(id)) { L.dono = null; L.carregado = false; }
     S.view = "adms"; S.sel = null; S.selRow = null; L.sel = id; L.novo = false; L.busca = ""; L.etapa = "todas"; L.registrar = null; L.passo = null; L.gvAberto = null; L.gvTodos = null;
     if (!L.carregado) await carregarLig(); else render();
-    window.scrollTo(0, 0);
+    if (S.lg.veioDe) window.scrollTo(0, 0);
   }
   async function abrirFichaDaEmpresa(r) {
     const L = S.lg;
@@ -4749,7 +4757,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       if (error) { console.error(error); toast("Não deu para criar a ficha. Tente de novo."); return; }
       L.fichas.push(data); derivar(); f = data; carregarAgenda();
     }
-    S.view = "adms"; S.sel = null; S.selRow = null; L.sel = f.id; L.novo = false; L.busca = ""; L.etapa = "todas"; L.dadosAberto = true; render(); window.scrollTo(0, 0);
+    S.view = "adms"; S.sel = null; S.selRow = null; L.sel = f.id; L.novo = false; L.busca = ""; L.etapa = "todas"; L.dadosAberto = true; render(); if (S.lg.veioDe) window.scrollTo(0, 0);
   }
 
 
@@ -6929,7 +6937,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
         window.open(`mailto:${encodeURIComponent(e)}`, "_blank"); const c = b.closest("form")?.querySelector('[name="envio"][value="email"]'); if (c) { c.checked = true; c.form.dataset.sujo = "1"; } break;
       }
       case "lg-sel": if (L.arrastou) { L.arrastou = false; break; } S.voltarAtivo = true; L.sel = b.dataset.id; L.novo = false; L.registrar = null; L.gvAberto = null; L.gvTodos = null; render(); if (window.innerWidth > 900) document.querySelector(".painel-lg")?.scrollIntoView({ block: "nearest" }); break;
-      case "lg-fechar": if (S.voltarAtivo && history.state?.voltar) { history.back(); break; } L.sel = null; L.novo = false; L.registrar = null; L.passo = null; render(); break;
+      case "lg-fechar": if (!L.veioDe && S.voltarAtivo && history.state?.voltar) { history.back(); break; } L.sel = null; L.novo = false; L.registrar = null; L.passo = null; render(); break;
       case "lg-nova": L.novo = true; L.sel = null; L.passo = null; render(); $("#fx-nome")?.focus(); break;
       case "lg-etapa": { L.etapa = L.etapa === b.dataset.v ? "todas" : b.dataset.v; L.mostrar = 100; if (L.vista === "si") L.vista = "todas"; const e = $("#ax-etapas"); if (e) { e.innerHTML = axEtapasHtml(); axAtualizar(); sincronizarRota(); } else render(); break; }
       case "lg-vista": L.vista = b.dataset.v; L.mostrar = 100; axAtualizar(); $("#lg-lista")?.scrollTo?.(0, 0); break;
@@ -9793,7 +9801,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       if (error) { console.error(error); toast("Não deu para criar a ficha. Tente de novo."); return; }
       L.fichas.push(data); derivar(); f = data; carregarAgenda();
     } else toast("Você já tinha uma ficha dessa administradora. Abri ela.");
-    S.view = "adms"; S.sel = null; S.selRow = null; L.sel = f.id; L.novo = false; L.busca = ""; L.etapa = "todas"; L.dadosAberto = true; render(); window.scrollTo(0, 0);
+    S.view = "adms"; S.sel = null; S.selRow = null; L.sel = f.id; L.novo = false; L.busca = ""; L.etapa = "todas"; L.dadosAberto = true; render(); if (S.lg.veioDe) window.scrollTo(0, 0);
   }
 
   // ---- leitura do print (no navegador)

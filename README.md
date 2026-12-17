@@ -767,3 +767,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v206 — Ficha da administradora abre como janela
 - A ficha da administradora (e a tela de registrar contato) abre como janela no meio da área ao lado do menu, igual à de Oportunidades: fundo escuro desfocado, cantos arredondados, sombra e a mesma animação de entrada; a ficha rola por dentro da janela. Só CSS (`.gaveta-grande:has(.ficha-clara, .rg-painel-lg)`); as outras gavetas não mudam.
+
+## v207 — Ficha: Fechar volta para o mesmo ponto da lista; Voltar só quando vem de outra tela
+- Ao abrir a ficha, o app guarda onde a tela estava rolada (`S.yFicha`); ao fechar, volta exatamente para lá (não sobe mais tudo). Abrir a ficha na mesma tela não rola mais a página para o topo.
+- "← Voltar para <tela>" só aparece quando a ficha foi aberta de outra tela (Agenda, Início, Raio-X...; `L.veioDe`, nomes em `NOME_TELA`). Aberta da própria lista, fica só "Fechar". Fechar sempre fecha a janela e deixa você onde estava.
