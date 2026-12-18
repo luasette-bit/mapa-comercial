@@ -5264,12 +5264,13 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   /* Agenda, visão Mês: no celular cada compromisso vira um tracinho colorido (o texto "09:..." cortado não servia); tocar no dia mostra a lista */
   .agn-grade .agn-dia { padding: 4px 3px !important; gap: 3px !important; min-height: 62px !important; }
   .agn-grade .agn-n { font-size: 14px; padding: 2px 4px; min-height: 0 !important; }
-  .agn-grade .agn-ev { min-height: 0 !important; height: 6px; padding: 0 !important; border-radius: 3px; background: #2563EB; pointer-events: none; }
-  .agn-grade .agn-ev > * { display: none !important; }
-  .agn-grade .agn-ev-atr { background: #D64545; }
-  .agn-grade .agn-ev-demo, .agn-grade .agn-ev-comp { background: #7C4DCC; }
-  .agn-grade .agn-ev.pv-ev { background: #0E9F7E; }
-  .agn-grade .agn-ev-ant { background: #A3ABBA; }
+  .agn-grade .agn-pop { display: none !important; }
+  .agn-grade .agn-dia > .agn-ev { min-height: 0 !important; height: 6px; padding: 0 !important; border-radius: 3px; background: #2563EB; pointer-events: none; }
+  .agn-grade .agn-dia > .agn-ev > * { display: none !important; }
+  .agn-grade .agn-dia > .agn-ev-atr { background: #D64545; }
+  .agn-grade .agn-dia > .agn-ev-demo, .agn-grade .agn-dia > .agn-ev-comp { background: #7C4DCC; }
+  .agn-grade .agn-dia > .agn-ev.pv-ev { background: #0E9F7E; }
+  .agn-grade .agn-dia > .agn-ev-ant { background: #A3ABBA; }
   .agn-grade .agn-dia { position: relative; }
   .agn-grade .agn-n::after { content: ""; position: absolute; inset: 0; }
   .agn-grade .agn-mais { position: relative; z-index: 1; font-size: 10.5px; padding: 0 2px; white-space: nowrap; line-height: 1.2; }

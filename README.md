@@ -824,3 +824,4 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Toda tabela simples com 4 colunas ou mais vira cartões no celular (o nome de cada coluna aparece como rótulo, via data-l preenchido sozinho).
 - Rede de segurança: no celular a página nunca fica mais larga que a tela (overflow-x: clip).
 - v219: Por dentro no celular: texto de abertura fala em tocar num andar (não mais em elevador).
+- v220: Agenda no celular: tocar em "+N" não abre mais a janelinha (que saía da tela e mostrava os compromissos como tracinhos); seleciona o dia e leva para a lista dele logo abaixo.

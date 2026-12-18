@@ -6437,7 +6437,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       case "agn-escolher": A.novoFicha = b.dataset.id; render(); break;
       case "agn-trocar": A.novoFicha = null; render(); setTimeout(() => $("#agn-busca")?.focus(), 30); break;
       case "agn-todos": A.todosAtr = !A.todosAtr; render(); break;
-      case "agn-expandir": A.aberto = A.aberto === b.dataset.dia ? null : b.dataset.dia; render(); break;
+      case "agn-expandir": if (innerWidth <= 640) { A.aberto = null; A.dia = b.dataset.dia; render(); requestAnimationFrame(() => document.querySelector(".agn-lado, .agn-dia-lista, .ag-lado")?.scrollIntoView({ behavior: "smooth", block: "start" })); break; } A.aberto = A.aberto === b.dataset.dia ? null : b.dataset.dia; render(); break;
       case "agn-fechar-pop": A.aberto = null; render(); break;
       case "agn-veratr": A.verAtr = !A.verAtr; render(); break;
       case "agn-lista": A.verAtr = true; render(); setTimeout(() => $("#agn-prioritarios")?.scrollIntoView({ behavior: "smooth", block: "start" }), 30); break;
