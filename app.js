@@ -9861,9 +9861,9 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     }
     const ruim = (l) => /:|avalia|ver fotos|ver por fora|rotas|^site\b|hor[aá]rio|aberto|fecha|reabre|escrit[oó]rio da empresa|google/i.test(l) || (l.replace(/[^0-9]/g, "").length > l.length / 3);
     // v194: no cartão do Google o nome fica logo acima da nota ("3,8 ★★★★ 60 avaliações"); o texto do logo vem antes e engana
-    let nome = "";
+    let nome = "", forte = false;
     { const i = linhas.findIndex((l) => /^\d[,.]\d\b/.test(l)); if (i > 0 && !ruim(linhas[i - 1]) && /[a-zà-ú]{2}/i.test(linhas[i - 1])) {
-      nome = linhas[i - 1];
+      nome = linhas[i - 1]; forte = true;
       // v199: nome comprido quebra em duas linhas no cartão do Google ("New Prime Gestão & Consultoria" / "Condominial").
       // Junta com a linha de cima quando a de baixo sozinha não identifica ninguém, começa minúscula ou a de cima termina em "&", "de", "e"...
       const cima = linhas[i - 2] || "", baixo = rxPalavras(nome);
@@ -9873,30 +9873,59 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     if (!nome) nome = linhas.find((l) => !ruim(l) && l.length <= 70 && /administra|condom|\badm\b|im[oó]ve|imobili|s[ií]ndic|gest[aã]o|predial/i.test(l)) || "";
     if (!nome) nome = linhas.filter((l) => !ruim(l) && /[a-zà-ú]{3}/i.test(l)).slice(0, 6).sort((a, b) => b.length - a.length)[0] || "";
     const cep = (tudo.match(/\b(\d{5})-?(\d{3})\b/) || []).slice(1).join("");
-    return { nome: nome.replace(/[^\wÀ-ú&.'\- ]+/g, "").trim(), tel, cidade, uf, endereco, cep };
+    // v210: CNPJ escrito no print (rodapé de site, anúncio): só vale se os dígitos verificadores baterem
+    const cnpj = (tudo.match(/\b\d{2}\s?\.?\s?\d{3}\s?\.?\s?\d{3}\s?\/?\s?\d{4}\s?-?\s?\d{2}\b/g) || []).map(rxDigitos).find(cnpjValido) || "";
+    return { nome: nome.replace(/[^\wÀ-ú&.'\- ]+/g, "").trim(), forte, tel, cidade, uf, endereco, cep, cnpj };
   }
-  async function rxLerPrint(arquivo) {
-    const R = S.rx;
-    if (R.print?.url) URL.revokeObjectURL(R.print.url);
-    R.print = { url: URL.createObjectURL(arquivo), lendo: true, prog: 0, campos: null };
+  // v210: até 4 prints da mesma administradora (cartão do Google, site, anúncio...). Cada um é lido e o que trouxeram é juntado.
+  const RX_MAX_PRINTS = 4;
+  function rxPrintJuntar() {
+    const P = S.rx.print; if (!P) return;
+    const ok = P.itens.filter((x) => x.campos), pri = (k, pref) => { const a = pref ? ok.filter(pref) : []; return (a.find((x) => x.campos[k]) || ok.find((x) => x.campos[k]))?.campos[k] || ""; };
+    const temAdm = (x) => /administra|condom|\badm\b|s[ií]ndic|gest[aã]o|predial/i.test(x.campos.nome || "");
+    const nome = pri("nome", (x) => x.campos.forte) || pri("nome", temAdm) || pri("nome");
+    const tels = [...new Set(ok.map((x) => x.campos.tel).filter(Boolean))];
+    const cidX = ok.find((x) => x.campos.cidade);
+    P.campos = ok.length ? { nome, tel: pri("tel", (x) => x.campos.forte), tels, endereco: pri("endereco"), cidade: cidX?.campos.cidade || "", uf: cidX?.campos.uf || "", cep: pri("cep"), cnpj: pri("cnpj") } : null;
+    P.lendo = P.itens.some((x) => x.lendo); P.url = P.itens[0]?.url || "";
+  }
+  async function rxLerPrint(arquivos) {
+    const R = S.rx; arquivos = [].concat(arquivos).filter((a) => a && a.type?.startsWith("image/"));
+    if (!arquivos.length) return;
+    if (!R.print?.itens) R.print = { itens: [] };
+    const P = R.print, livres = RX_MAX_PRINTS - P.itens.length;
+    if (livres <= 0) { toast(`Cabem até ${RX_MAX_PRINTS} prints. Tire um para colocar outro.`); return; }
+    if (arquivos.length > livres) toast(`Cabem até ${RX_MAX_PRINTS} prints: usei só ${livres}.`);
+    const novos = arquivos.slice(0, livres).map((a) => ({ url: URL.createObjectURL(a), arq: a, lendo: true, prog: 0, campos: null }));
+    P.itens.push(...novos); P.falhou = false; rxPrintJuntar();
     R.fase = "busca"; R.aba = "print"; R.res = null; R.filaSel = -1; rxPintar(true);
     try {
       await rxCarregarOcr();
-      const { data } = await window.Tesseract.recognize(arquivo, "por", { logger: (m) => { if (m.status === "recognizing text" && S.rx.print) { S.rx.print.prog = Math.round(m.progress * 100); const el = $("#rx-prog"); if (el) el.textContent = `${S.rx.print.prog}%`; } } });
-      const c = rxLerTexto(data.text);
-      // v193: ainda sem cidade, mas com CEP no print: a cidade vem do CEP (BrasilAPI, gratuito)
-      if (!c.cidade && c.cep) {
-        const z = await fetch(`https://brasilapi.com.br/api/cep/v1/${c.cep}`, { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-        if (z?.city && RX_UFS.has(z.state)) { c.cidade = z.city; c.uf = z.state; }
+      for (const it of novos) {
+        const n = P.itens.indexOf(it) + 1;
+        const { data } = await window.Tesseract.recognize(it.arq, "por", { logger: (m) => { if (m.status === "recognizing text") { it.prog = P.prog = Math.round(m.progress * 100); const el = $("#rx-prog"); if (el) el.textContent = `${P.itens.length > 1 ? `${n} de ${P.itens.length} · ` : ""}${it.prog}%`; } } });
+        it.campos = rxLerTexto(data.text); it.lendo = false; delete it.arq;
+        if (S.rx.print !== P) return; // limparam enquanto lia
+        rxPrintJuntar(); rxPintar();
       }
-      R.print.lendo = false; R.print.campos = c;
-      if (!c.nome && !c.tel) { R.erro = ""; R.etapa = ""; R.print.falhou = true; rxPintar(); return; }
-      R.nome = c.nome; R.cidade = c.cidade ? `${c.cidade}${c.uf ? "/" + c.uf : ""}` : "";
-      rxPintar();
-      await rxBuscar({ nome: c.nome, cidade: c.cidade, uf: c.uf, tel: c.tel });
-    } catch (e) {
-      console.error(e); R.print.lendo = false; R.print.falhou = true; rxPintar();
+    } catch (e) { console.error(e); novos.forEach((it) => { if (it.lendo) { it.lendo = false; it.falhou = true; delete it.arq; } }); }
+    if (S.rx.print !== P) return;
+    rxPrintJuntar(); await rxBuscarPrints();
+  }
+  async function rxBuscarPrints() {
+    const R = S.rx, P = R.print; if (!P) return;
+    const c = P.campos;
+    // v193: ainda sem cidade, mas com CEP no print: a cidade vem do CEP (BrasilAPI, gratuito)
+    if (c && !c.cidade && c.cep) {
+      const z = await fetch(`https://brasilapi.com.br/api/cep/v1/${c.cep}`, { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (z?.city && RX_UFS.has(z.state)) { c.cidade = z.city; c.uf = z.state; }
     }
+    if (!c || (!c.nome && !c.tel && !c.cnpj)) { R.erro = ""; R.etapa = ""; P.falhou = true; rxPintar(); return; }
+    P.falhou = false;
+    R.nome = c.nome; R.cidade = c.cidade ? `${c.cidade}${c.uf ? "/" + c.uf : ""}` : "";
+    rxPintar();
+    // com CNPJ no print a busca vai direto nele (certeza); senão, nome + cidade + telefone
+    await rxBuscar({ nome: c.cnpj || c.nome, cidade: c.cidade, uf: c.uf, tel: c.tel });
   }
 
   async function rxBuscar(p) {
@@ -9947,9 +9976,9 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
         <label class="rx-campo rx-c-nome">Nome da administradora ou CNPJ<input name="nome" value="${esc(R.nome)}" placeholder="Ex.: Lazer Administração" required ${dis}></label>
         <label class="rx-campo rx-c-cid">Cidade/UF<input name="cidade" value="${esc(R.cidade)}" placeholder="Ex.: Mongaguá/SP" ${dis}></label>
         <button type="submit" class="rx-ir" ${dis}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Fazer raio-X</button></form>`;
-    else if (R.aba === "print") corpo = `<label class="rx-solta${R.print?.lendo ? " lendo" : ""}"><input type="file" accept="image/*" class="rx-arquivo" hidden ${dis}>
+    else if (R.aba === "print") corpo = `<label class="rx-solta${R.print?.lendo ? " lendo" : ""}"><input type="file" accept="image/*" multiple class="rx-arquivo" hidden ${dis}>
         <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>
-        <b>${R.print?.lendo ? `Lendo o print… <span id="rx-prog">${R.print.prog || 0}%</span>` : "Cole o print aqui"}</b><span>Ctrl + V em qualquer lugar da página, arraste a imagem ou clique para escolher. Serve o cartão do Google, um site ou um anúncio. A imagem não sai do seu computador.</span></label>`;
+        <b>${R.print?.lendo ? `Lendo ${R.print.itens?.length > 1 ? "os prints" : "o print"}… <span id="rx-prog">${R.print.prog || 0}%</span>` : R.print?.itens?.length ? "Cole mais um print da mesma adm" : "Cole o print aqui"}</b><span>Ctrl + V em qualquer lugar da página, arraste ou clique para escolher. Dá para juntar até ${RX_MAX_PRINTS} prints da mesma administradora: o cartão do Google, o site, um anúncio. As imagens não saem do seu computador.</span></label>`;
     else corpo = `<form class="rx-form rx-form-lista" data-acao="rx-fila"><label class="rx-campo">Uma administradora por linha, com a cidade
         <textarea name="lista" rows="5" placeholder="Exata Administração - Santos/SP&#10;Metra Condomínios - Praia Grande/SP" ${dis}>${esc(R.lista)}</textarea></label>
         <button type="submit" class="rx-ir" ${dis}>Fazer raio-X da lista</button></form>`;
@@ -10022,10 +10051,12 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const R = S.rx, p = R.print, partes = [];
     if (p) {
       const c = p.campos;
-      partes.push(`<section class="cartao rx-lado-c"><div class="rx-lado-cab"><b>Print lido</b>${p.lendo ? '<span class="selo s-amarelo">Lendo…</span>' : c && !p.falhou ? `<span class="selo s-conf">${[c.nome, c.tel, c.endereco, c.cidade].filter(Boolean).length} de 4 campos</span>` : '<span class="selo s-errado">Não consegui ler</span>'}</div>
-        <div class="rx-print${p.lendo ? " lendo" : ""}"><img src="${p.url}" alt="Print colado"><span class="rx-varre" aria-hidden="true"></span></div>
-        ${c ? `<dl class="rx-lidos"><div><dt>Nome</dt><dd>${esc(c.nome || "—")}</dd></div><div><dt>Telefone</dt><dd>${esc(c.tel || "—")}</dd></div><div><dt>Endereço</dt><dd>${esc(c.endereco || "—")}</dd></div><div><dt>Cidade</dt><dd>${esc(c.cidade ? c.cidade + (c.uf ? "/" + c.uf : "") : "—")}</dd></div></dl>` : ""}
-        ${p.falhou ? '<p class="t13 fraco" style="margin:0">Não deu para ler o nome nem o telefone. Digite na aba "Nome e cidade".</p>' : ""}</section>`);
+      const its = p.itens || [], qt = its.length, cabe = qt < RX_MAX_PRINTS && !p.lendo && !R.buscando;
+      partes.push(`<section class="cartao rx-lado-c"><div class="rx-lado-cab"><b>${qt > 1 ? `${qt} prints lidos` : "Print lido"}</b>${p.lendo ? '<span class="selo s-amarelo">Lendo…</span>' : c && !p.falhou ? `<span class="selo s-conf">${[c.nome, c.tel, c.endereco, c.cidade].filter(Boolean).length} de 4 campos</span>` : '<span class="selo s-errado">Não consegui ler</span>'}</div>
+        <div class="rx-prints rx-prints-${Math.min(qt, 4)}">${its.map((it, i) => `<div class="rx-print${it.lendo ? " lendo" : ""}${it.falhou || (it.campos && !it.campos.nome && !it.campos.tel && !it.campos.cnpj) ? " vazio" : ""}"><img src="${it.url}" alt="Print ${i + 1}"><span class="rx-varre" aria-hidden="true"></span>${qt > 1 ? `<span class="rx-print-n">${i + 1}</span>` : ""}${it.lendo || R.buscando ? "" : `<button type="button" class="rx-print-x" data-acao="rx-print-tirar" data-i="${i}" aria-label="Tirar o print ${i + 1}">✕</button>`}</div>`).join("")}
+          ${cabe ? `<label class="rx-print-mais" title="Colocar outro print da mesma administradora"><input type="file" accept="image/*" multiple class="rx-arquivo" hidden><span aria-hidden="true">+</span><b>Mais um print</b><i>${RX_MAX_PRINTS - qt === 1 ? "cabe mais 1" : `cabem mais ${RX_MAX_PRINTS - qt}`}</i></label>` : ""}</div>
+        ${c ? `<dl class="rx-lidos"><div><dt>Nome</dt><dd>${esc(c.nome || "—")}</dd></div><div><dt>Telefone</dt><dd>${esc(c.tels?.length > 1 ? c.tels.join(" · ") : c.tel || "—")}</dd></div><div><dt>Endereço</dt><dd>${esc(c.endereco || "—")}</dd></div><div><dt>Cidade</dt><dd>${esc(c.cidade ? c.cidade + (c.uf ? "/" + c.uf : "") : "—")}</dd></div>${c.cnpj ? `<div><dt>CNPJ</dt><dd>${esc(fmtCnpj(c.cnpj))}</dd></div>` : ""}</dl>` : ""}
+        ${p.falhou ? '<p class="t13 fraco" style="margin:0">Não deu para ler o nome nem o telefone. Cole outro print (do site, por exemplo) ou digite na aba "Nome e cidade".</p>' : qt === 1 && !p.lendo ? '<p class="t12 fraco" style="margin:0">Dá para juntar mais prints da mesma adm: o do site (com o CNPJ no rodapé) ajuda a achar a empresa certa.</p>' : ""}</section>`);
     }
     if (R.fila.length) {
       const cor = { achada: ["s-conf", "Achada"], parecidas: ["s-amarelo", "Escolher"], nada: ["s-errado", "Não achada"], erro: ["s-errado", "Erro"], buscando: ["s-ident", "Procurando…"], fila: ["s-vazio", "Na fila"] };
@@ -10096,6 +10127,12 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     switch (b.dataset.acao) {
       case "rx-abrir": R.fase = "busca"; R.aba = "nome"; rxPintar(); window.RaioX?.onda(); setTimeout(() => app.querySelector('.rx-caixa [name="nome"]')?.focus(), 60); break;
       case "rx-aba": R.aba = b.dataset.aba; rxPintar(); break;
+      case "rx-print-tirar": {
+        const P = R.print; if (!P?.itens || P.lendo || R.buscando) break;
+        const [fora] = P.itens.splice(+b.dataset.i, 1); if (fora) URL.revokeObjectURL(fora.url);
+        if (!P.itens.length) { R.print = null; R.res = null; R.nome = ""; R.cidade = ""; rxPintar(); break; }
+        rxPrintJuntar(); R.res = null; await rxBuscarPrints(); break;
+      }
       case "rx-escolher": { const res = rxResAtual(); if (res) { res.escolhido = b.dataset.cnpj; res.porTel = false; res.status = "achada"; rxGuardarRecente(res); rxPintar(false); app.querySelector(".rx-baixo")?.scrollIntoView({ behavior: "smooth", block: "start" }); } break; }
       case "rx-fila-sel": R.filaSel = +b.dataset.i; rxPintar(false); break;
       case "rx-recente": R.fase = "busca"; R.fila = []; R.filaSel = -1; R.print = null; R.nome = b.querySelector("b")?.textContent || ""; await rxBuscar({ nome: b.dataset.cnpj }); break;
@@ -10137,19 +10174,19 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     if (S.view !== "raiox" || !ev.target.closest(".rx-caixa")) return;
     const t = ev.target; if (t.name === "nome") S.rx.nome = t.value; else if (t.name === "cidade") S.rx.cidade = t.value; else if (t.name === "lista") S.rx.lista = t.value;
   });
-  app.addEventListener("change", (ev) => { if (S.view === "raiox" && ev.target.matches(".rx-arquivo") && ev.target.files[0]) rxLerPrint(ev.target.files[0]); });
+  app.addEventListener("change", (ev) => { if (S.view === "raiox" && ev.target.matches(".rx-arquivo") && ev.target.files.length && !S.rx.buscando && !S.rx.print?.lendo) { rxLerPrint([...ev.target.files]); ev.target.value = ""; } });
   app.addEventListener("dragover", (ev) => { if (S.view === "raiox" && ev.target.closest?.(".rx-palco")) { ev.preventDefault(); ev.target.closest(".rx-palco").classList.add("arrastando"); } });
   app.addEventListener("dragleave", (ev) => { if (S.view === "raiox" && !ev.relatedTarget?.closest?.(".rx-palco")) app.querySelector(".rx-palco")?.classList.remove("arrastando"); });
   app.addEventListener("drop", (ev) => {
     if (S.view !== "raiox" || !ev.target.closest?.(".rx-palco")) return;
     ev.preventDefault(); app.querySelector(".rx-palco")?.classList.remove("arrastando");
-    const a = [...(ev.dataTransfer?.files || [])].find((x) => x.type.startsWith("image/")); if (a && !S.rx.buscando) rxLerPrint(a);
+    const a = [...(ev.dataTransfer?.files || [])].filter((x) => x.type.startsWith("image/")); if (a.length && !S.rx.buscando && !S.rx.print?.lendo) rxLerPrint(a);
   });
   // Ctrl+V com imagem em qualquer lugar da página do Raio-X
   document.addEventListener("paste", (ev) => {
     if (S.view !== "raiox" || S.rx.buscando || S.rx.print?.lendo) return;
-    const it = [...(ev.clipboardData?.items || [])].find((x) => x.type.startsWith("image/")); if (!it) return;
-    ev.preventDefault(); rxLerPrint(it.getAsFile());
+    const its = [...(ev.clipboardData?.items || [])].filter((x) => x.type.startsWith("image/")); if (!its.length) return;
+    ev.preventDefault(); rxLerPrint(its.map((x) => x.getAsFile()));
   });
 
 

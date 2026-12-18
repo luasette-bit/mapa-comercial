@@ -781,3 +781,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v209 — Número do site: etiqueta com o endereço, clicável
 - No "Como falar", o número que veio do botão de WhatsApp do site da empresa mostra o endereço do site (ex.: accontax.com.br) no lugar de "site", e clicar abre o site numa aba nova. O endereço vem de `empresas.site` (a ficha agora busca esse campo).
 - Se a empresa não tiver site guardado, fica a etiqueta "site" de antes.
+
+## v210 — Raio-X: vários prints da mesma administradora
+- Na aba "Colar print" dá para juntar até 4 prints da mesma adm (cartão do Google, site, anúncio): colar de novo com Ctrl+V, arrastar vários de uma vez, escolher vários no clique ou usar o botão "Mais um print".
+- Cada print é lido no navegador (Tesseract) e o sistema junta o que cada um trouxe: o nome vem de preferência do cartão do Google (linha acima da nota), os telefones de todos sem repetir, endereço, cidade e CEP do primeiro que tiver.
+- CNPJ escrito em algum print (rodapé do site, por exemplo) é lido e conferido pelos dígitos verificadores; quando vem, a busca vai direto pelo CNPJ (certeza da empresa).
+- Miniaturas numeradas no "Print lido", com ✕ para tirar um print (a busca roda de novo com os que ficaram).

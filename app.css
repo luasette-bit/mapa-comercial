@@ -5168,3 +5168,22 @@ a.opf-bt:hover { filter: brightness(.96); }
 .ct-tag.ct-tag-site svg { flex: none; transition: transform .2s; }
 .ct-tag.ct-tag-site:hover svg { transform: translate(1px, -1px); }
 .ct-tag.ct-tag-site:focus-visible { outline: 2px solid #2457C5; outline-offset: 2px; }
+
+/* v210: Raio-X com vários prints da mesma administradora */
+.rx-prints { display: grid; gap: 8px; grid-template-columns: 1fr; }
+.rx-prints-1 .rx-print { height: 230px; }
+.rx-prints-2, .rx-prints-3, .rx-prints-4 { grid-template-columns: 1fr 1fr; }
+.rx-prints-2 .rx-print, .rx-prints-3 .rx-print, .rx-prints-4 .rx-print { height: 128px; }
+.rx-prints-1 .rx-print-mais { height: 64px; flex-direction: row; gap: 10px; }
+.rx-print.vazio img { opacity: .45; filter: grayscale(1); }
+.rx-print-n { position: absolute; left: 8px; top: 8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; display: grid; place-items: center; background: rgba(10, 24, 71, .82); color: #fff; font-size: 11.5px; font-weight: 700; backdrop-filter: blur(4px); }
+.rx-print-x { position: absolute; right: 7px; top: 7px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .5); background: rgba(10, 24, 71, .72); color: #fff; font-size: 12px; line-height: 1; cursor: pointer; display: grid; place-items: center; opacity: 0; transform: scale(.9); transition: opacity .2s, transform .2s, background .2s; backdrop-filter: blur(4px); }
+.rx-print:hover .rx-print-x, .rx-print-x:focus-visible { opacity: 1; transform: none; }
+.rx-print-x:hover { background: #C8341F; border-color: #C8341F; }
+@media (hover: none) { .rx-print-x { opacity: 1; transform: none; } }
+.rx-print-mais { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 128px; border: 2px dashed #B9CAEB; border-radius: 12px; background: #F4F7FD; color: var(--azul-escuro); cursor: pointer; text-align: center; transition: background .2s, border-color .2s, transform .2s; }
+.rx-print-mais:hover { background: #E8EFFC; border-color: #2F6FE0; transform: translateY(-1px); }
+.rx-print-mais span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #2F6FE0, #39B3F0); color: #fff; font-size: 19px; font-weight: 600; line-height: 1; }
+.rx-print-mais b { font-size: 13px; }
+.rx-print-mais i { font-style: normal; font-size: 11.5px; color: var(--fraco); }
+.rx-prints-1 .rx-print-mais i { display: none; }
