@@ -5220,3 +5220,20 @@ a.opf-bt:hover { filter: brightness(.96); }
 @media (max-width: 760px) { .app-grade { grid-template-columns: 1fr; } .app-caixa { padding: 24px 18px 18px; } .app-topo h2 { font-size: 19px; } }
 /* aberto como app: respeita a área do relógio e da câmera do celular */
 .como-app body { padding-top: env(safe-area-inset-top); }
+
+/* v213: revisão para celular (Android e iPhone) */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (max-width: 900px) {
+  /* a ficha usava duas colunas também no celular e a parte "Registrar contato" ficava com 0 de largura */
+  .gaveta .rg-painel-lg .lg-lig:is([data-aba], :not([data-aba])) .rg-grade { grid-template-columns: minmax(0, 1fr) !important; }
+}
+/* iPhone dá zoom sozinho ao tocar em campo com letra menor que 16px: no celular os campos ficam com 16px */
+@media (max-width: 900px), (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), select, textarea { font-size: 16px !important; }
+}
+/* botões pequenos demais para o dedo */
+@media (pointer: coarse) {
+  main input[type=search] { min-height: 40px; }
+  .cc-edit { min-height: 32px; padding-top: 6px; padding-bottom: 6px; }
+  .agn-n, .agn-ev { min-height: 32px; }
+}

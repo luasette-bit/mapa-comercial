@@ -795,3 +795,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - O sistema passa a se chamar **Comercial PRG Software** em todo lugar (título da aba, tela de entrada, menu, e-mails, página 404). O endereço continua o mesmo.
 - Virou app (PWA): `manifest.webmanifest` com nome, ícones (192, 512 e maskable para Android) e atalhos (Agenda, Raio-X, Administradoras). Ícones redesenhados nítidos com a marca PRG.
 - Botão "Instalar o app" no menu lateral (some quando já está instalado). No Android e no computador abre a instalação do próprio Chrome; no iPhone mostra o passo a passo do Safari (Compartilhar > Adicionar à Tela de Início).
+
+## v213 — Revisão para celular (Android e iPhone)
+- Corrigido: no celular, a ficha (Registrar contato, Agendar demo, Enviar apresentação) ainda tentava duas colunas e a parte de registrar ficava com 0 de largura. Agora é uma coluna só abaixo de 900px.
+- iPhone: campos com letra menor que 16px faziam o Safari dar zoom ao tocar. No celular e em telas de toque os campos ficam com 16px.
+- Alvos de toque maiores no celular: busca da lista de administradoras, "editar" da Concorrência e dias da Agenda.
+- Revisão feita em 375px (iPhone) e 360px (Android) em todas as páginas do menu, na ficha com as 5 abas, na ficha de Oportunidades e no Novo compromisso: sem nada vazando para os lados.
