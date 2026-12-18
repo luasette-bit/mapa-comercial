@@ -1,7 +1,7 @@
 /*
   Ficha da administradora em pilha de cartões.
   Adaptado de "FAQ Gaveta de Fichas" © 2026 Upward Creative Academy (licença: uso em projetos próprios e de clientes;
-  proibido revender ou redistribuir como template). Versão do Mapa Comercial: visual de vidro nas cores da PRG.
+  proibido revender ou redistribuir como template). Versão do Comercial PRG Software: visual de vidro nas cores da PRG.
 */
 
 (function () {

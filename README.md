@@ -790,3 +790,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 ## v211 — Barra de rolagem da ficha
 - A barra de rolagem da ficha grande ficou fina, sem as setinhas e com folga em cima e embaixo, para não ser cortada pelos cantos arredondados (a seta de cima aparecia pela metade).
+
+## v212 — Novo nome e app instalável
+- O sistema passa a se chamar **Comercial PRG Software** em todo lugar (título da aba, tela de entrada, menu, e-mails, página 404). O endereço continua o mesmo.
+- Virou app (PWA): `manifest.webmanifest` com nome, ícones (192, 512 e maskable para Android) e atalhos (Agenda, Raio-X, Administradoras). Ícones redesenhados nítidos com a marca PRG.
+- Botão "Instalar o app" no menu lateral (some quando já está instalado). No Android e no computador abre a instalação do próprio Chrome; no iPhone mostra o passo a passo do Safari (Compartilhar > Adicionar à Tela de Início).

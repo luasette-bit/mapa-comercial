@@ -1,4 +1,4 @@
-/* Mapa Comercial · fundo animado da tela de entrada
+/* Comercial PRG Software · fundo animado da tela de entrada
    Globo de rede (como o da marca Grupo WorkOffice 30 anos) que gira sozinho
    e se inclina seguindo o mouse, com partículas ligadas ao fundo. */
 (() => {

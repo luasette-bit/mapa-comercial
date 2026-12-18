@@ -1,4 +1,4 @@
-/* Mapa Comercial · PRG Software · Grupo WorkOffice
+/* Comercial PRG Software · Grupo WorkOffice
    Sistema de mapeamento de administradoras de condomínio.
    Dados: Supabase (projeto "Comercial PRG"). A busca nas fontes públicas roda na função buscar-administradoras. */
 (() => {
@@ -301,7 +301,7 @@
   const ICO_WPP = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12.04 2a9.9 9.9 0 0 0-8.5 14.98L2 22l5.17-1.5A9.93 9.93 0 1 0 12.04 2zm0 18.13a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3.07.9.92-2.98-.2-.31a8.22 8.22 0 1 1 6.85 3.72zm4.5-6.15c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.16.25-.63.8-.78.96-.14.17-.29.19-.53.06a6.7 6.7 0 0 1-1.98-1.22 7.43 7.43 0 0 1-1.37-1.7c-.14-.25 0-.38.11-.5l.37-.43c.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.44-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.65.3 2.74 2.74 0 0 0-.86 2.04 4.76 4.76 0 0 0 1 2.53 10.9 10.9 0 0 0 4.18 3.7c.58.25 1.04.4 1.4.51.58.19 1.12.16 1.54.1.47-.07 1.46-.6 1.66-1.17.2-.58.2-1.07.15-1.17-.06-.1-.22-.17-.47-.29z"/></svg>';
   const ICO_MAIL = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const ICO_LIGAR = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
-  const ASSUNTO_EMAIL = "PRG · Mapa Comercial — contato";
+  const ASSUNTO_EMAIL = "PRG Software · Comercial — contato";
   // o número do WhatsApp vai inteiro, com o 55 (no celular abre o app)
   const linkWpp = (n) => `https://wa.me/${digitos(n).length >= 12 ? digitos(n) : "55" + n}`;
   const botaoWpp = (n, quem, cls = "") => `<a class="bt-wpp ${cls}" href="${linkWpp(n)}" target="_blank" rel="noopener" aria-label="Abrir conversa no WhatsApp${quem ? ` com ${esc(quem)}` : ""} (abre em nova aba)">${ICO_WPP}<span>WhatsApp</span></a>`;
@@ -479,7 +479,7 @@
     return `<section class="entrada-marca">
       <img src="marca/workoffice.png?v=1" alt="Grupo WorkOffice" class="logo-wo" width="417" height="65">
       <div class="entrada-titulo"><span class="selo-prg"><img src="marca/prg-software.png?v=1" alt="PRG Software" width="151" height="73"></span>
-        <div class="entrada-nome">Mapa Comercial</div></div>
+        <div class="entrada-nome">Comercial PRG Software</div></div>
       <p>As administradoras de condomínio de cada cidade, com CNPJ, sócios e contatos, prontas para a equipe prospectar.</p>
       <ul class="entrada-lista"><li>Digite a cidade e o sistema monta o mapeamento</li><li>Veja quem está perto do lugar da visita</li><li>Confirme os dados e exporte a lista</li></ul>
     </section>`;
@@ -686,9 +686,9 @@
     const equipe = S.perfil?.papel === "admin" ? item(["equipe", "Equipe", S.pendentes]) : "";
     return `<header class="topo lateral">
       <div class="lat-cab"><button type="button" class="lat-abrir" data-lat="abrir" aria-label="Abrir menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-      <button type="button" class="marca marca-topo" data-acao="ir" data-view="inicio" aria-label="Mapa Comercial, voltar ao início"><img src="marca/prg-software.png?v=1" alt="" width="151" height="73" class="marca-prg"><span class="marca-sep" aria-hidden="true"></span><span class="pilha marca-txt" style="gap:0"><span class="marca-nome">Mapa Comercial</span><span class="marca-sub">Grupo WorkOffice</span></span></button></div>
+      <button type="button" class="marca marca-topo" data-acao="ir" data-view="inicio" aria-label="Comercial PRG Software, voltar ao início"><img src="marca/prg-software.png?v=1" alt="" width="151" height="73" class="marca-prg"><span class="marca-sep" aria-hidden="true"></span><span class="pilha marca-txt" style="gap:0"><span class="marca-nome">Comercial</span><span class="marca-sub">Grupo WorkOffice</span></span></button></div>
       <nav aria-label="Menu principal">${grupos}</nav>
-      <div class="lat-pe">${equipe}
+      <div class="lat-pe">${equipe}${appInstalado() ? "" : `<button type="button" class="nav-item lat-app" data-app="instalar" data-nome="Instalar o app"><svg class="nav-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.6"/><path d="M12 7.5v7M9 11.5l3 3 3-3M10.5 18.5h3"/></svg><span class="nav-rot">Instalar o app</span></button>`}
         <div class="usuario"><button type="button" data-acao="menu" aria-expanded="${S.menu}" data-nome="${esc(S.perfil?.nome || "")}"><span class="avatar">${esc(ini(S.perfil?.nome))}</span><span class="lat-eu"><b>${esc(S.perfil?.nome || "")}</b><span>${esc(rotuloFuncao(S.perfil?.funcao))}${S.perfil?.papel === "admin" ? " · vê tudo" : ""}</span></span></button>
           ${S.menu ? `<div class="menu"><span class="origem" style="padding:6px 10px">${esc(S.user.email)} · ${esc(rotuloFuncao(S.perfil?.funcao))}${S.perfil?.papel === "admin" ? " · vê tudo" : ""}</span><button type="button" data-acao="atualizar">Atualizar dados</button><span class="menu-versao">Versão ${VERSAO}</span><button type="button" data-acao="sair">Sair</button></div>` : ""}
         </div>
@@ -717,6 +717,36 @@
     latDica.textContent = b.dataset.nome + (c ? ` · ${c}` : ""); latDica.style.top = (r.top + r.height / 2) + "px"; latDica.style.display = "block";
   }
   document.addEventListener("mouseover", mostrarDica);
+  // v212: o sistema como app (PWA): instala pelo navegador, sem loja. Android e computador: o próprio Chrome pergunta; iPhone: Safari > Compartilhar > Adicionar à Tela de Início
+  let appPedido = null;
+  function appInstalado() { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch { return false; } }
+  if (appInstalado()) document.documentElement.classList.add("como-app");
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); appPedido = e; });
+  window.addEventListener("appinstalled", () => { appPedido = null; document.querySelector(".app-sobre")?.remove(); document.querySelectorAll(".lat-app").forEach((b) => b.remove()); toast("App instalado. O Comercial PRG já está na sua tela inicial."); });
+  function comoInstalar() {
+    const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+    const safari = ios && !/CriOS|FxiOS|EdgiOS/.test(ua);
+    const passo = (n, t) => `<li><span class="app-n">${n}</span><span>${t}</span></li>`;
+    const cartao = (k, tit, itens, aqui) => `<section class="app-c${aqui ? " aqui" : ""}"><h3>${tit}${aqui ? '<span class="app-aqui">Seu aparelho</span>' : ""}</h3><ol>${itens.join("")}</ol></section>`;
+    const el = document.createElement("div"); el.className = "app-sobre"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "app-t");
+    el.innerHTML = `<div class="app-caixa"><button type="button" class="app-x" data-app="fechar" aria-label="Fechar">✕</button>
+      <div class="app-topo"><img src="icone-192.png?v=2" alt="" width="64" height="64"><div><p class="app-olho">Aplicativo</p><h2 id="app-t">Comercial PRG Software no seu celular</h2><p>Fica na tela inicial como um app, abre em tela cheia e entra direto na sua conta. Não precisa de loja.</p></div></div>
+      <div class="app-grade">
+        ${cartao("ios", "iPhone", [passo(1, safari ? "Toque em <b>Compartilhar</b> (o quadrado com a seta, embaixo)" : "Abra este endereço no <b>Safari</b> (no iPhone, só o Safari instala)"), passo(2, "Role e toque em <b>Adicionar à Tela de Início</b>"), passo(3, "Toque em <b>Adicionar</b>")], ios)}
+        ${cartao("and", "Android", [passo(1, "No <b>Chrome</b>, toque nos <b>três pontinhos</b> (em cima, à direita)"), passo(2, "Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>"), passo(3, "Confirme em <b>Instalar</b>")], android)}
+        ${cartao("pc", "Computador", [passo(1, "No <b>Chrome</b> ou no <b>Edge</b>, clique no ícone de instalar no fim da barra de endereço"), passo(2, "Clique em <b>Instalar</b>"), passo(3, "O app aparece no menu Iniciar e pode ser fixado na barra de tarefas")], !ios && !android)}
+      </div>
+      <p class="app-pe">O app usa a mesma conta e os mesmos dados do sistema no navegador: o que você faz em um aparece no outro.</p></div>`;
+    document.body.appendChild(el); el.querySelector(".app-x").focus();
+  }
+  document.addEventListener("click", async (ev) => {
+    const b = ev.target.closest?.("[data-app]");
+    if (!b) { if (ev.target.classList?.contains("app-sobre")) ev.target.remove(); return; }
+    if (b.dataset.app === "fechar") { b.closest(".app-sobre")?.remove(); return; }
+    if (appPedido) { const p = appPedido; appPedido = null; try { await p.prompt(); await p.userChoice; } catch { comoInstalar(); } return; }
+    comoInstalar();
+  });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") document.querySelector(".app-sobre")?.remove(); });
   document.addEventListener("focusin", mostrarDica);
   document.addEventListener("focusout", (ev) => { if (ev.target.closest?.(".topo.lateral")) latDica.style.display = "none"; });
 
@@ -1206,7 +1236,7 @@
     if (S.equipe.erro) return `<div class="aviso aviso-erro">${esc(S.equipe.erro)}</div>`;
     const pend = S.equipe.usuarios.filter((u) => !u.aprovado), ok = S.equipe.usuarios.filter((u) => u.aprovado);
     const cel = (c) => { const d = String(c || "").replace(/\D/g, ""); return d.length >= 10 ? `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}` : ""; };
-    return `<div class="cabeca"><div class="pilha" style="gap:4px"><h1>Equipe</h1><p class="fraco" style="margin:0">Quem pode entrar no Mapa Comercial. Cada pessoa cria a própria conta na tela de entrada e só entra depois que uma administradora aprova aqui. Você também troca o papel, gera senha nova ou desativa quem saiu da equipe.</p></div></div>
+    return `<div class="cabeca"><div class="pilha" style="gap:4px"><h1>Equipe</h1><p class="fraco" style="margin:0">Quem pode entrar no Comercial PRG Software. Cada pessoa cria a própria conta na tela de entrada e só entra depois que uma administradora aprova aqui. Você também troca o papel, gera senha nova ou desativa quem saiu da equipe.</p></div></div>
       ${pend.length ? `<section class="cartao pendentes" style="overflow:hidden"><div class="lista-cab"><b>Aguardando sua aprovação · ${pend.length}</b><span class="t12 fraco">Só aprove quem é da equipe.</span></div>
         ${pend.map((u) => `<div class="pendente"><div class="pilha" style="gap:2px"><b>${esc(u.nome)}</b><span class="t13">${esc(u.email)}${u.celular ? ` · ${esc(cel(u.celular))}` : ""}</span><span class="t12 fraco">${esc(rotuloFuncao(u.funcao))} · pediu acesso em ${esc(fmtData(u.criado_em))}</span></div>
           <div class="linha-flex"><button type="button" class="btn btn-primario" data-acao="usuario" data-op="aprovar" data-papel="sdr" data-id="${u.id}">Aprovar como ${esc(rotuloFuncao(u.funcao))}</button><button type="button" class="btn btn-sec" data-acao="usuario" data-op="aprovar" data-papel="admin" data-id="${u.id}" title="Pode aprovar contas e trocar a função das pessoas">Aprovar como administradora</button><button type="button" class="btn btn-perigo" data-acao="usuario" data-op="recusar" data-id="${u.id}">Recusar</button></div></div>`).join("")}</section>` : ""}
@@ -4948,7 +4978,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       el = document.createElement("div"); el.className = "ab"; el.setAttribute("aria-hidden", "true");
       el.innerHTML = `<div class="ab-painel"><div class="ab-dentro"><div class="ab-grade"></div><h2 class="ab-palavra"></h2><canvas></canvas>
         <p class="ab-chip"><i></i><b></b><span></span></p><p class="ab-nome"></p><ol class="ab-trilho"></ol>
-        <p class="ab-canto ce"><b><i></i>Concorrência</b><span>Mapa Comercial · PRG Software</span></p>
+        <p class="ab-canto ce"><b><i></i>Concorrência</b><span>Comercial PRG Software</span></p>
         <p class="ab-canto cd"><b class="ab-qtd">Conferindo os concorrentes</b><span>Portais testados a cada 15 min</span></p>
         <p class="ab-canto be"><span>Último teste</span><b class="ab-hora">--:--</b></p>
         <p class="ab-canto bd"><span>Conferindo a concorrência</span><b class="ab-pct">000%</b></p>

@@ -1,4 +1,4 @@
-/* Mapa Comercial · PRG — visual do protótipo "Mapeamento Comercial" */
+/* Comercial PRG Software — visual do protótipo "Mapeamento Comercial" */
 :root {
   --azul: #16306F; --azul-escuro: #0A1847; --azul-claro: #EDF2FC; --azul-selo: #E6ECF8; --ciano: #39B3F0; --link: #2C63DB;
   --tinta: #1B2333; --fraco: #5B6475; --linha: #E2E7F0; --linha-clara: #EEF1F6; --borda: #CBD3E1;
@@ -5195,3 +5195,28 @@ a.opf-bt:hover { filter: brightness(.96); }
 .gaveta-grande:has(:is(.ficha-clara, .rg-painel-lg)) > .painel::-webkit-scrollbar-track { background: transparent; margin: 22px 0; }
 .gaveta-grande:has(:is(.ficha-clara, .rg-painel-lg)) > .painel::-webkit-scrollbar-thumb { background: rgba(22, 48, 111, .28); border-radius: 99px; border: 3px solid transparent; background-clip: padding-box; }
 .gaveta-grande:has(:is(.ficha-clara, .rg-painel-lg)) > .painel::-webkit-scrollbar-thumb:hover { background-color: rgba(22, 48, 111, .5); }
+
+/* v212: botão "Instalar o app" e janela de como instalar */
+.lat-app .nav-ico { flex: none; }
+.app-sobre { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 20px; background: rgba(10, 24, 71, .5); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: opfAparece .18s ease; overflow-y: auto; }
+.app-caixa { position: relative; width: min(860px, 100%); background: #fff; border-radius: 24px; padding: 30px 30px 24px; box-shadow: 0 30px 80px rgba(5, 14, 45, .35); animation: opfSobe .22s ease; }
+.app-x { position: absolute; top: 16px; right: 16px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--borda, #dde3ef); background: #fff; cursor: pointer; font-size: 14px; color: #4a5678; }
+.app-x:hover { border-color: #2F6FE0; color: #2F6FE0; }
+.app-topo { display: flex; gap: 18px; align-items: center; margin-bottom: 22px; padding-right: 40px; }
+.app-topo img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 10px 24px -10px rgba(10, 24, 71, .55); flex: none; }
+.app-olho { margin: 0 0 4px; font: 700 11px/1 var(--f); letter-spacing: .16em; text-transform: uppercase; color: #2F6FE0; }
+.app-topo h2 { margin: 0 0 6px; font: 700 22px/1.2 var(--f); color: #0a1847; letter-spacing: -.01em; }
+.app-topo p { margin: 0; color: #55617f; font-size: 14.5px; line-height: 1.5; }
+.app-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.app-c { border: 1px solid #e3e8f3; border-radius: 16px; padding: 16px 16px 14px; background: #f7f9fd; }
+.app-c.aqui { border-color: #2F6FE0; background: #f1f6ff; box-shadow: 0 0 0 3px rgba(47, 111, 224, .12); }
+.app-c h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; font: 700 16px/1 var(--f); color: #0a1847; }
+.app-aqui { font: 600 11px/1 var(--f); padding: 5px 8px; border-radius: 99px; background: #2F6FE0; color: #fff; }
+.app-c ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.app-c li { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.45; color: #33405f; }
+.app-c li b { color: #0a1847; }
+.app-n { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #2F6FE0, #39B3F0); color: #fff; font: 700 11.5px/1 var(--f); }
+.app-pe { margin: 18px 0 0; font-size: 13px; color: #6a7593; }
+@media (max-width: 760px) { .app-grade { grid-template-columns: 1fr; } .app-caixa { padding: 24px 18px 18px; } .app-topo h2 { font-size: 19px; } }
+/* aberto como app: respeita a área do relógio e da câmera do celular */
+.como-app body { padding-top: env(safe-area-inset-top); }

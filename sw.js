@@ -1,4 +1,4 @@
-/* Mapa Comercial: só para mostrar os avisos da agenda (não guarda páginas em cache) */
+/* Comercial PRG Software: só para mostrar os avisos da agenda (não guarda páginas em cache) */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("notificationclick", (e) => {
