@@ -5237,3 +5237,45 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .cc-edit { min-height: 32px; padding-top: 6px; padding-bottom: 6px; }
   .agn-n, .agn-ev { min-height: 32px; }
 }
+
+/* v214: segunda revisão para celular (testada na tela de 375px e 360px) */
+@media (max-width: 900px) {
+  /* janelas por cima (ficha, oportunidade, novo compromisso...) ficavam por baixo da barra azul do topo, e o "Fechar" sumia */
+  body main:has(.gaveta, .gaveta-fundo, .opf-fundo, .vd-modal, .tmo, .prv) { z-index: 1000 !important; }
+}
+@media (max-width: 640px) {
+  /* ficha da administradora ocupa a tela toda no celular */
+  .gaveta-grande:has(:is(.ficha-clara, .rg-painel-lg)) { top: 0; bottom: 0; left: 0; right: 0; border-radius: 0; animation: none; }
+  .fa-jornada-card { margin: 14px 12px 0; padding: 14px 8px; }
+  .fa-jornada { flex: 1 1 100%; min-width: 0; }
+  .fa-passo span { font-size: 10.5px; padding: 0; letter-spacing: -.01em; }
+}
+@media (max-width: 720px) {
+  /* Agenda: o "Boa tarde" ficava numa coluna de 0px e o texto saía palavra por palavra, com o botão por cima */
+  .agn-hero { grid-template-columns: minmax(0, 1fr) !important; align-items: start !important; padding: 18px !important; }
+  .agn-hero-acoes { flex-direction: column !important; align-items: stretch !important; width: 100%; gap: 10px !important; }
+  .agn-hero-acoes .btn, .agn-hero-acoes a { width: 100%; justify-content: center; text-align: center; }
+  /* Início: cartão de brecha da concorrência com número e botão alinhados à esquerda e botão na largura toda */
+  .in-cc-dentro { flex-direction: column; align-items: stretch; }
+  .in-cc-acao { align-items: flex-start !important; width: 100%; }
+  .in-cc-acao .btn { width: 100%; justify-content: center; margin-top: 6px; }
+}
+@media (max-width: 640px) {
+  /* Agenda, visão Mês: no celular cada compromisso vira um tracinho colorido (o texto "09:..." cortado não servia); tocar no dia mostra a lista */
+  .agn-grade .agn-dia { padding: 4px 3px !important; gap: 3px !important; min-height: 62px !important; }
+  .agn-grade .agn-n { font-size: 14px; padding: 2px 4px; min-height: 0 !important; }
+  .agn-grade .agn-ev { min-height: 0 !important; height: 6px; padding: 0 !important; border-radius: 3px; background: #2563EB; pointer-events: none; }
+  .agn-grade .agn-ev > * { display: none !important; }
+  .agn-grade .agn-ev-atr { background: #D64545; }
+  .agn-grade .agn-ev-demo, .agn-grade .agn-ev-comp { background: #7C4DCC; }
+  .agn-grade .agn-ev.pv-ev { background: #0E9F7E; }
+  .agn-grade .agn-ev-ant { background: #A3ABBA; }
+  .agn-grade .agn-dia { position: relative; }
+  .agn-grade .agn-n::after { content: ""; position: absolute; inset: 0; }
+  .agn-grade .agn-mais { position: relative; z-index: 1; font-size: 10.5px; padding: 0 2px; white-space: nowrap; line-height: 1.2; }
+  .agn-grade .agn-mais-t { display: none; }
+}
+@media (max-width: 560px) {
+  /* abertura da Concorrência: o "11 concorrentes vigiados" ficava em cima do título */
+  .ab-canto.cd { top: 64px; right: auto; left: clamp(16px, 3.4vw, 44px); text-align: left; }
+}

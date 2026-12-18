@@ -801,3 +801,11 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - iPhone: campos com letra menor que 16px faziam o Safari dar zoom ao tocar. No celular e em telas de toque os campos ficam com 16px.
 - Alvos de toque maiores no celular: busca da lista de administradoras, "editar" da Concorrência e dias da Agenda.
 - Revisão feita em 375px (iPhone) e 360px (Android) em todas as páginas do menu, na ficha com as 5 abas, na ficha de Oportunidades e no Novo compromisso: sem nada vazando para os lados.
+
+## v214 — Segunda revisão para celular (vista na tela, não só medida)
+- Janelas por cima (ficha da adm, ficha de Oportunidades, Novo compromisso, modais) ficavam por baixo da barra azul do topo no celular, escondendo o "Fechar". Causa: `main` com z-index 2. Agora sobe acima do topo quando tem janela aberta.
+- Ficha da administradora ocupa a tela inteira no celular; trilha Mapeamento → Contrato cabe sem cortar.
+- Agenda: o bloco "Boa tarde / Hoje você tem..." tinha a coluna do texto com 0px (texto palavra por palavra e botão por cima). Agora é uma coluna com o botão na largura toda.
+- Agenda, visão Mês no celular: compromissos viram tracinhos coloridos (azul, vermelho atrasado, roxo demo, verde pós-venda) e "+N"; tocar em qualquer parte do dia abre a lista do dia.
+- Início: cartão de brecha da concorrência com número e botão alinhados.
+- Abertura da Concorrência: "concorrentes vigiados" não fica mais em cima do título.
