@@ -5271,6 +5271,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .agn-grade .agn-pop { position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important; width: auto !important; max-height: 74vh !important; border-radius: 22px 22px 0 0 !important; z-index: 3000 !important; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 0 0 100vmax rgba(10, 24, 71, .45), 0 -10px 30px rgba(10, 24, 71, .2) !important; animation: agnSobe .22s ease; }
   .agn-grade .agn-pop-cab b { font-size: 17px; }
   .agn-grade .agn-pop-lista { padding: 10px 12px 16px; gap: 8px; }
+  .agn-grade .agn-pop-lista > * { flex-shrink: 0 !important; height: auto !important; }
+  .agn-grade .agn-pop-lista .agn-ev-l2 { display: block !important; white-space: normal !important; }
   .agn-grade .agn-pop-lista .agn-ev { padding: 10px 12px; border-radius: 12px; }
   .agn-grade .agn-pop-lista .agn-ev-l1 { font-size: 14px; }
   .agn-grade .agn-pop-lista .agn-ev-l2 { font-size: 12.5px; }
