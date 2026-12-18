@@ -809,3 +809,4 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Agenda, visão Mês no celular: compromissos viram tracinhos coloridos (azul, vermelho atrasado, roxo demo, verde pós-venda) e "+N"; tocar em qualquer parte do dia abre a lista do dia.
 - Início: cartão de brecha da concorrência com número e botão alinhados.
 - Abertura da Concorrência: "concorrentes vigiados" não fica mais em cima do título.
+- v215: no celular, a escolha "Etapa no funil" do Registrar contato vai para a linha de baixo na largura toda (o texto ficava cortado).

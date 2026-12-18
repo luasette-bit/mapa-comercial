@@ -5279,3 +5279,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   /* abertura da Concorrência: o "11 concorrentes vigiados" ficava em cima do título */
   .ab-canto.cd { top: 64px; right: auto; left: clamp(16px, 3.4vw, 44px); text-align: left; }
 }
+@media (max-width: 640px) {
+  /* Registrar contato: "Etapa no funil" com a caixa de escolha na linha de baixo, na largura toda */
+  .rg-etapa-sel { flex-direction: column; align-items: stretch !important; width: 100%; gap: 4px; }
+  .rg-etapa-sel .sel-etapa { width: 100%; max-width: none; }
+}
