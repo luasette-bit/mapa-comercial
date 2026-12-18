@@ -5284,3 +5284,55 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .rg-etapa-sel { flex-direction: column; align-items: stretch !important; width: 100%; gap: 4px; }
   .rg-etapa-sel .sel-etapa { width: 100%; max-width: none; }
 }
+
+/* v216: no celular as listas viram cartões (sem rolar para o lado) */
+@media (max-width: 640px) {
+  /* Mapeamento e Região: cada empresa é um cartão */
+  .rolagem:has(> .tabela) { overflow: visible; }
+  .tabela { min-width: 0 !important; padding: 4px 0; }
+  .tabela .t-cab { display: none; }
+  .tabela .t-item { margin: 10px 12px; }
+  .tabela .t-linha { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 12px 14px !important; padding: 14px !important; border: 1px solid var(--linha) !important; border-radius: 16px; background: var(--branco); box-shadow: 0 4px 14px rgba(10, 24, 71, .05); align-items: start !important; }
+  .tabela .t-linha[aria-pressed="true"] { border-color: var(--link) !important; box-shadow: 0 0 0 3px rgba(37, 99, 235, .14) !important; }
+  .tabela .t-linha > :first-child { grid-column: 1 / -1; }
+  .tabela .t-linha > span:not(:first-child)::before { display: block; margin-bottom: 3px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8A93A6; }
+  :not(.regiao) > .rolagem .tabela .t-linha > :nth-child(2)::before { content: "CNPJ"; }
+  :not(.regiao) > .rolagem .tabela .t-linha > :nth-child(3)::before { content: "Telefone"; }
+  :not(.regiao) > .rolagem .tabela .t-linha > :nth-child(4)::before { content: "Sócio"; }
+  :not(.regiao) > .rolagem .tabela .t-linha > :nth-child(5)::before { content: "Sistema"; }
+  :not(.regiao) > .rolagem .tabela .t-linha > :nth-child(6)::before { content: "Contatabilidade"; }
+  .regiao .tabela .t-linha > :nth-child(2) { grid-column: 1 / -1; }
+  .regiao .tabela .t-linha > :nth-child(3)::before { content: "Telefone"; }
+  .regiao .tabela .t-linha > :nth-child(4)::before { content: "Sócio"; }
+  .regiao .tabela .t-linha > :nth-child(5)::before { content: "Sistema"; }
+  .regiao .tabela .t-linha > :nth-child(6)::before { content: "Contatabilidade"; }
+  .tabela .t-linha .t-nome { font-size: 15.5px; }
+  /* botão de WhatsApp no canto de baixo à direita do cartão */
+  .tabela .t-sobre { display: block !important; inset: auto 28px 26px auto !important; padding: 0 !important; }
+  .tabela .t-sobre-cel { position: static; }
+
+  /* Administradoras: cada administradora é um cartão */
+  .cx-tab-wrap { overflow: visible; background: transparent; border: 0; }
+  .cx-tab, .cx-tab tbody { display: block; min-width: 0 !important; }
+  .cx-tab colgroup { display: none; }
+  .cx-tab thead { display: block; }
+  .cx-tab thead tr { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--branco); border: 1px solid var(--linha); border-radius: 14px; margin-bottom: 10px; }
+  .cx-tab thead th { display: none; position: static; background: none; border: 0; }
+  .cx-tab thead th.cx-ck { display: block; }
+  .cx-tab thead tr::after { content: "Marcar todas"; font-size: 13px; color: var(--fraco); }
+  .cx-tab tbody tr { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr); column-gap: 10px; row-gap: 8px; padding: 14px; margin-bottom: 10px; background: var(--branco); border: 1px solid var(--linha); border-left: 4px solid var(--cc, var(--linha)); border-radius: 16px; box-shadow: 0 4px 14px rgba(10, 24, 71, .05); }
+  .cx-tab tbody tr.cx-sel { box-shadow: 0 0 0 3px rgba(37, 99, 235, .16); }
+  .cx-tab tbody td { display: block; padding: 0 !important; border: 0 !important; background: none !important; white-space: normal; text-align: left !important; min-width: 0; }
+  .cx-tab tbody td:nth-child(1) { grid-row: 1 / span 4; padding-top: 2px !important; }
+  .cx-tab tbody td:nth-child(2) { grid-column: 2 / -1; }
+  .cx-tab tbody td:nth-child(n+3)::before { display: block; margin-bottom: 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8A93A6; }
+  .cx-tab tbody td:nth-child(3)::before { content: "Sistema"; }
+  .cx-tab tbody td:nth-child(4)::before { content: "Etapa"; }
+  .cx-tab tbody td:nth-child(5)::before { content: "Último contato"; }
+  .cx-tab tbody td:nth-child(6)::before { content: "Retorno"; }
+  .cx-tab tbody td:nth-child(7)::before { content: "Condomínios"; }
+  .cx-tab tbody td:nth-child(7) { grid-column: 2 / -1; }
+  .cx-nome b { white-space: normal !important; font-size: 15px; }
+  .cx-nome span { white-space: normal; }
+  .cx-tab input[type=checkbox] { width: 20px; height: 20px; }
+}

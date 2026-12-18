@@ -810,3 +810,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Início: cartão de brecha da concorrência com número e botão alinhados.
 - Abertura da Concorrência: "concorrentes vigiados" não fica mais em cima do título.
 - v215: no celular, a escolha "Etapa no funil" do Registrar contato vai para a linha de baixo na largura toda (o texto ficava cortado).
+
+## v216 — Listas em cartões no celular
+- Mapeamento (e Região): no celular cada empresa vira um cartão com nome, CNPJ, telefone, sócio, sistema e contatabilidade, sem rolar para o lado. O botão de WhatsApp fica no canto do cartão.
+- Administradoras: cada administradora vira um cartão com a cor da etapa na borda, sistema, etapa, último contato, retorno e condomínios; "Marcar todas" fica no topo da lista.
