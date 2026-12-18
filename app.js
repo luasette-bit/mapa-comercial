@@ -5228,7 +5228,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       const ini = A.ref.slice(0, 8) + "01", fimM = (() => { const d = isoData(ini); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(0); return d.toISOString().slice(0, 10); })();
       const dias = []; for (let d = segundaDe(ini); d <= somaDias(segundaDe(fimM), 6); d = somaDias(d, 1)) dias.push(d);
       corpo = `<div class="agn-grade">${["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((d) => `<span class="agn-sem">${d}</span>`).join("")}${dias.map((d) => { const its = porDiaCal.get(d) || [];
-        return `<div class="ag-dia agn-dia ${d.slice(0, 7) !== ini.slice(0, 7) ? "agn-fora" : ""} ${d === hj ? "agn-hoje" : ""} ${d === A.dia && d !== hj ? "agn-sel" : ""}" data-dia="${d}"><button type="button" class="agn-n num" data-acao="ag-dia" data-dia="${d}" aria-label="${ddmm(d)}: ${its.length} compromissos">${+d.slice(8)}</button>${its.slice(0, 3).map(chip).join("")}${its.length > 3 ? `<button type="button" class="agn-mais" data-acao="agn-expandir" data-dia="${d}">+${its.length - 3}<span class="agn-mais-t"> mais</span></button>` : ""}${A.aberto === d ? `<div class="agn-pop ${[5, 6].includes((isoData(d).getUTCDay() + 6) % 7) ? "agn-pop-dir" : ""}" role="dialog" aria-label="Compromissos de ${ddmm(d)}"><div class="agn-pop-cab"><b>${+d.slice(8)} de ${MESES[+d.slice(5, 7) - 1]} de ${d.slice(0, 4)}</b><button type="button" class="agn-pop-x" data-acao="agn-fechar-pop" aria-label="Fechar">×</button></div><div class="agn-pop-lista">${its.map(chip).join("")}</div></div>` : ""}</div>`; }).join("")}</div>`;
+        return `<div class="ag-dia agn-dia ${d.slice(0, 7) !== ini.slice(0, 7) ? "agn-fora" : ""} ${d === hj ? "agn-hoje" : ""} ${d === A.dia && d !== hj ? "agn-sel" : ""}" data-dia="${d}"><button type="button" class="agn-n num" data-acao="ag-dia" data-dia="${d}" aria-label="${ddmm(d)}: ${its.length} compromissos">${+d.slice(8)}</button>${its.length ? `<span class="agn-cont ${d < hj && its.some((i) => i.tipo === "retorno") ? "r" : ""}" aria-hidden="true">${its.length}</span>` : ""}${its.slice(0, 3).map(chip).join("")}${its.length > 3 ? `<button type="button" class="agn-mais" data-acao="agn-expandir" data-dia="${d}">+${its.length - 3}<span class="agn-mais-t"> mais</span></button>` : ""}${A.aberto === d ? `<div class="agn-pop ${[5, 6].includes((isoData(d).getUTCDay() + 6) % 7) ? "agn-pop-dir" : ""}" role="dialog" aria-label="Compromissos de ${ddmm(d)}"><div class="agn-pop-cab"><b>${+d.slice(8)} de ${MESES[+d.slice(5, 7) - 1]} de ${d.slice(0, 4)}</b><button type="button" class="agn-pop-x" data-acao="agn-fechar-pop" aria-label="Fechar">×</button></div><div class="agn-pop-lista">${its.map(chip).join("")}</div></div>` : ""}</div>`; }).join("")}</div>`;
     } else {
       const ini = segundaDe(A.ref), dias = [0, 1, 2, 3, 4, 5, 6].map((n) => somaDias(ini, n));
       corpo = `<div class="agn-grade agn-grade-sem">${dias.map((d) => `<span class="agn-sem">${DIAS[isoData(d).getUTCDay()].slice(0, 3)} ${ddmm(d)}</span>`).join("")}${dias.map((d) => { const its = porDiaCal.get(d) || [];
@@ -6437,7 +6437,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       case "agn-escolher": A.novoFicha = b.dataset.id; render(); break;
       case "agn-trocar": A.novoFicha = null; render(); setTimeout(() => $("#agn-busca")?.focus(), 30); break;
       case "agn-todos": A.todosAtr = !A.todosAtr; render(); break;
-      case "agn-expandir": if (innerWidth <= 640) { A.aberto = null; A.dia = b.dataset.dia; render(); requestAnimationFrame(() => document.querySelector(".agn-lado, .agn-dia-lista, .ag-lado")?.scrollIntoView({ behavior: "smooth", block: "start" })); break; } A.aberto = A.aberto === b.dataset.dia ? null : b.dataset.dia; render(); break;
+      case "agn-expandir": A.aberto = A.aberto === b.dataset.dia ? null : b.dataset.dia; render(); break;
       case "agn-fechar-pop": A.aberto = null; render(); break;
       case "agn-veratr": A.verAtr = !A.verAtr; render(); break;
       case "agn-lista": A.verAtr = true; render(); setTimeout(() => $("#agn-prioritarios")?.scrollIntoView({ behavior: "smooth", block: "start" }), 30); break;
@@ -7071,7 +7071,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       }
       case "ag-abrir": if (A.arrastou) { A.arrastou = false; break; } await abrirFicha(b.dataset.id); break;
       case "ag-jafalei": { b.disabled = true; A.jaFalei = b.dataset.id; await abrirFicha(b.dataset.id); S.lg.registrar = S.lg.sel; render(); break; }
-      case "ag-dia": A.dia = b.dataset.dia; render(); break;
+      case "ag-dia": A.dia = b.dataset.dia; if (innerWidth <= 640 && b.closest(".agn-grade") && b.closest(".agn-dia")?.querySelector(".agn-cont")) A.aberto = b.dataset.dia; render(); break;
       case "ag-modo": A.modo = b.dataset.v; A.ref = A.dia; render(); break;
       case "ag-nav": {
         const s = +b.dataset.v;

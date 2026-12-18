@@ -825,3 +825,4 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Rede de segurança: no celular a página nunca fica mais larga que a tela (overflow-x: clip).
 - v219: Por dentro no celular: texto de abertura fala em tocar num andar (não mais em elevador).
 - v220: Agenda no celular: tocar em "+N" não abre mais a janelinha (que saía da tela e mostrava os compromissos como tracinhos); seleciona o dia e leva para a lista dele logo abaixo.
+- v222: Agenda, Mês no celular: cada dia mostra o número de compromissos (vermelho se tem atrasado). Tocar no dia abre a lista dele numa janela que sobe de baixo, com cada compromisso tocável, igual à janelinha do computador.
