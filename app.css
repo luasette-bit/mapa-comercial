@@ -5336,3 +5336,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .cx-nome span { white-space: normal; }
   .cx-tab input[type=checkbox] { width: 20px; height: 20px; }
 }
+@media (max-width: 700px) {
+  /* Por dentro da Adm: a moldura acompanha o conteúdo (altura vem do sistema) */
+  .pd-frame { min-height: 0; border-radius: 14px; }
+}

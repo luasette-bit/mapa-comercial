@@ -142,6 +142,24 @@
     .palco { height: 46vh; grid-row: 1; } .ficha { grid-row: 2; height: calc(54vh - 26px); } .elev { display: none; }
     .cards { grid-template-columns: 1fr 1fr; } .fc-duo { grid-template-columns: 1fr; }
   }
+  /* celular: sem o passeio preso na tela; os 8 andares viram uma lista que se lê rolando normal, e o topo tem os atalhos para cada andar */
+  body.m .passeio { display: none; }
+  body.m .abre { min-height: 0; padding: 30px 16px 6px; }
+  body.m .abre h1 { font-size: 31px; }
+  body.m .abre p { font-size: 15px; margin-bottom: 0; }
+  body.m .rolar { display: none; }
+  .m-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 18px 14px 6px; }
+  .m-nav button { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 8px 10px; border: 0; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--linha), 0 6px 16px -12px rgba(10,24,71,.4); font: 600 13px/1.2 "Poppins"; color: var(--azul-escuro); text-align: left; cursor: pointer; }
+  .m-nav button:active { transform: scale(.98); }
+  .m-nav i { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--c); color: #fff; font: 700 11px/1 "Poppins"; font-style: normal; }
+  .m-lista { display: grid; gap: 16px; padding: 14px 12px 8px; }
+  .m-lista .fc { position: relative; inset: auto; height: auto; overflow: hidden; transition: none; scroll-margin-top: 76px; }
+  .m-lista .fc-corpo { overflow: visible; }
+  .m-lista .fc-corpo > * { opacity: 1; transform: none; animation: none; }
+  .m-volta { align-self: flex-start; margin-top: 2px; border: 0; background: none; padding: 6px 0; font: 600 12.5px/1 "Poppins"; color: var(--link); cursor: pointer; }
+  body.m .resumo { padding: 34px 14px 40px; }
+  body.m .resumo h2 { font-size: 22px; }
+  body.m .cards { grid-template-columns: 1fr; }
   @media (prefers-reduced-motion: reduce) { .fc, .fc-corpo > * { transition: none !important; animation: none !important; opacity: 1 !important; transform: none !important; } }
 </style>
 </head>
@@ -397,8 +415,23 @@
     trocaFicha(atual);
     requestAnimationFrame(quadro);
   }
-  addEventListener("resize", () => { ajustaAltura(); fit(); });
-  ajustaAltura(); fit(); trocaFicha(-1); requestAnimationFrame(quadro);
+  // celular: lista simples dos 8 andares (sem rolagem dentro de rolagem)
+  function montaCelular() {
+    document.body.classList.add("m");
+    const ordem = D.map((d, i) => i);
+    const nav = `<nav class="m-nav" aria-label="Andares">${ordem.map((k) => `<button type="button" data-m-ir="${k}" style="--c:${D[k].c}"><i>${n2(k)}</i>${D[k].nome}</button>`).join("")}</nav>`;
+    const lista = `<div class="m-lista">${ordem.map((k) => htmlFicha(k).replace('<div class="fc"', `<div class="fc" id="m-andar-${k}"`).replace(/<\/div><\/div>\s*$/, `<button type="button" class="m-volta" data-m-topo>↑ Ver todos os andares</button></div></div>`)).join("")}</div>`;
+    document.querySelector(".abre").insertAdjacentHTML("afterend", nav + lista);
+    document.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-m-ir]"); if (b) { ev.stopPropagation(); document.getElementById("m-andar-" + b.dataset.mIr)?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+      if (ev.target.closest("[data-m-topo]")) { ev.stopPropagation(); document.querySelector(".m-nav")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    }, true);
+  }
+  if (matchMedia("(max-width: 700px)").matches) montaCelular();
+  else {
+    addEventListener("resize", () => { ajustaAltura(); fit(); });
+    ajustaAltura(); fit(); trocaFicha(-1); requestAnimationFrame(quadro);
+  }
 })();
 </script>
 </body>

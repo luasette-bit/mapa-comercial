@@ -10349,7 +10349,13 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   function telaPorDentro() {
     return `<section class="pd-tela" aria-label="Por dentro da Adm"><iframe class="pd-frame" src="por-dentro.html?v=${VERSAO_PD}" title="Por dentro da Adm: os departamentos de uma administradora e como o SCC Online ajuda cada um" loading="eager"></iframe></section>`;
   }
-  const VERSAO_PD = "124";
+  const VERSAO_PD = "125";
+  // v217: no celular o "Por dentro" não rola dentro de uma caixa: a moldura cresce do tamanho do conteúdo e só a página rola
+  document.addEventListener("load", (ev) => {
+    const f = ev.target; if (!f?.matches?.(".pd-frame")) return;
+    const ajusta = () => { try { if (innerWidth > 700) { f.style.height = ""; return; } f.style.height = f.contentDocument.documentElement.scrollHeight + "px"; } catch { /* */ } };
+    ajusta(); try { new ResizeObserver(ajusta).observe(f.contentDocument.body); } catch { /* */ }
+  }, true);
   function telaGuia() {
     const G = S.gd, gestao = ehGestao();
     if (!G.itens) { if (!G.carregando && !G.erro) setTimeout(() => carregarGuia(), 0); return `<div class="cartao pad">${G.erro ? `<p class="erro-txt">${esc(G.erro)}</p><button type="button" class="btn btn-sec" data-acao="gd-recarregar">Tentar de novo</button>` : '<span class="fraco">Carregando o Guia…</span>'}</div>`; }
