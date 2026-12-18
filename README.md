@@ -787,3 +787,6 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Cada print é lido no navegador (Tesseract) e o sistema junta o que cada um trouxe: o nome vem de preferência do cartão do Google (linha acima da nota), os telefones de todos sem repetir, endereço, cidade e CEP do primeiro que tiver.
 - CNPJ escrito em algum print (rodapé do site, por exemplo) é lido e conferido pelos dígitos verificadores; quando vem, a busca vai direto pelo CNPJ (certeza da empresa).
 - Miniaturas numeradas no "Print lido", com ✕ para tirar um print (a busca roda de novo com os que ficaram).
+
+## v211 — Barra de rolagem da ficha
+- A barra de rolagem da ficha grande ficou fina, sem as setinhas e com folga em cima e embaixo, para não ser cortada pelos cantos arredondados (a seta de cima aparecia pela metade).
