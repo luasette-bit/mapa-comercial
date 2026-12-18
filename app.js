@@ -10349,7 +10349,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   function telaPorDentro() {
     return `<section class="pd-tela" aria-label="Por dentro da Adm"><iframe class="pd-frame" src="por-dentro.html?v=${VERSAO_PD}" title="Por dentro da Adm: os departamentos de uma administradora e como o SCC Online ajuda cada um" loading="eager"></iframe></section>`;
   }
-  const VERSAO_PD = "125";
+  const VERSAO_PD = "126";
   // v218: no celular as tabelas de 4 colunas ou mais viram cartões; cada célula ganha o nome da coluna (data-l) para aparecer como rótulo
   (() => {
     let t = 0;

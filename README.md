@@ -823,3 +823,4 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Indicadores: as abas Dia/Semana/Mês/Ano/Personalizado saíam do quadro e a tabela de detalhamento empurrava a página para o lado (no iPhone tudo ficava deslocado para a esquerda). Abas viram grade de 3; tabelas viram cartões.
 - Toda tabela simples com 4 colunas ou mais vira cartões no celular (o nome de cada coluna aparece como rótulo, via data-l preenchido sozinho).
 - Rede de segurança: no celular a página nunca fica mais larga que a tela (overflow-x: clip).
+- v219: Por dentro no celular: texto de abertura fala em tocar num andar (não mais em elevador).

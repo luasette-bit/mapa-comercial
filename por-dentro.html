@@ -418,6 +418,7 @@
   // celular: lista simples dos 8 andares (sem rolagem dentro de rolagem)
   function montaCelular() {
     document.body.classList.add("m");
+    const intro = document.querySelector(".abre p"); if (intro) intro.textContent = "Toque num andar ou role a página: cada departamento mostra o que faz, onde dói, quem atende a sua ligação e a pergunta certa pra abrir a conversa.";
     const ordem = D.map((d, i) => i);
     const nav = `<nav class="m-nav" aria-label="Andares">${ordem.map((k) => `<button type="button" data-m-ir="${k}" style="--c:${D[k].c}"><i>${n2(k)}</i>${D[k].nome}</button>`).join("")}</nav>`;
     const lista = `<div class="m-lista">${ordem.map((k) => htmlFicha(k).replace('<div class="fc"', `<div class="fc" id="m-andar-${k}"`).replace(/<\/div><\/div>\s*$/, `<button type="button" class="m-volta" data-m-topo>↑ Ver todos os andares</button></div></div>`)).join("")}</div>`;
