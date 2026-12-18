@@ -5161,3 +5161,10 @@ a.opf-bt:hover { filter: brightness(.96); }
   .gaveta-grande:has(:is(.ficha-clara, .rg-painel-lg)) { top: 10px; bottom: 10px; left: 10px; right: 10px; border-radius: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .gaveta-grande:has(:is(.ficha-clara, .rg-painel-lg)), .gaveta-fundo { animation: none !important; } }
+
+/* v209: etiqueta "site" vira o endereço do site, clicável */
+.ct-tag.ct-tag-site { gap: 4px; text-decoration: none; cursor: pointer; color: #2457C5; border-color: #BFD0F2; background: #F1F5FD; text-transform: none; transition: background .2s, border-color .2s, color .2s; }
+.ct-tag.ct-tag-site:hover { background: #E3ECFC; border-color: #8FAEEB; color: #173F9A; }
+.ct-tag.ct-tag-site svg { flex: none; transition: transform .2s; }
+.ct-tag.ct-tag-site:hover svg { transform: translate(1px, -1px); }
+.ct-tag.ct-tag-site:focus-visible { outline: 2px solid #2457C5; outline-offset: 2px; }

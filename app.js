@@ -322,10 +322,10 @@
       const d = digitos(num), n = d.length >= 12 && !d.startsWith("55") ? "" : nacional(num); if (!n) return;
       const k = n.slice(-10), a = tels.get(k);
       if (a) { if (extra.wpp) a.wpp = true; if (extra.quem && !a.quem) a.quem = extra.quem; return; }
-      tels.set(k, { n, origem: origem === "ficha" && cnpjNums.has(n) ? "cnpj" : origem, wpp: !!extra.wpp || ehCelular(n), quem: extra.quem || "", cargo: extra.cargo || "", desde: extra.desde || "" });
+      tels.set(k, { n, origem: origem === "ficha" && cnpjNums.has(n) ? "cnpj" : origem, wpp: !!extra.wpp || ehCelular(n), quem: extra.quem || "", cargo: extra.cargo || "", desde: extra.desde || "", site: extra.site || "" });
     };
     const site = digitos(emp?.whatsapp);
-    if (site.length >= 12) add(site, "site", { wpp: true, desde: emp.whatsapp_em });
+    if (site.length >= 12) add(site, "site", { wpp: true, desde: emp.whatsapp_em, site: emp.site || "" });
     for (const c of contatos || []) {
       for (const t of [c.whatsapp, c.celular, c.telefone]) add(t, "contato", { quem: c.nome, cargo: c.cargo, wpp: t === c.whatsapp && !!t });
       if (c.email) mails.set(c.email.toLowerCase(), { email: c.email, origem: "contato", quem: c.nome, cargo: c.cargo });
@@ -424,11 +424,14 @@
     const tels = (gn ? todos.filter((t) => t.n.slice(-10) !== gn.slice(-10)) : todos).filter((t) => !ehErrado(t.n));
     const podeMarcar = f.usuario_id === S.user?.id || S.perfil?.papel === "admin" || S.perfil?.funcao === "gestor";
     const btErrado = (t) => (podeMarcar && (t.origem === "cnpj" || t.origem === "site") ? `<button type="button" class="ct-errado" data-acao="ct-errado" data-id="${f.id}" data-n="${esc(t.n)}" title="Não é desta administradora: tirar da lista" aria-label="Marcar ${esc(fmtTel(t.n))} como número errado">✕</button>` : "");
+    // número achado no site: a etiqueta mostra o endereço e abre o site
+    const tagSite = (url) => { const dom = String(url).trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, ""); const href = /^https?:\/\//i.test(url) ? url.trim() : "https://" + url.trim();
+      return `<a class="ct-tag ct-tag-site" href="${esc(href)}" target="_blank" rel="noopener" title="Número achado no site ${esc(dom)}: abrir o site (nova aba)">${esc(dom)}<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>`; };
     const tag = (o, mail) => `<span class="ct-tag">${o === "site" ? "site" : o === "contato" ? "contato" : o === "cnpj" ? "CNPJ" : o === "resp" ? "responsável" : "ficha"}</span>`;
     const vazio = '<span class="ct-slot" aria-hidden="true"></span>';
     const quem = (x) => (x.quem ? `<span class="ct-quem">${esc(x.quem)}${x.cargo ? ` · ${esc(x.cargo)}` : ""}</span>` : "");
     // cada linha: valor e etiqueta à esquerda; dois lugares fixos de botão à direita (WhatsApp | Ligar ou E-mail)
-    const linhaTel = (t) => `<li class="ct-linha"><span class="ct-valor"><b class="num">${esc(fmtTel(t.n))}</b>${t.origem === "cnpj" ? "" : tag(t.origem)}${quem(t)}</span>
+    const linhaTel = (t) => `<li class="ct-linha"><span class="ct-valor"><b class="num">${esc(fmtTel(t.n))}</b>${t.origem === "cnpj" ? "" : t.origem === "site" && t.site ? tagSite(t.site) : tag(t.origem)}${quem(t)}</span>
       <span class="ct-acoes">${t.wpp ? botaoWpp(t.n, t.quem || f.nome, "ct-bt") : vazio}${botaoLigar(t.n, t.quem || f.nome, "ct-bt")}${btErrado(t)}</span></li>`;
     const linhaMail = (m) => `<li class="ct-linha"><span class="ct-valor"><b class="ct-mail">${esc(m.email)}</b>${m.origem === "cnpj" ? "" : tag(m.origem, true)}${quem(m)}</span>
       <span class="ct-acoes">${botaoEmail(m.email, m.quem || f.nome, "ct-bt")}</span></li>`;
@@ -7140,7 +7143,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     if (!S.vd.carregado && !S.vd.carregando) carregarVendas();
     const cnpj = S.lg.fichaPorId?.get(fichaId)?.cnpj;
     Promise.all([
-      cnpj ? sb.from("empresas").select("cnpj,whatsapp,whatsapp_em,telefone1,telefone2,email,natureza_juridica,mei").eq("cnpj", cnpj).maybeSingle().then((r) => r.data || null) : null,
+      cnpj ? sb.from("empresas").select("cnpj,whatsapp,whatsapp_em,site,telefone1,telefone2,email,natureza_juridica,mei").eq("cnpj", cnpj).maybeSingle().then((r) => r.data || null) : null,
       sb.from("tarefas").select(COLS_TAREFA).eq("ficha_id", fichaId).order("prazo", { ascending: true, nullsFirst: false }).then(dados),
       sb.from("contatos").select(COLS_CONTATO).eq("ficha_id", fichaId).order("nome").then(dados),
       sb.from("google_fones").select("*").eq("ficha_id", fichaId).maybeSingle().then((r) => r.data || null, () => null),

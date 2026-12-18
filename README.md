@@ -777,3 +777,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - "Pesquisar no Google" ganhou uma luz azul, ciano e lilás girando na borda; no hover ela acelera, o brilho aumenta e a seta gira.
 - "Copiar nome" virou botão de vidro com reflexo que segue o mouse (parado, o reflexo passeia sozinho); ao copiar, fica verde com "Copiado!".
 - O fundo do botão do Google acompanha a cor do topo da ficha (muda com a etapa). Quem usa "reduzir movimento" no sistema vê os botões parados.
+
+## v209 — Número do site: etiqueta com o endereço, clicável
+- No "Como falar", o número que veio do botão de WhatsApp do site da empresa mostra o endereço do site (ex.: accontax.com.br) no lugar de "site", e clicar abre o site numa aba nova. O endereço vem de `empresas.site` (a ficha agora busca esse campo).
+- Se a empresa não tiver site guardado, fica a etiqueta "site" de antes.
