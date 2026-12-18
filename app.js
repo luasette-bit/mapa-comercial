@@ -389,6 +389,24 @@
     if (error) { console.error(error); return; }
     if (reg.google) reg.google.status = "descartado"; atualizarCanais(id);
   }, true);
+  // Botões de vidro do topo da ficha: o reflexo segue o mouse; parado, passeia sozinho
+  (() => {
+    const vidros = document.getElementsByClassName("fa-vidro"), quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let sobre = null;
+    document.addEventListener("pointermove", (ev) => {
+      const b = ev.target.closest?.(".fa-vidro"); sobre = b || null; if (!b) return;
+      const r = b.getBoundingClientRect(); b.style.setProperty("--vx", (ev.clientX - r.left) + "px"); b.style.setProperty("--vy", (ev.clientY - r.top) + "px");
+    }, { passive: true });
+    if (quieto) return;
+    (function passeia(agora) {
+      const t = agora / 1000;
+      for (let i = 0; i < vidros.length; i++) {
+        const b = vidros[i]; if (b === sobre) continue; const k = t + i * .9;
+        b.style.setProperty("--vx", (50 + Math.sin(k * .9) * 42) + "%"); b.style.setProperty("--vy", (50 + Math.cos(k * 1.3) * 60) + "%");
+      }
+      requestAnimationFrame(passeia);
+    })(performance.now());
+  })();
   // "Nome - Cidade - UF", para colar no Google ou no WhatsApp
   const nomeComCidade = (f) => [String(f.nome || "").trim().replace(/[.\s]+$/, ""), f.cidade, f.uf].filter(Boolean).join(" - ");
   document.addEventListener("click", async (ev) => {
@@ -4269,6 +4287,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     wpp: faSvg('<path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.3-4.4A9 9 0 1 1 21 12z"/>'), mail: faSvg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'),
     lapis: faSvg('<path d="M4 20h4L19 9l-4-4L4 16z"/>'), cal: faSvg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'), tela: faSvg('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'),
     envio: faSvg('<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>'), pessoa: faSvg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'), lista: faSvg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
+    local: faSvg('<path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', 2.2), seta: faSvg('<path d="M5 12h14M13 6l6 6-6 6"/>', 2.4),
     pino: faSvg('<path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/>', 2.2), predio: faSvg('<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>'),
   };
   const faIc = (ic, c, fd) => `<span class="fa-ic" style="--c:${c};--fd:${fd}">${FA_IC[ic]}</span>`;
@@ -4423,7 +4442,8 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       : ganho ? { k: "Próximo passo", t: "Contrato fechado", s: "Agora é com o time de implantação." }
       : { k: "Próximo passo", t: "Nenhum retorno marcado", marcar: !ro };
     const proxHtml = `<div class="fa-prox ${prox.alerta ? "fa-alerta" : ""}"><small>${prox.k}</small><b>${prox.t}</b>${prox.s ? `<span>${prox.s}</span>` : ""}${prox.marcar ? `<button type="button" class="fa-prox-bt" data-acao="lg-registrar" data-v="retorno">Marcar agora →</button>` : ""}</div>`;
-    const tags = [[f.cidade, f.uf].filter(Boolean).join(" - "), f.sistema ? `Usa ${f.sistema}` : "", f.qtd_condominios ? `${fmtN(f.qtd_condominios)} condomínios` : "", ef.negocio?.valor ? moeda(ef.negocio.valor) : "", fezDemo(f) && f.funil !== "demonstracao" ? "Fez demonstração" : ""].filter(Boolean);
+    const local = [f.cidade, f.uf].filter(Boolean).join(" · ");
+    const tags = [f.sistema ? `Usa ${f.sistema}` : "", f.qtd_condominios ? `${fmtN(f.qtd_condominios)} condomínios` : "", ef.negocio?.valor ? moeda(ef.negocio.valor) : "", fezDemo(f) && f.funil !== "demonstracao" ? "Fez demonstração" : ""].filter(Boolean);
     // faixa de contato: primeiro telefone, WhatsApp e e-mail da ficha (a lista completa fica em Como falar)
     const tel = String(f.telefones || "").split(/[|,/]| e /).map((t) => digitos(t)).find((n) => n.length >= 10);
     const wpp = digitos(f.whatsapp), mail = String(f.email || "").split(/[\s,;]+/).find((m) => m.includes("@"));
@@ -4470,7 +4490,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
           <div class="fa-id"><p class="fa-olho">Ficha da administradora${ro ? ` · ${esc(nomePessoa(f.usuario_id))}` : ""}</p>
             <h2 class="fa-nome">${esc(f.nome)}</h2>
             ${tags.length ? `<div class="fa-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
-            <div class="fa-busca"><a href="https://www.google.com/search?q=${encodeURIComponent(nomeComCidade(f))}" target="_blank" rel="noopener">${FA_IC.busca}Pesquisar no Google</a><button type="button" data-acao="fc-copiar-nome" data-txt="${esc(nomeComCidade(f))}">${FA_IC.copiar}Copiar nome</button></div>
+            <div class="fa-busca">${local ? `<span class="fa-vidro fa-local"><i class="fa-local-ic" aria-hidden="true">${FA_IC.local}</i>${esc(local)}</span>` : ""}<a class="fa-orbita" href="https://www.google.com/search?q=${encodeURIComponent(nomeComCidade(f))}" target="_blank" rel="noopener">Pesquisar no Google<i class="fa-orbita-ic" aria-hidden="true">${FA_IC.seta}</i></a><button type="button" class="fa-vidro" data-acao="fc-copiar-nome" data-txt="${esc(nomeComCidade(f))}">${FA_IC.copiar}Copiar nome</button></div>
           </div>
           ${proxHtml}
         </div>

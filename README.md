@@ -771,3 +771,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v207 — Ficha: Fechar volta para o mesmo ponto da lista; Voltar só quando vem de outra tela
 - Ao abrir a ficha, o app guarda onde a tela estava rolada (`S.yFicha`); ao fechar, volta exatamente para lá (não sobe mais tudo). Abrir a ficha na mesma tela não rola mais a página para o topo.
 - "← Voltar para <tela>" só aparece quando a ficha foi aberta de outra tela (Agenda, Início, Raio-X...; `L.veioDe`, nomes em `NOME_TELA`). Aberta da própria lista, fica só "Fechar". Fechar sempre fecha a janela e deixa você onde estava.
+
+## v208 — Botões do topo da ficha mais vivos
+- Cidade e estado viraram uma etiqueta de vidro com ícone de localização, na mesma linha dos botões (saíram das etiquetas de cima).
+- "Pesquisar no Google" ganhou uma luz azul, ciano e lilás girando na borda; no hover ela acelera, o brilho aumenta e a seta gira.
+- "Copiar nome" virou botão de vidro com reflexo que segue o mouse (parado, o reflexo passeia sozinho); ao copiar, fica verde com "Copiado!".
+- O fundo do botão do Google acompanha a cor do topo da ficha (muda com a etapa). Quem usa "reduzir movimento" no sistema vê os botões parados.
