@@ -5340,3 +5340,20 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   /* Por dentro da Adm: a moldura acompanha o conteúdo (altura vem do sistema) */
   .pd-frame { min-height: 0; border-radius: 14px; }
 }
+
+/* v218: tabelas viram cartões no celular, abas quebram linha, e nada empurra a página para o lado */
+@media (max-width: 640px) {
+  html, body { overflow-x: clip; }
+  .abas { flex-wrap: wrap; max-width: 100%; }
+  .in-filtros .abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .in-filtros .abas > * { min-width: 0; padding-left: 6px; padding-right: 6px; }
+  .in-filtros .abas > :last-child:nth-child(3n+2) { grid-column: span 2; }
+  table[data-cartao="1"], table[data-cartao="1"] tbody, table[data-cartao="1"] tfoot { display: block; width: 100%; min-width: 0 !important; }
+  table[data-cartao="1"] thead { display: none; }
+  table[data-cartao="1"] tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; padding: 14px; margin: 0 0 10px; border: 1px solid var(--linha); border-radius: 14px; background: var(--branco); }
+  table[data-cartao="1"] tfoot tr { background: var(--cinza); }
+  table[data-cartao="1"] td { display: block; padding: 0 !important; border: 0 !important; text-align: left !important; white-space: normal !important; min-width: 0; }
+  table[data-cartao="1"] td:first-child { grid-column: 1 / -1; font-weight: 600; font-size: 15px; color: var(--azul-escuro); }
+  table[data-cartao="1"] td:not(:first-child)::before { content: attr(data-l); display: block; margin-bottom: 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8A93A6; }
+  .rolagem:has(> table[data-cartao="1"]), div:has(> table[data-cartao="1"]) { overflow: visible !important; }
+}

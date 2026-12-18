@@ -818,3 +818,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v217 — Por dentro da Adm no celular
 - No celular o passeio de elevador (cena presa na tela + ficha com rolagem própria dentro de uma moldura que também rolava) deu lugar a uma página simples: atalhos dos 8 andares no topo e os 8 departamentos inteiros um embaixo do outro, cada um com "Ver todos os andares". Só a página rola.
 - A moldura (iframe) cresce do tamanho do conteúdo no celular. No computador continua o passeio 3D.
+
+## v218 — Indicadores e tabelas no celular
+- Indicadores: as abas Dia/Semana/Mês/Ano/Personalizado saíam do quadro e a tabela de detalhamento empurrava a página para o lado (no iPhone tudo ficava deslocado para a esquerda). Abas viram grade de 3; tabelas viram cartões.
+- Toda tabela simples com 4 colunas ou mais vira cartões no celular (o nome de cada coluna aparece como rótulo, via data-l preenchido sozinho).
+- Rede de segurança: no celular a página nunca fica mais larga que a tela (overflow-x: clip).

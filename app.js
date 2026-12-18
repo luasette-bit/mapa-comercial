@@ -10350,6 +10350,19 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     return `<section class="pd-tela" aria-label="Por dentro da Adm"><iframe class="pd-frame" src="por-dentro.html?v=${VERSAO_PD}" title="Por dentro da Adm: os departamentos de uma administradora e como o SCC Online ajuda cada um" loading="eager"></iframe></section>`;
   }
   const VERSAO_PD = "125";
+  // v218: no celular as tabelas de 4 colunas ou mais viram cartões; cada célula ganha o nome da coluna (data-l) para aparecer como rótulo
+  (() => {
+    let t = 0;
+    const rotular = () => {
+      for (const tb of document.querySelectorAll("table.tab-simples:not([data-cartao]), table.cx-lista:not([data-cartao])")) {
+        const ths = [...tb.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+        if (ths.length < 4) { tb.dataset.cartao = "0"; continue; }
+        tb.dataset.cartao = "1";
+        for (const tr of tb.querySelectorAll("tbody tr, tfoot tr")) [...tr.children].forEach((td, i) => { if (ths[i] && !td.dataset.l) td.dataset.l = ths[i]; });
+      }
+    };
+    new MutationObserver(() => { clearTimeout(t); t = setTimeout(rotular, 60); }).observe(document.getElementById("app") || document.body, { childList: true, subtree: true });
+  })();
   // v217: no celular o "Por dentro" não rola dentro de uma caixa: a moldura cresce do tamanho do conteúdo e só a página rola
   document.addEventListener("load", (ev) => {
     const f = ev.target; if (!f?.matches?.(".pd-frame")) return;
