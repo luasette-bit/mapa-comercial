@@ -5358,3 +5358,4 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   table[data-cartao="1"] td:not(:first-child)::before { content: attr(data-l); display: block; margin-bottom: 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8A93A6; }
   .rolagem:has(> table[data-cartao="1"]), div:has(> table[data-cartao="1"]) { overflow: visible !important; }
 }
+@media (max-width: 900px) { .agn-lado, .agn-dia-lista, .ag-lado { scroll-margin-top: 76px; } }
