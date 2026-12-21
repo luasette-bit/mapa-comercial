@@ -845,3 +845,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - **Subir lote**: conferência linha a linha (CNPJ e situação, nome, IBGE, ponto dentro do município, DDD, telefone de outra empresa, sócios, fonte). O que tiver dúvida espera a decisão. Na importação o sistema chama `dados-cnpj` (gravar) para trazer donos, endereço e telefones da Receita das empresas novas, e depois `importar_lote`, que só completa campos vazios.
 - **Administradoras**: Estados › Cidades › cartões com donos, telefones (Ligar/WhatsApp), e-mail, site, endereço, sistema e ano de abertura.
 - Arquivos: `brasil.js`, `brasil.css`, `geo/sat-br.jpg`. Saiu o markercluster (`vendor/`).
+
+## v226 · Mapeamento Brasil mais leve
+
+- A ficha aberta pelo Mapeamento Brasil abre por cima da página. Ao fechar, a tela volta como estava: aba, estado, cidade, filtros e rolagem.
+- A página não é mais montada de novo a cada redesenho do sistema. A tela cheia fica fixa e só atualiza o que mudou, uma vez, quando muda o status de alguma administradora.
+- Mapa: contornos em canvas, uma única camada para as luzes e nenhum desfoque por cima do mapa. Busca com espera curta ao digitar e cartões fora da tela sem desenho.

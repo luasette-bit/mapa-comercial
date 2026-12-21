@@ -605,7 +605,7 @@
     app.innerHTML = htmlLogado();
     guardarPedacos();
     if (S.view === "regiao") desenharMapa();
-    if (S.view === "brasil") montarBrasil(); else document.body.classList.remove("mbx-aberto");
+    if (S.view === "brasil") montarBrasil(); else { document.body.classList.remove("mbx-aberto"); if (window.MapaBrasil?.sair) window.MapaBrasil.sair(); }
   }
   // a tela logada: o topo e cada parte que pode mudar sozinha quando chegam dados ficam num "pedaço" (data-pedaco)
   function htmlLogado() {
@@ -638,7 +638,7 @@
       n.classList.add("sem-entrada"); v.replaceWith(n); PEDACOS.set(k, html); trocou = true; contaPedaco++; if (k === "topo") trocouTopo = true;
     }
     sincronizarRota();
-    if (S.view === "brasil" && window.MapaBrasil) window.MapaBrasil.atualizar();
+    if (S.view === "brasil" && window.MapaBrasil) { const el = $("#mb-raiz"); if (el && el !== raizBrasil) montarBrasil(); else window.MapaBrasil.atualizar(); }
     if (!trocou) return;
     if (trocouTopo) devolverMenu(menu);
     devolverForm(g);
@@ -1028,7 +1028,8 @@
   /* ---- Mapeamento Brasil (brasil.js): o app só entrega a moldura e as funções; a página desenha o resto */
   function telaBrasil() {
     if (ehVendedor() || ehPos() || ehGestor()) { S.view = "inicio"; return telaInicio(); }
-    return `<div id="mb-raiz" class="mb-raiz"></div>`;
+    // v226: a ficha abre por cima do mapeamento; ao fechar, o mapeamento continua exatamente onde estava
+    return `<div id="mb-raiz" class="mb-raiz"></div>` + (S.lg.carregado && S.lg.sel ? gaveta(painelFicha(), "lg-fechar") : "");
   }
   function mapaBaseEm(m) {
     const reserva = () => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
@@ -1039,15 +1040,18 @@
       catch (e) { console.warn(e); reserva(); }
     });
   }
+  let raizBrasil = null;
   function montarBrasil() {
-    const el = $("#mb-raiz"); if (!el || !window.MapaBrasil) return;
+    let el = $("#mb-raiz"); if (!el || !window.MapaBrasil) return;
+    if (raizBrasil && raizBrasil !== el && raizBrasil.childElementCount) { el.replaceWith(raizBrasil); el = raizBrasil; }
+    raizBrasil = el;
     window.MapaBrasil.montar(el, {
       sb, esc, fmtN, titulo, nomeEmp, toast, ufNome, sistemaDe, tudo,
       statusPorCnpj: pxPorCnpj,
       garantirLig: async () => { if (S.lg.dono && S.lg.dono !== S.user.id) { S.lg.dono = null; S.lg.carregado = false; } if (!S.lg.carregado) await carregarLig(); },
       socios: (basicos) => carregarSocios(basicos.filter(Boolean)),
       sociosDe: (b) => S.socios.get(b) || [],
-      abrirFicha: (r) => abrirFichaDaEmpresa(r),
+      abrirFicha: (r) => abrirFichaDaEmpresa(r, { aqui: true }),
       exportar: (lista, nome) => exportar(lista, nome),
       mapaBase: mapaBaseEm,
       receita: (cnpjs) => chamar("dados-cnpj", { acao: "gravar", cnpjs }),
@@ -4832,7 +4836,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     if (!L.carregado) await carregarLig(); else render();
     if (S.lg.veioDe) window.scrollTo(0, 0);
   }
-  async function abrirFichaDaEmpresa(r) {
+  async function abrirFichaDaEmpresa(r, opc) {
     const L = S.lg;
     if (L.dono && L.dono !== S.user.id) { L.dono = null; L.carregado = false; }
     if (!L.carregado) await carregarLig();
@@ -4843,6 +4847,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       if (error) { console.error(error); toast("Não deu para criar a ficha. Tente de novo."); return; }
       L.fichas.push(data); derivar(); f = data; carregarAgenda();
     }
+    if (opc?.aqui) { S.sel = null; S.selRow = null; L.sel = f.id; L.novo = false; L.dadosAberto = true; render(); return; }
     S.view = "adms"; S.sel = null; S.selRow = null; L.sel = f.id; L.novo = false; L.busca = ""; L.etapa = "todas"; L.dadosAberto = true; render(); if (S.lg.veioDe) window.scrollTo(0, 0);
   }
 
@@ -7023,7 +7028,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
         window.open(`mailto:${encodeURIComponent(e)}`, "_blank"); const c = b.closest("form")?.querySelector('[name="envio"][value="email"]'); if (c) { c.checked = true; c.form.dataset.sujo = "1"; } break;
       }
       case "lg-sel": if (L.arrastou) { L.arrastou = false; break; } S.voltarAtivo = true; L.sel = b.dataset.id; L.novo = false; L.registrar = null; L.gvAberto = null; L.gvTodos = null; render(); if (window.innerWidth > 900) document.querySelector(".painel-lg")?.scrollIntoView({ block: "nearest" }); break;
-      case "lg-fechar": if (!L.veioDe && S.voltarAtivo && history.state?.voltar) { history.back(); break; } L.sel = null; L.novo = false; L.registrar = null; L.passo = null; render(); break;
+      case "lg-fechar": if (S.view !== "brasil" && !L.veioDe && S.voltarAtivo && history.state?.voltar) { history.back(); break; } L.sel = null; L.novo = false; L.registrar = null; L.passo = null; render(); break;
       case "lg-nova": L.novo = true; L.sel = null; L.passo = null; render(); $("#fx-nome")?.focus(); break;
       case "lg-etapa": { L.etapa = L.etapa === b.dataset.v ? "todas" : b.dataset.v; L.mostrar = 100; if (L.vista === "si") L.vista = "todas"; const e = $("#ax-etapas"); if (e) { e.innerHTML = axEtapasHtml(); axAtualizar(); sincronizarRota(); } else render(); break; }
       case "lg-vista": L.vista = b.dataset.v; L.mostrar = 100; axAtualizar(); $("#lg-lista")?.scrollTo?.(0, 0); break;

@@ -143,7 +143,9 @@
       return { r, nv, g, txt: s ? s.txt : "Nunca tentei", sis, tel, wpp, mail, site, score, cod: String(r.municipio_ibge || ""), geo: r.lat != null && ["rua", "endereco", "bairro"].includes(r.geo_precisao) };
     });
   }
-  function recalcular() { if (M.brutas) M.rows = preparar(M.brutas); }
+  function assinatura() { let s = ""; A.statusPorCnpj().forEach((v, k) => { s += k + v.s; }); return (M.brutas ? M.brutas.length : 0) + "|" + s.length + "|" + hashS(s); }
+  function hashS(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
+  function recalcular(forcar) { if (!M.brutas) return false; const sg = assinatura(); if (!forcar && sg === M.sig && M.rows) return false; M.sig = sg; M.rows = preparar(M.brutas); M.cache = new Map(); return true; }
   async function carregar(forcar) {
     if (M.carregando || (M.brutas && !forcar)) return;
     M.carregando = true; M.erro = "";
@@ -153,7 +155,7 @@
         A.tudo(() => A.sb.from("mapa").select(COLS).eq("removido", false).neq("referencia_receita", "exemplo").eq("situacao", "ATIVA").order("cnpj"), "mbx-brasil"),
         M.geoUF || fetch("geo/uf.json?v=1").then((r) => r.json()),
       ]);
-      M.brutas = rows; M.geoUF = geo; recalcular();
+      M.brutas = rows; M.geoUF = geo; recalcular(true);
       carregarFila();
     } catch (e) { console.error(e); M.erro = "Não consegui carregar o mapeamento agora. Verifique a internet e tente de novo."; }
     finally { M.carregando = false; desenhar(); }
@@ -181,30 +183,46 @@
   function centro(g) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const anda = (c) => (typeof c[0] === "number" ? (x0 = Math.min(x0, c[0]), x1 = Math.max(x1, c[0]), y0 = Math.min(y0, c[1]), y1 = Math.max(y1, c[1])) : c.forEach(anda)); anda(g.coordinates); return [(x0 + x1) / 2, (y0 + y1) / 2]; }
   const comCanal = () => (M.rows || []).filter((x) => x.nv);
   function porUF() { const m = new Map(); comCanal().forEach((x) => m.set(x.r.uf, (m.get(x.r.uf) || 0) + 1)); return m; }
-  function porCod(uf) { const m = new Map(); (M.rows || []).filter((x) => x.r.uf === uf).forEach((x) => { if (!m.has(x.cod)) m.set(x.cod, []); m.get(x.cod).push(x); }); return m; }
+  function porCod(uf) { if (M.cache && M.cache.has(uf)) return M.cache.get(uf); const m = new Map(); (M.rows || []).filter((x) => x.r.uf === uf).forEach((x) => { if (!m.has(x.cod)) m.set(x.cod, []); m.get(x.cod).push(x); }); if (M.cache) M.cache.set(uf, m); return m; }
   const NOMES = new Map();
   const nomeCid = (cod, r) => NOMES.get(String(cod)) || A.titulo((r && r.municipio) || "Sem cidade");
 
   /* ------------------------------------------------------------- moldura */
   function montar(el, api) {
-    A = api; raiz = el; if (!raiz) return;
-    if (!M.brutas) carregar(); else recalcular();
+    A = api; if (!el) return;
+    if (el === raiz && el.childElementCount) { atualizar(); return; }
+    raiz = el;
+    if (!M.brutas) { carregar(); desenhar(); return; }
+    recalcular();
     desenhar();
   }
+  // chegaram dados no sistema: só mexe no que mudou, uma vez por quadro, sem perder rolagem nem filtros
+  let atuT = 0;
   function atualizar() {
-    if (!raiz || !document.body.contains(raiz) || !M.brutas) return;
-    recalcular();
-    if (!M.aberto) return;
-    if (M.aba === "plan" && map) { estilos(); luzes(); }
-    if (M.aba === "adm") admDesenha();
+    if (atuT) return;
+    atuT = setTimeout(() => { atuT = 0;
+      if (!M.brutas || !recalcular()) return;
+      if (!M.aberto || !tela || !document.body.contains(tela)) return;
+      if (map) { estilos(); luzes(); }
+      if (M.aba === "adm") admDesenha();
+    }, 120);
+  }
+  // saiu da página Mapeamento Brasil: tira a tela cheia (volta igual quando entrar de novo)
+  function sair() {
+    document.body.classList.remove("mbx-aberto");
+    if (tela) { try { if (map) map.remove(); } catch (e) { /* */ } map = null; camUF = camMun = camRot = camLuz = marcaAdm = null; tela.remove(); tela = null; }
   }
   function desenhar() {
     if (!raiz || !document.body.contains(raiz)) return;
     if (M.erro) { raiz.innerHTML = `<div class="cartao vazio">${esc(M.erro)} <button type="button" class="btn btn-sec" id="mbx-rec">Tentar de novo</button></div>`; $("#mbx-rec").onclick = () => carregar(true); return; }
     if (!M.rows) { raiz.innerHTML = `<div class="cartao vazio">Carregando o mapeamento do Brasil…</div>`; return; }
-    raiz.innerHTML = abertura();
+    if (M.aberto) { // a tela cheia está aberta: a abertura só é desenhada quando voltar para ela
+      M.abPend = true; raiz.innerHTML = '<div class="mbx-pend"></div>';
+      if (!tela || !document.body.contains(tela)) abrir(true); else document.body.classList.add("mbx-aberto");
+      return;
+    }
+    M.abPend = false; raiz.innerHTML = abertura();
     ligarAbertura();
-    if (M.aberto) abrir(true);
   }
 
   /* ------------------------------------------------------------- abertura */
@@ -275,7 +293,7 @@
       <button type="button" class="mt-volta" id="mbx-volta">← Abertura</button></header>
       <section class="mt-plan" id="mbx-plan"><div class="mt-mapa"><div id="mt-map"></div><div class="mt-trilha" id="mt-trilha"></div><div class="mt-leg" id="mt-leg"></div><div class="mt-fonte" id="mt-fonte"></div></div><aside class="mt-lado" id="mt-lado"></aside></section>
       <section class="mt-lote" id="mbx-lote" hidden></section><section class="mt-adm" id="mbx-adm" hidden></section><div class="mt-toast" id="mt-toast"></div>`;
-    raiz.appendChild(tela);
+    document.body.appendChild(tela);
     tela.querySelectorAll("[data-aba]").forEach((b) => (b.onclick = () => aba(b.dataset.aba)));
     $("#mbx-volta").onclick = fechar;
     requestAnimationFrame(() => tela.classList.add("on"));
@@ -283,8 +301,8 @@
   }
   function fechar() {
     M.aberto = false; if (!tela) return; tela.classList.remove("on"); document.body.classList.remove("mbx-aberto");
-    const t = tela; setTimeout(() => { try { if (map) { map.remove(); map = null; } } catch (e) { /* */ } t.remove(); }, 450);
-    if (M.noite) M.noite();
+    const t = tela, mp = map; tela = null; map = null; camUF = camMun = camRot = camLuz = marcaAdm = null; setTimeout(() => { try { if (mp) mp.remove(); } catch (e) { /* */ } t.remove(); }, 450);
+    if (M.abPend) desenhar(); else if (M.noite) M.noite();
   }
   function aba(k) {
     M.aba = k; tela.querySelectorAll("[data-aba]").forEach((b) => b.classList.toggle("on", b.dataset.aba === k));
@@ -299,13 +317,13 @@
   let map = null, camUF = null, camMun = null, camRot = null, camLuz = null, marcaAdm = null;
   function planMontar() {
     const el = $("#mt-map"); if (!el || !window.L) return;
-    map = L.map(el, { zoomControl: false, zoomSnap: 0.25, minZoom: 3.5, maxZoom: 18, maxBounds: L.latLngBounds([[-40, -90], [12, -20]]), maxBoundsViscosity: 0.9, attributionControl: true });
+    rendG = null; rendL = null; map = L.map(el, { zoomControl: false, zoomSnap: 0.25, minZoom: 3.5, maxZoom: 18, maxBounds: L.latLngBounds([[-40, -90], [12, -20]]), maxBoundsViscosity: 0.9, attributionControl: true });
     map.attributionControl.setPrefix(false);
     L.control.zoom({ position: "bottomright", zoomInTitle: "Aproximar", zoomOutTitle: "Afastar" }).addTo(map);
     // base: Blue Marble (NASA, guardada no sistema) e, por cima, Sentinel-2 cloudless 2016 (EOX), nítido até a cidade
     L.imageOverlay(SAT, SATB, { interactive: false }).addTo(map);
     L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg", { maxNativeZoom: 14, maxZoom: 18, attribution: 'Imagem: <a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless 2016 by EOX</a> (Copernicus Sentinel) · NASA Blue Marble' }).addTo(map);
-    camUF = L.geoJSON(M.geoUF, { style: estUF, onEachFeature: (f, l) => {
+    camUF = L.geoJSON(M.geoUF, { renderer: rendGeo(), style: estUF, onEachFeature: (f, l) => {
       l.on("mouseover", () => { if (!M.uf) l.setStyle({ fillOpacity: 0.14, fillColor: "#fff", color: "#39B3F0", weight: 2.4 }); });
       l.on("mouseout", () => camUF.resetStyle(l));
       l.on("click", () => { if (M.uf !== f.properties.uf) irUF(f.properties.uf); });
@@ -316,9 +334,10 @@
     if (M.uf) irUF(M.uf, true); else map.fitBounds(camUF.getBounds(), { padding: [20, 20] });
     lado(); legenda(); trilha();
   }
+  let rendG = null, rendL = null; const rendGeo = () => rendG || (rendG = L.canvas({ padding: 0.4, tolerance: 2 }));
   function luzes() {
     if (!camLuz) return; camLuz.clearLayers();
-    const rend = L.canvas({ padding: 0.3 });
+    const rend = rendL || (rendL = L.canvas({ padding: 0.3 }));
     comCanal().filter((x) => x.r.lat != null && x.geo).forEach((x) => {
       const c = L.circleMarker([x.r.lat, x.r.lon], { renderer: rend, radius: 2.2, stroke: false, fillColor: x.g === "f" ? "#5BE39A" : x.g === "t" ? "#FFD25E" : "#7FD6FF", fillOpacity: 0.9 }).addTo(camLuz);
       c.bindTooltip(() => `<b>${esc(A.nomeEmp(x.r))}</b> · ${esc(nomeCid(x.cod, x.r))}`, { className: "mt-dica", direction: "top", offset: [0, -6] });
@@ -347,7 +366,7 @@
     lado(); legenda(); trilha();
     const g = await geoMun(u); if (M.uf !== u || !map || !g) return;
     g.features.forEach((f) => NOMES.set(String(f.properties.c), f.properties.n));
-    camMun = L.geoJSON(g, { style: estMun, onEachFeature: (f, l) => {
+    camMun = L.geoJSON(g, { renderer: rendGeo(), style: estMun, onEachFeature: (f, l) => {
       const c = String(f.properties.c);
       l.on("mouseover", () => l.setStyle({ weight: 2.2, color: "#fff" })); l.on("mouseout", () => camMun && camMun.resetStyle(l));
       l.on("click", () => { M.sel.has(c) ? M.sel.delete(c) : M.sel.add(c); camMun.resetStyle(l); lado(); });
@@ -537,8 +556,10 @@
   function cidades(uf) { return [...porCod(uf).entries()].map(([cod, l]) => ({ cod, n: nomeCid(cod, l[0].r), l })).sort((a, b) => b.l.length - a.l.length); }
   function admMostrar() { const ms = porUF(); if (!D.uf) D.uf = [...ms.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]; if (!D.uf) return; geoMun(D.uf).then((g) => { if (g) g.features.forEach((f) => NOMES.set(String(f.properties.c), f.properties.n)); if (M.aba === "adm") admDesenha(); }); if (!D.cid) D.cid = cidades(D.uf)[0]?.cod; admDesenha(); }
   function admIr(uf, cod, busca) { D.uf = uf; D.cid = cod || cidades(uf)[0]?.cod; D.ba = busca || ""; D.ver = 20; D.st = "todas"; D.nv = "todos"; D.sis = "todos"; admMostrar(); }
+  function rolagens(el) { const g = [...el.querySelectorAll(".ad-lst,.ad-main")].map((x) => x.scrollTop); return () => el.querySelectorAll(".ad-lst,.ad-main").forEach((x, i) => { if (g[i]) x.scrollTop = g[i]; }); }
+  const espera = (f, ms = 140) => { let id = 0; return (...a) => { clearTimeout(id); id = setTimeout(() => f(...a), ms); }; };
   function admDesenha() {
-    const el = $("#mbx-adm"); if (!el) return;
+    const el = $("#mbx-adm"); if (!el) return; const volta = rolagens(el);
     const ms = new Map(); (M.rows || []).forEach((x) => ms.set(x.r.uf, (ms.get(x.r.uf) || 0) + 1));
     const todos = Object.keys(UFN).sort((a, b) => (ms.get(b) || 0) - (ms.get(a) || 0) || UFN[a].localeCompare(UFN[b]));
     const cs = cidades(D.uf).filter((c) => !D.bc || norm(c.n).includes(norm(D.bc)));
@@ -550,15 +571,15 @@
       <div class="ad-main" id="ad-main"></div>`;
     el.querySelectorAll("[data-uf]").forEach((b) => (b.onclick = () => { D.uf = b.dataset.uf; D.cid = null; D.bc = ""; D.ver = 20; admMostrar(); }));
     el.querySelectorAll("[data-cid]").forEach((b) => (b.onclick = () => { D.cid = b.dataset.cid; D.ver = 20; admDesenha(); }));
-    const bc = $("#ad-bc"); bc.oninput = () => { D.bc = bc.value; const p = bc.selectionStart; admDesenha(); const n = $("#ad-bc"); n.focus(); n.setSelectionRange(p, p); };
-    admPrincipal();
+    const bc = $("#ad-bc"); bc.oninput = espera(() => { D.bc = bc.value; const p = bc.selectionStart; admDesenha(); const n = $("#ad-bc"); n.focus(); n.setSelectionRange(p, p); });
+    admPrincipal(); volta();
   }
   function passaAd(a) { const q = norm(D.ba), soc = A.sociosDe(a.r.cnpj_basico).map((s) => s.nome).join(" ");
     return (D.st === "todas" || a.g === D.st) && (D.nv === "todos" || a.nv === D.nv) && (D.sis === "todos" || (D.sis === "nid" ? !a.sis : /superl/i.test(a.sis))) &&
       (!q || norm([A.nomeEmp(a.r), a.r.razao_social, a.r.bairro, soc, a.r.telefone1, a.r.telefone2].join(" ")).includes(q) || so(D.ba).length >= 4 && [a.r.telefone1, a.r.telefone2, a.r.whatsapp].some((t) => so(t).includes(so(D.ba)))); }
   let socPedido = "";
   function admPrincipal() {
-    const m = $("#ad-main"); if (!m) return;
+    const m = $("#ad-main"); if (!m) return; const y = m.scrollTop;
     const todas = (M.rows || []).filter((a) => a.r.uf === D.uf && a.cod === D.cid), l = todas.filter(passaAd).sort((a, b) => b.score - a.score);
     // donos: busca os sócios da cidade uma vez (como o resto do sistema)
     const chave = D.uf + D.cid; if (socPedido !== chave) { socPedido = chave; A.socios(todas.map((a) => a.r.cnpj_basico)).then(() => { if (socPedido === chave && M.aba === "adm") admPrincipal(); }); }
@@ -577,11 +598,12 @@
       ${l.length > D.ver ? `<button type="button" class="bt3 mais2" id="ad-mais">Mostrar mais ${Math.min(20, l.length - D.ver)} de ${fmt(l.length - D.ver)}</button>` : ""}</div>`;
     m.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { D[b.dataset.c] = b.dataset.v; D.ver = 20; admPrincipal(); }));
     m.querySelectorAll("[data-vi]").forEach((b) => (b.onclick = () => { D.vista = b.dataset.vi; admPrincipal(); }));
-    const ba = $("#ad-ba"); ba.oninput = () => { D.ba = ba.value; D.ver = 20; const p = ba.selectionStart; admPrincipal(); const n = $("#ad-ba"); n.focus(); n.setSelectionRange(p, p); };
+    const ba = $("#ad-ba"); ba.oninput = espera(() => { D.ba = ba.value; D.ver = 20; const p = ba.selectionStart; admPrincipal(); const n = $("#ad-ba"); n.focus(); n.setSelectionRange(p, p); });
+    if (y) m.scrollTop = y;
     const mm = $("#ad-mais"); if (mm) mm.onclick = () => { D.ver += 20; admPrincipal(); };
     const su = $("#ad-suf"); su.onchange = () => { D.uf = su.value; D.cid = null; D.ver = 20; admMostrar(); };
     const sc = $("#ad-scid"); sc.onchange = () => { D.cid = sc.value; D.ver = 20; admDesenha(); };
-    m.querySelectorAll("[data-ficha]").forEach((b) => (b.onclick = async () => { const x = (M.rows || []).find((y) => y.r.cnpj === b.dataset.ficha); if (!x) return; b.disabled = true; try { M.aberto = true; document.body.classList.remove("mbx-aberto"); await A.abrirFicha(x.r); } finally { b.disabled = false; } }));
+    m.querySelectorAll("[data-ficha]").forEach((b) => (b.onclick = async () => { const x = (M.rows || []).find((y) => y.r.cnpj === b.dataset.ficha); if (!x) return; b.disabled = true; try { await A.abrirFicha(x.r); } finally { b.disabled = false; } }));
     m.querySelectorAll("[data-mapa]").forEach((b) => (b.onclick = () => { const x = (M.rows || []).find((y) => y.r.cnpj === b.dataset.mapa); if (x) verNoMapa(x); }));
   }
   const ICO = { tel: '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>', wpp: '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 12 20a8 8 0 0 1-4-1z"/></svg>', mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>', site: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg>' };
@@ -608,5 +630,5 @@
     return `<div class="tb3"><div class="tr3 cab"><span>Administradora</span><span>Dono</span><span>Telefone</span><span>Nível</span><span>Situação</span></div>${l.map((a) => { const s = A.sociosDe(a.r.cnpj_basico); return `<div class="tr3"><span><b>${esc(A.nomeEmp(a.r))}</b><small>${esc(A.titulo(a.r.bairro || ""))}</small></span><span>${s[0] ? esc(A.titulo(s[0].nome)) : '<span class="nada">Não informado</span>'}${s.length > 1 ? `<small>+${s.length - 1} sócio${s.length > 2 ? "s" : ""}</small>` : ""}</span><span>${esc(a.r.telefone1 || a.r.whatsapp || "–")}</span><span>${a.nv ? `<span class="nv2 ${a.nv}">${a.nv}</span>` : "–"}</span><span class="si ${SIT[a.g][1]}">${SIT[a.g][0]}</span></div>`; }).join("")}</div>`;
   }
 
-  window.MapaBrasil = { montar, atualizar };
+  window.MapaBrasil = { montar, atualizar, sair };
 })();
