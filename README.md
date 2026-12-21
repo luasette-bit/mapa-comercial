@@ -869,3 +869,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - O estado mantém a cor ao levantar. Embaixo dele fica uma parede mais escura (efeito de bloco 3D) e uma sombra desfocada.
 - As divisas das cidades ficam finas e discretas. As cidades com mapeamento aparecem num tom um pouco mais escuro, e a cidade sob o mouse clareia.
 - O estado cheio fica embaixo das cidades, tapando as frestas entre elas.
+
+## v230 · Pulinho no estado
+
+- Ao passar o mouse, o estado dá um pulinho rápido e volta para o lugar, e fica destacado enquanto o mouse estiver em cima. As bolinhas das administradoras vão junto, então nunca somem. O mesmo vale ao passar o mouse na lista de estados.
+- As cidades aparecem ao clicar no estado (como antes). O destaque da cidade dentro do estado não cobre mais as bolinhas.

@@ -537,3 +537,12 @@ body.mbx-aberto{overflow:hidden}
 #mbx-mt .cc-env svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #mbx-mt .cc-d{display:block;margin-top:8px;font-size:11.5px;color:var(--fraco);line-height:1.45;text-align:center}
 @media (prefers-reduced-motion:reduce){#mbx-mt .leaflet-mt-lev-pane{transition:none}}
+
+/* v230 · o estado dá um pulinho no lugar quando o mouse passa */
+#mbx-mt .leaflet-mt-lev-pane,#mbx-mt .leaflet-mt-lev-pane.up{transform:none;transition:none}
+#mbx-mt .leaflet-mt-sombra-pane,#mbx-mt .leaflet-mt-sombra-pane.up{transform:none;filter:blur(10px);opacity:0;transition:none}
+#mbx-mt .leaflet-mt-lev-pane.pula{animation:mtPula .46s cubic-bezier(.3,.6,.3,1)}
+#mbx-mt .leaflet-mt-sombra-pane.pula{animation:mtSombra .46s ease-out}
+@keyframes mtPula{0%{transform:translateY(0)}38%{transform:translateY(-12px)}68%{transform:translateY(1.5px)}84%{transform:translateY(-2px)}100%{transform:translateY(0)}}
+@keyframes mtSombra{0%{opacity:0;transform:translateY(4px)}38%{opacity:.3;transform:translateY(10px)}100%{opacity:0;transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce){#mbx-mt .leaflet-mt-lev-pane.pula,#mbx-mt .leaflet-mt-sombra-pane.pula{animation:none}}

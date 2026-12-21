@@ -352,34 +352,17 @@
   // passar o mouse num estado: ele levanta com sombra e mostra as cidades; dá para clicar direto na cidade
   function levantar(f, l) {
     clearTimeout(levT); const u = f.properties.uf; if (levUF === u || !map) return;
-    baixar(); levUF = u; levBase = l; const tok = ++levTok;
-    const est = estUF(f), cor = est.fillColor, lado3d = mistura(cor, "#0A1847", 0.55);
-    l.setStyle({ fillColor: lado3d, color: lado3d, weight: 1 }); // o estado que fica embaixo vira a "parede" do bloco
-
+    baixar(); levUF = u; levTok++;
+    // v230: o estado dá um pulinho no lugar (uma cópia por cima, com as bolinhas dele, para elas nunca sumirem)
+    const cor = estUF(f).fillColor;
     L.geoJSON(f, { renderer: rendSom, interactive: false, style: { stroke: false, fillColor: "#0A1847", fillOpacity: 1 } }).addTo(camLev);
-    const topo = L.geoJSON(f, { renderer: rendLev, interactive: false, style: { color: "#FFFFFF", weight: 2.2, fillColor: mistura(cor, "#FFFFFF", 0.08), fillOpacity: 1 } }).addTo(camLev);
-    const pl = map.getPane("mt-lev"), ps = map.getPane("mt-sombra");
-    [pl, ps].forEach((p) => { p.classList.remove("up"); void p.offsetWidth; p.classList.add("up"); });
-    geoMun(u).then((g) => {
-      if (tok !== levTok || !g || !map) return;
-      g.features.forEach((m) => NOMES.set(String(m.properties.c), m.properties.n));
-      const cods = porCod(u), k = (c) => (cods.get(String(c)) || []).filter((x) => x.nv).length;
-      L.geoJSON(g, { renderer: rendLev, style: (m) => ({ color: "#FFFFFF", weight: 0.4, opacity: 0.22, fillColor: k(m.properties.c) ? mistura(cor, "#0A1847", 0.32) : mistura(cor, "#FFFFFF", 0.08), fillOpacity: 1 }), onEachFeature: (m, ml) => {
-        const base = { color: "#FFFFFF", weight: 0.4, opacity: 0.22, fillColor: k(m.properties.c) ? mistura(cor, "#0A1847", 0.32) : mistura(cor, "#FFFFFF", 0.08) };
-        ml.on("mouseover", () => { clearTimeout(levT); ml.setStyle({ color: "#FFFFFF", weight: 1.6, opacity: 1, fillColor: mistura(cor, "#FFFFFF", 0.4) }); ml.bringToFront(); });
-        ml.on("mouseout", () => { ml.setStyle(base); baixarDepois(); });
-        ml.on("click", (e) => { L.DomEvent.stop(e); cartaoCidade(u, m, e.latlng); });
-        ml.bindTooltip(() => { const n = k(m.properties.c); return `<b>${esc(m.properties.n)}</b> · ${n ? fmt(n) + " adms" : "não mapeada"}`; }, { sticky: true, className: "mt-dica", direction: "top", offset: [0, -10] });
-      } }).addTo(camLev);
-      L.geoJSON(f, { renderer: rendLev, interactive: false, style: { color: "#FFFFFF", weight: 2.2, fill: false } }).addTo(camLev); // contorno por cima das cidades; o estado cheio embaixo tapa as frestas entre elas
-      comCanal().filter((x) => x.r.uf === u && x.r.lat != null && x.geo).forEach((x) => {
-        const c = L.circleMarker([x.r.lat, x.r.lon], { renderer: rendLev, radius: 2.6, color: "#fff", weight: 0.8, fillColor: PONTO[x.g] || PONTO.n, fillOpacity: 1, interactive: false }).addTo(camLev);
-      });
-    });
+    L.geoJSON(f, { renderer: rendLev, interactive: false, style: { color: "#FFFFFF", weight: 2.4, fillColor: mistura(cor, "#FFFFFF", 0.1), fillOpacity: 1 } }).addTo(camLev);
+    comCanal().filter((x) => x.r.uf === u && x.r.lat != null && x.geo).forEach((x) => L.circleMarker([x.r.lat, x.r.lon], { renderer: rendLev, radius: 2.3, color: "#fff", weight: 0.7, fillColor: PONTO[x.g] || PONTO.n, fillOpacity: 1, interactive: false }).addTo(camLev));
+    ["mt-lev", "mt-sombra"].forEach((n) => { const p = map.getPane(n); p.classList.remove("pula"); void p.offsetWidth; p.classList.add("pula"); });
   }
-  function baixarDepois() { clearTimeout(levT); levT = setTimeout(baixar, 140); }
+  function baixarDepois() { clearTimeout(levT); levT = setTimeout(baixar, 60); }
   function mistura(a, b, k) { const h = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), x = h(a), y = h(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, "0")).join(""); }
-  function baixar() { clearTimeout(levT); if (levBase && camUF) { try { camUF.resetStyle(levBase); } catch (e) { /* */ } } levBase = null; levUF = null; levTok++; if (camLev) camLev.clearLayers(); if (map) ["mt-lev", "mt-sombra"].forEach((n) => map.getPane(n) && map.getPane(n).classList.remove("up")); }
+  function baixar() { clearTimeout(levT); levUF = null; levTok++; if (camLev) camLev.clearLayers(); if (map) ["mt-lev", "mt-sombra"].forEach((n) => map.getPane(n) && map.getPane(n).classList.remove("pula")); }
   // cartão da cidade: números e envio do mapeamento que eu entregar
   function cartaoCidade(uf, m, ll) {
     const c = String(m.properties.c), l = (porCod(uf).get(c) || []).filter((x) => x.nv), f = l.filter((x) => x.g === "f").length, te = l.filter((x) => x.g === "t").length, nome = m.properties.n;
@@ -429,7 +412,7 @@
     g.features.forEach((f) => NOMES.set(String(f.properties.c), f.properties.n));
     camMun = L.geoJSON(g, { renderer: rendGeo(), style: estMun, onEachFeature: (f, l) => {
       const c = String(f.properties.c);
-      l.on("mouseover", () => { l.setStyle({ weight: 2, color: "#0A1847" }); l.bringToFront(); }); l.on("mouseout", () => camMun && camMun.resetStyle(l));
+      l.on("mouseover", () => l.setStyle({ weight: 2.2, color: "#0A1847" })); l.on("mouseout", () => camMun && camMun.resetStyle(l));
       l.on("click", (e) => cartaoCidade(u, f, e.latlng));
       l.bindTooltip(() => { const k = (porCod(M.uf).get(c) || []).filter((x) => x.nv).length; return `<b>${esc(f.properties.n)}</b> · ${k ? fmt(k) + " adms mapeadas" : "não mapeada"}${M.sel.has(c) ? " · no pedido" : ""}`; }, { sticky: true, className: "mt-dica", direction: "top", offset: [0, -10] });
       if (f.properties.cap) L.tooltip({ permanent: true, direction: "top", className: "mt-cap", offset: [0, -4], interactive: false }).setLatLng(l.getBounds().getCenter()).setContent(`<i></i>${esc(f.properties.n)}`).addTo(camRot);
@@ -463,7 +446,7 @@
         ${M.pedidos.length ? filaHtml() : ""}
         <div class="ld-ufs"><h4>Estados</h4>${lista.filter((u) => ufs.get(u)).map(linha).join("")}<p class="ld-sep">Ainda sem mapeamento</p>${lista.filter((u) => !ufs.get(u)).map(linha).join("")}</div>`;
       el.querySelectorAll("[data-ir]").forEach((b) => (b.onclick = () => irUF(b.dataset.ir)));
-      el.querySelectorAll("[data-ir]").forEach((b) => { b.onmouseenter = () => camUF && camUF.eachLayer((l) => { if (l.feature.properties.uf === b.dataset.ir) { l.setStyle({ color: "#0A1847", weight: 2 }); l.bringToFront(); } }); b.onmouseleave = () => camUF && camUF.eachLayer((l) => { if (l.feature.properties.uf === b.dataset.ir) camUF.resetStyle(l); }); });
+      el.querySelectorAll("[data-ir]").forEach((b) => { b.onmouseenter = () => camUF && camUF.eachLayer((l) => { if (l.feature.properties.uf === b.dataset.ir) levantar(l.feature, l); }); b.onmouseleave = () => baixarDepois(); });
     } else {
       const g = M.geoMun.get(M.uf), fs = g && g.features ? g.features : [], cods = porCod(M.uf);
       const k = (c) => (cods.get(String(c)) || []).filter((x) => x.nv).length;
@@ -473,7 +456,7 @@
         <div class="n3"><div><span>Municípios</span><b>${fs.length ? fmt(fs.length) : "…"}</b></div><div><span>Com mapeamento</span><b>${fmt(com.length)}</b></div><div><span>Adms</span><b>${fmt(adms)}</b></div></div>
         <div class="atalhos"><button type="button" class="pri" data-at="rm">Capital e região</button><button type="button" data-at="nao">Só as não mapeadas</button><button type="button" data-at="adms">Ver as administradoras</button><button type="button" data-at="limpa">Limpar</button></div></div>
         <div class="sel-cab"><b>No pedido</b><span>${esc_.length} cidade${esc_.length === 1 ? "" : "s"}</span></div>
-        ${esc_.length ? `<div class="mt-chips">${esc_.map((f) => { const kk = k(f.properties.c); return `<span class="mt-chip${kk ? " ja" : ""}" title="${kk ? `Já tem ${kk} adms: o mapeamento completa o que falta` : ""}">${esc(f.properties.n)}${kk ? " · completar" : ""}<button type="button" data-tira="${f.properties.c}" aria-label="Tirar ${esc(f.properties.n)}">×</button></span>`; }).join("")}</div>` : `<p class="vazio2">Clique nas cidades no mapa ou use "Capital e região".</p>`}
+        ${esc_.length ? `<div class="mt-chips">${esc_.map((f) => { const kk = k(f.properties.c); return `<span class="mt-chip${kk ? " ja" : ""}" title="${kk ? `Já tem ${kk} adms: o mapeamento completa o que falta` : ""}">${esc(f.properties.n)}${kk ? " · completar" : ""}<button type="button" data-tira="${f.properties.c}" aria-label="Tirar ${esc(f.properties.n)}">×</button></span>`; }).join("")}</div>` : `<p class="vazio2">Use os atalhos acima para montar o pedido. Clicando numa cidade você vê os números dela e pode enviar o mapeamento.</p>`}
         <div class="prof"><b>Até onde mapear</b>
           <label><input type="radio" name="mbx-prof" value="A" ${M.prof === "A" ? "checked" : ""}><span>Só as maiores (nível A)<small>Site próprio, Google com avaliações e mais de um canal. Mais rápido.</small></span></label>
           <label><input type="radio" name="mbx-prof" value="todas" ${M.prof === "todas" ? "checked" : ""}><span>Todas com canal de contato<small>Inclui as médias e pequenas. Leva mais tempo.</small></span></label></div>
