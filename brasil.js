@@ -325,13 +325,17 @@
     const el = $("#mt-map"); if (!el || !window.L) return;
     rendG = null; rendL = null; map = L.map(el, { zoomControl: false, zoomSnap: 0.25, minZoom: 3.5, maxZoom: 18, maxBounds: L.latLngBounds([[-40, -90], [12, -20]]), maxBoundsViscosity: 0.9, attributionControl: true });
     map.attributionControl.setPrefix(false);
+    // v228: camadas do estado que levanta (sombra embaixo, estado com as cidades em cima) e das luzes por cima de tudo
+    map.createPane("mt-sombra").style.zIndex = 405; map.createPane("mt-lev").style.zIndex = 420;
+    rendLev = L.svg({ pane: "mt-lev", padding: 0.5 }); rendSom = L.svg({ pane: "mt-sombra", padding: 0.5 });
+    camLev = L.layerGroup().addTo(map); levUF = null;
     L.control.zoom({ position: "bottomright", zoomInTitle: "Aproximar", zoomOutTitle: "Afastar" }).addTo(map);
     // v227: mapa claro e limpo, só o Brasil (malhas do IBGE), com um halo suave em volta do contorno do país
     if (M.geoBR) L.geoJSON(M.geoBR, { renderer: rendGeo(), interactive: false, style: { color: "#0A1847", opacity: 0.05, weight: 18, fill: false } }).addTo(map);
     if (M.geoBR) L.geoJSON(M.geoBR, { renderer: rendGeo(), interactive: false, style: { color: "#0A1847", opacity: 0.07, weight: 7, fill: false } }).addTo(map);
     camUF = L.geoJSON(M.geoUF, { renderer: rendGeo(), style: estUF, onEachFeature: (f, l) => {
-      l.on("mouseover", () => { if (!M.uf) { l.setStyle({ color: "#0A1847", weight: 2 }); l.bringToFront(); } });
-      l.on("mouseout", () => camUF.resetStyle(l));
+      l.on("mouseover", () => { if (!M.uf) levantar(f, l); });
+      l.on("mouseout", () => { if (!M.uf) baixarDepois(); });
       l.on("click", () => { if (M.uf !== f.properties.uf) irUF(f.properties.uf); });
       l.bindTooltip(() => { const k = porUF().get(f.properties.uf) || 0; return `<b>${esc(f.properties.n)}</b> · ${k ? fmt(k) + " adms mapeadas" : "ainda não mapeado"}`; }, { sticky: true, className: "mt-dica", direction: "top", offset: [0, -10] });
     } }).addTo(map);
@@ -344,10 +348,49 @@
     map.setMinZoom(Math.max(2, map.getBoundsZoom(bb, false, L.point(14, 14)) - 1.25));
     lado(); legenda(); trilha();
   }
-  let rendG = null, rendL = null; const rendGeo = () => rendG || (rendG = L.canvas({ padding: 0.4, tolerance: 2 }));
+  let rendG = null, rendL = null, rendLev = null, rendSom = null, camLev = null, levUF = null, levT = 0, levTok = 0;
+  // passar o mouse num estado: ele levanta com sombra e mostra as cidades; dá para clicar direto na cidade
+  function levantar(f, l) {
+    clearTimeout(levT); const u = f.properties.uf; if (levUF === u || !map) return;
+    baixar(); levUF = u; const tok = ++levTok;
+    const est = estUF(f), cor = est.fillColor;
+    L.geoJSON(f, { renderer: rendSom, interactive: false, style: { stroke: false, fillColor: "#0A1847", fillOpacity: 1 } }).addTo(camLev);
+    const topo = L.geoJSON(f, { renderer: rendLev, interactive: false, style: { color: "#FFFFFF", weight: 2, fillColor: cor, fillOpacity: 1 } }).addTo(camLev);
+    const pl = map.getPane("mt-lev"), ps = map.getPane("mt-sombra");
+    [pl, ps].forEach((p) => { p.classList.remove("up"); void p.offsetWidth; p.classList.add("up"); });
+    geoMun(u).then((g) => {
+      if (tok !== levTok || !g || !map) return;
+      g.features.forEach((m) => NOMES.set(String(m.properties.c), m.properties.n));
+      const cods = porCod(u), k = (c) => (cods.get(String(c)) || []).filter((x) => x.nv).length;
+      L.geoJSON(g, { renderer: rendLev, style: (m) => { const n = k(m.properties.c); return { color: "#FFFFFF", weight: 0.45, opacity: 0.7, fillColor: n ? ESCALA[Math.max(2, ESCALA.indexOf(tom(n, 120)))] : "#E4EBF5", fillOpacity: 1 }; }, onEachFeature: (m, ml) => {
+        ml.on("mouseover", () => { clearTimeout(levT); ml.setStyle({ color: "#0A1847", weight: 1.6 }); ml.bringToFront(); });
+        ml.on("mouseout", () => { const n = k(m.properties.c); ml.setStyle({ color: "#FFFFFF", weight: 0.45 }); baixarDepois(); });
+        ml.on("click", (e) => { L.DomEvent.stop(e); cartaoCidade(u, m, e.latlng); });
+        ml.bindTooltip(() => { const n = k(m.properties.c); return `<b>${esc(m.properties.n)}</b> · ${n ? fmt(n) + " adms" : "não mapeada"}`; }, { sticky: true, className: "mt-dica", direction: "top", offset: [0, -10] });
+      } }).addTo(camLev);
+      topo.bringToFront(); topo.eachLayer((x) => x.setStyle({ fill: false }));
+      comCanal().filter((x) => x.r.uf === u && x.r.lat != null && x.geo).forEach((x) => {
+        const c = L.circleMarker([x.r.lat, x.r.lon], { renderer: rendLev, radius: 2.6, color: "#fff", weight: 0.8, fillColor: PONTO[x.g] || PONTO.n, fillOpacity: 1, interactive: false }).addTo(camLev);
+      });
+    });
+  }
+  function baixarDepois() { clearTimeout(levT); levT = setTimeout(baixar, 140); }
+  function baixar() { clearTimeout(levT); levUF = null; levTok++; if (camLev) camLev.clearLayers(); if (map) ["mt-lev", "mt-sombra"].forEach((n) => map.getPane(n) && map.getPane(n).classList.remove("up")); }
+  // cartão da cidade: números e envio do mapeamento que eu entregar
+  function cartaoCidade(uf, m, ll) {
+    const c = String(m.properties.c), l = (porCod(uf).get(c) || []).filter((x) => x.nv), f = l.filter((x) => x.g === "f").length, te = l.filter((x) => x.g === "t").length, nome = m.properties.n;
+    const html = `<div class="cc"><span class="cc-k">${UFN[uf]}</span><h4>${esc(nome)}</h4>
+      ${l.length ? `<div class="cc-n"><div><b>${fmt(l.length)}</b><span>administradoras</span></div><div><b class="f">${fmt(f)}</b><span>já falei</span></div><div><b class="t">${fmt(te)}</b><span>tentei</span></div><div><b>${fmt(l.length - f - te)}</b><span>nunca tentei</span></div></div>` : `<p class="cc-vz">Ainda sem administradoras mapeadas.</p>`}
+      <label class="cc-env"><svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/></svg>Enviar mapeamento<input type="file" accept=".json,.csv,text/csv,application/json" hidden></label>
+      <small class="cc-d">O arquivo que eu te entregar (.json ou .csv). Ele passa pela conferência antes de entrar.</small></div>`;
+    const pp = L.popup({ className: "mt-cc", maxWidth: 340, minWidth: 300, offset: [0, -6], autoPanPadding: [30, 30] }).setLatLng(ll).setContent(html).openOn(map);
+    const inp = pp.getElement() && pp.getElement().querySelector("input[type=file]");
+    if (inp) inp.onchange = () => { const arq = inp.files[0]; if (!arq) return; map.closePopup(pp); enviarArquivo(arq, { uf, cod: c, nome }); };
+  }
+  const rendGeo = () => rendG || (rendG = L.canvas({ padding: 0.4, tolerance: 2 }));
   function luzes() {
     if (!camLuz) return; camLuz.clearLayers();
-    const rend = rendL || (rendL = L.canvas({ padding: 0.3 }));
+    const rend = rendGeo();
     comCanal().filter((x) => x.r.lat != null && x.geo && (!M.uf || x.r.uf === M.uf)).forEach((x) => {
       const c = L.circleMarker([x.r.lat, x.r.lon], { renderer: rend, radius: M.uf ? 4 : 2.3, color: "#fff", weight: M.uf ? 1.4 : 0.7, fillColor: PONTO[x.g] || PONTO.n, fillOpacity: 1 }).addTo(camLuz);
       c.bindTooltip(() => `<b>${esc(A.nomeEmp(x.r))}</b> · ${esc(nomeCid(x.cod, x.r))}`, { className: "mt-dica", direction: "top", offset: [0, -6] });
@@ -373,7 +416,7 @@
   function estilos() { if (camUF) camUF.setStyle(estUF); if (camMun) camMun.setStyle(estMun); }
   function siglas() { camRot.clearLayers(); if (M.uf) return; const ufs = porUF(), max = Math.max(1, ...ufs.values()); camUF.eachLayer((l) => L.tooltip({ permanent: true, direction: "center", className: "mt-sig" + (ESCALA.indexOf(tom(ufs.get(l.feature.properties.uf) || 0, max)) >= 3 && ufs.get(l.feature.properties.uf) ? " claro" : ""), interactive: false }).setLatLng(l.getBounds().getCenter()).setContent(l.feature.properties.uf).addTo(camRot)); }
   async function irUF(u, sem) {
-    M.uf = u; M.sel.clear(); camUF.setStyle(estUF); camRot.clearLayers();
+    baixar(); M.uf = u; M.sel.clear(); camUF.setStyle(estUF); camRot.clearLayers();
     if (camMun) { map.removeLayer(camMun); camMun = null; }
     let b; camUF.eachLayer((l) => { if (l.feature.properties.uf === u) b = l.getBounds(); });
     if (b) sem ? map.fitBounds(b, { padding: [24, 24] }) : map.flyToBounds(b, { padding: [24, 24], duration: reduz() ? 0 : 1.3 });
@@ -383,14 +426,14 @@
     camMun = L.geoJSON(g, { renderer: rendGeo(), style: estMun, onEachFeature: (f, l) => {
       const c = String(f.properties.c);
       l.on("mouseover", () => { l.setStyle({ weight: 2, color: "#0A1847" }); l.bringToFront(); }); l.on("mouseout", () => camMun && camMun.resetStyle(l));
-      l.on("click", () => { M.sel.has(c) ? M.sel.delete(c) : M.sel.add(c); camMun.resetStyle(l); lado(); });
+      l.on("click", (e) => cartaoCidade(u, f, e.latlng));
       l.bindTooltip(() => { const k = (porCod(M.uf).get(c) || []).filter((x) => x.nv).length; return `<b>${esc(f.properties.n)}</b> · ${k ? fmt(k) + " adms mapeadas" : "não mapeada"}${M.sel.has(c) ? " · no pedido" : ""}`; }, { sticky: true, className: "mt-dica", direction: "top", offset: [0, -10] });
       if (f.properties.cap) L.tooltip({ permanent: true, direction: "top", className: "mt-cap", offset: [0, -4], interactive: false }).setLatLng(l.getBounds().getCenter()).setContent(`<i></i>${esc(f.properties.n)}`).addTo(camRot);
     } }).addTo(map);
     luzes();
     lado();
   }
-  function irBR() { M.uf = null; M.sel.clear(); if (camMun) { map.removeLayer(camMun); camMun = null; } if (marcaAdm) { map.removeLayer(marcaAdm); marcaAdm = null; } camRot.clearLayers(); camUF.setStyle(estUF); siglas(); luzes(); map.flyToBounds(camUF.getBounds(), { padding: [14, 14], duration: reduz() ? 0 : 1.1 }); lado(); legenda(); trilha(); }
+  function irBR() { baixar(); M.uf = null; M.sel.clear(); if (camMun) { map.removeLayer(camMun); camMun = null; } if (marcaAdm) { map.removeLayer(marcaAdm); marcaAdm = null; } camRot.clearLayers(); camUF.setStyle(estUF); siglas(); luzes(); map.flyToBounds(camUF.getBounds(), { padding: [14, 14], duration: reduz() ? 0 : 1.1 }); lado(); legenda(); trilha(); }
   function trilha() { const t = $("#mt-trilha"); if (!t) return; t.innerHTML = `<button type="button" class="${M.uf ? "" : "atual"}" data-n="br">Brasil</button>` + (M.uf ? `<span>›</span><button type="button" class="atual">${UFN[M.uf]}</button>` : ""); t.querySelector('[data-n="br"]').onclick = irBR; }
   function legenda() {
     const el = $("#mt-leg"); if (!el) return;
@@ -550,8 +593,11 @@
   function soltar() { return `<div class="lt-solta"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/></svg></span><span><b>Subir uma planilha</b><span>Arquivo .json ou .csv (separado por ponto e vírgula) com as colunas do lote. Ele passa pela mesma conferência.</span></span><label class="btn2" style="margin-left:auto;cursor:pointer">Escolher arquivo<input type="file" accept=".json,.csv,text/csv,application/json" hidden id="mbx-arq"></label></div>`; }
   function ligarSoltar(el) {
     const i = el.querySelector("#mbx-arq"); if (!i) return;
-    i.onchange = async () => {
-      const f = i.files[0]; if (!f) return; let linhas = [];
+    i.onchange = () => { const f = i.files[0]; if (f) enviarArquivo(f); };
+  }
+  // lê o .json/.csv do mapeamento e guarda como lote para conferir (de uma cidade, quando vem do cartão da cidade)
+  async function enviarArquivo(f, cid) {
+    { let linhas = [];
       try {
         const txt = await f.text();
         if (/\.json$/i.test(f.name)) { const j = JSON.parse(txt); linhas = Array.isArray(j) ? j : j.linhas || []; }
@@ -559,11 +605,15 @@
           linhas = ls.slice(1).map((l) => { const v = l.split(sep), o = {}; cab.forEach((c, k) => (o[c] = (v[k] || "").replace(/^"|"$/g, "").trim())); if (o.socios) o.socios = o.socios.split("|").map((n) => ({ nome: n.trim() })); return o; }); }
       } catch (e) { toast("Não consegui ler esse arquivo. Confira o formato."); return; }
       if (!linhas.length) { toast("O arquivo está vazio."); return; }
-      const uf = String(linhas[0].uf || "").toUpperCase();
-      const { error } = await A.sb.from("lotes_mapeamento").insert({ uf, titulo: f.name.replace(/\.(json|csv)$/i, ""), preparado_por: A.usuario(), linhas });
+      if (cid) linhas.forEach((x) => { if (!x.uf) x.uf = cid.uf; if (!x.municipio_ibge) x.municipio_ibge = cid.cod; if (!x.municipio) x.municipio = cid.nome; });
+      const uf = cid ? cid.uf : String(linhas[0].uf || "").toUpperCase();
+      const titulo = cid ? `${UFN[cid.uf]} · ${cid.nome}` : f.name.replace(/\.(json|csv)$/i, "");
+      const { data, error } = await A.sb.from("lotes_mapeamento").insert({ uf, titulo, preparado_por: A.usuario(), linhas }).select("id").single();
       if (error) { console.error(error); toast("Não deu para subir o arquivo."); return; }
-      await carregarFila(); M.loteSel = M.lotes[0] && M.lotes[0].id; lote(); toast("Arquivo recebido. Confira antes de importar.");
-    };
+      await carregarFila(); M.loteSel = (data && data.id) || (M.lotes[0] && M.lotes[0].id);
+      if (M.aba !== "lote") aba("lote"); else lote();
+      toast(`Recebi ${linhas.length} administradora${linhas.length > 1 ? "s" : ""}. Confira antes de importar.`);
+    }
   }
 
   /* -------------------------------------------------------- administradoras */

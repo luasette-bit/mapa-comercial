@@ -857,3 +857,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Mapa sem satélite: só o Brasil (malhas do IBGE) sobre fundo claro, com halo suave no contorno (`geo/br.json`). Estados e cidades em tons do azul do sistema conforme a quantidade de administradoras. Pontos: azul-marinho para nunca tentei, amarelo para tentei e verde para já falei.
 - Entrada da tela: abre em círculo a partir do botão da abertura, a barra desce, o mapa se aproxima e o painel chega em partes. Respeita "reduzir movimento".
 - Painel do Brasil: "Para onde a PRG vai agora?", faixa de números, fila (quando houver pedido) e lista de estados clicável. Layout mais espaçoso, com painel de 480px.
+
+## v228 · Estado que levanta e cartão da cidade
+
+- Ao passar o mouse num estado (no mapa do Brasil), ele levanta com sombra e mostra as cidades por dentro, coloridas pelo mapeamento, com as administradoras.
+- Clicar numa cidade (no Brasil ou dentro de um estado) abre o cartão dela: administradoras, já falei, tentei e nunca tentei, mais o botão **Enviar mapeamento**. O arquivo (.json ou .csv) vira um lote "Estado · Cidade" e abre direto em Subir lote para conferir.
+- Para pôr cidades no pedido, use os atalhos do estado ("Capital e região", "Só as não mapeadas").
