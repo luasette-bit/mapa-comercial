@@ -874,3 +874,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 - Ao passar o mouse, o estado dá um pulinho rápido e volta para o lugar, e fica destacado enquanto o mouse estiver em cima. As bolinhas das administradoras vão junto, então nunca somem. O mesmo vale ao passar o mouse na lista de estados.
 - As cidades aparecem ao clicar no estado (como antes). O destaque da cidade dentro do estado não cobre mais as bolinhas.
+
+## v231 · Estado aberto continua azul e volta natural
+
+- Ao entrar num estado, as cidades ficam no tom de azul do próprio estado (as mapeadas mais escuras), e os outros estados aparecem em azul bem claro em volta, em vez de cinza.
+- Para voltar ao Brasil: clique fora do estado, aperte Esc ou afaste o zoom. Clicar em outro estado troca direto para ele. A barra de cima mostra essa dica.
+- Clicar num estado durante a entrada da tela não é mais desfeito pela animação de abertura.

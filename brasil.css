@@ -546,3 +546,5 @@ body.mbx-aberto{overflow:hidden}
 @keyframes mtPula{0%{transform:translateY(0)}38%{transform:translateY(-12px)}68%{transform:translateY(1.5px)}84%{transform:translateY(-2px)}100%{transform:translateY(0)}}
 @keyframes mtSombra{0%{opacity:0;transform:translateY(4px)}38%{opacity:.3;transform:translateY(10px)}100%{opacity:0;transform:translateY(4px)}}
 @media (prefers-reduced-motion:reduce){#mbx-mt .leaflet-mt-lev-pane.pula,#mbx-mt .leaflet-mt-sombra-pane.pula{animation:none}}
+#mbx-mt .mt-trilha .dica-v{font-style:normal;font-size:12px;color:#8A95AB;padding:0 10px 0 8px;border-left:1px solid #E7ECF3;margin-left:6px}
+@media (max-width:760px){#mbx-mt .mt-trilha .dica-v{display:none}}

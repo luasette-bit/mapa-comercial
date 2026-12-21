@@ -334,20 +334,30 @@
     if (M.geoBR) L.geoJSON(M.geoBR, { renderer: rendGeo(), interactive: false, style: { color: "#0A1847", opacity: 0.05, weight: 18, fill: false } }).addTo(map);
     if (M.geoBR) L.geoJSON(M.geoBR, { renderer: rendGeo(), interactive: false, style: { color: "#0A1847", opacity: 0.07, weight: 7, fill: false } }).addTo(map);
     camUF = L.geoJSON(M.geoUF, { renderer: rendGeo(), style: estUF, onEachFeature: (f, l) => {
-      l.on("mouseover", () => { if (!M.uf) levantar(f, l); });
-      l.on("mouseout", () => { if (!M.uf) baixarDepois(); });
-      l.on("click", () => { if (M.uf !== f.properties.uf) irUF(f.properties.uf); });
+      l.on("mouseover", () => { if (f.properties.uf !== M.uf) levantar(f, l); });
+      l.on("mouseout", () => baixarDepois());
+      l.on("click", () => { cliqueCamada = Date.now(); if (M.uf !== f.properties.uf) irUF(f.properties.uf); });
       l.bindTooltip(() => { const k = porUF().get(f.properties.uf) || 0; return `<b>${esc(f.properties.n)}</b> · ${k ? fmt(k) + " adms mapeadas" : "ainda não mapeado"}`; }, { sticky: true, className: "mt-dica", direction: "top", offset: [0, -10] });
     } }).addTo(map);
     camRot = L.layerGroup().addTo(map); camLuz = L.layerGroup().addTo(map);
     luzes(); siglas();
     const bb = camUF.getBounds(); map.setMaxBounds(bb.pad(0.35));
     if (M.uf) irUF(M.uf, true);
-    else if (M.entrando && !reduz()) { map.fitBounds(bb, { padding: [14, 14] }); const z = map.getZoom(); map.setZoom(z - 0.75, { animate: false }); setTimeout(() => map && map.flyToBounds(bb, { padding: [14, 14], duration: 1.4, easeLinearity: 0.2 }), 260); }
+    else if (M.entrando && !reduz()) { map.fitBounds(bb, { padding: [14, 14] }); const z = map.getZoom(); map.setZoom(z - 0.75, { animate: false }); setTimeout(() => map && !M.uf && map.flyToBounds(bb, { padding: [14, 14], duration: 1.4, easeLinearity: 0.2 }), 260); }
     else map.fitBounds(bb, { padding: [14, 14] });
     map.setMinZoom(Math.max(2, map.getBoundsZoom(bb, false, L.point(14, 14)) - 1.25));
+    // v231: voltar ao Brasil sem precisar do botão: clicar fora do estado, apertar Esc ou afastar o zoom
+    map.on("click", () => { if (M.uf && Date.now() - cliqueCamada > 300) irBR(); });
+    map.on("zoomend", () => { if (M.uf && M.zUF && !M.voando && map.getZoom() < M.zUF - 1.25) irBR(); });
     lado(); legenda(); trilha();
   }
+  let cliqueCamada = 0;
+  document.addEventListener("keydown", (e) => { if (e.key !== "Escape" || !M.aberto || M.aba !== "plan" || !map || !M.uf || document.querySelector(".gaveta")) return; if (map._popup && map.hasLayer(map._popup)) { map.closePopup(); return; } irBR(); });
+  // o estado aberto não responde ao mouse (só as cidades dele); os outros continuam clicáveis
+  function ativos() { if (camUF) camUF.eachLayer((l) => { l.options.interactive = l.feature.properties.uf !== M.uf; }); }
+  // cor que o estado tem no mapa do Brasil (para ele continuar azul quando você entra nele)
+  function corUF(u) { const k = porUF().get(u) || 0, max = Math.max(1, ...porUF().values()); return k ? tom(k, max) : "#E2E9F3"; }
+  const FORTE = ["#6FA0E8", "#4A84DC", "#2F68CC", "#1F4FAE", "#173E8C"];
   let rendG = null, rendL = null, rendLev = null, rendSom = null, camLev = null, levUF = null, levBase = null, levT = 0, levTok = 0;
   // passar o mouse num estado: ele levanta com sombra e mostra as cidades; dá para clicar direto na cidade
   function levantar(f, l) {
@@ -381,7 +391,7 @@
     comCanal().filter((x) => x.r.lat != null && x.geo && (!M.uf || x.r.uf === M.uf)).forEach((x) => {
       const c = L.circleMarker([x.r.lat, x.r.lon], { renderer: rend, radius: M.uf ? 4 : 2.3, color: "#fff", weight: M.uf ? 1.4 : 0.7, fillColor: PONTO[x.g] || PONTO.n, fillOpacity: 1 }).addTo(camLuz);
       c.bindTooltip(() => `<b>${esc(A.nomeEmp(x.r))}</b> · ${esc(nomeCid(x.cod, x.r))}`, { className: "mt-dica", direction: "top", offset: [0, -6] });
-      c.on("click", () => { aba("adm"); admIr(x.r.uf, x.cod, A.nomeEmp(x.r)); });
+      c.on("click", () => { cliqueCamada = Date.now(); aba("adm"); admIr(x.r.uf, x.cod, A.nomeEmp(x.r)); });
     });
   }
   // cores do mapa claro: cinza-azulado sem mapeamento; azul do sistema mais forte conforme a quantidade
@@ -392,39 +402,39 @@
     const u = f.properties.uf, k = porUF().get(u) || 0, max = Math.max(1, ...porUF().values());
     if (!M.uf) return { color: "#FFFFFF", weight: 1.3, fillColor: k ? tom(k, max) : "#E2E9F3", fillOpacity: 1 };
     if (u === M.uf) return { color: "#0A1847", weight: 2, fill: false };
-    return { color: "#FFFFFF", weight: 1, fillColor: "#E9EEF5", fillOpacity: 1 };
+    return { color: "#FFFFFF", weight: 1, fillColor: mistura(corUF(u), "#F3F6FB", 0.72), fillOpacity: 1 };
   }
   function estMun(f) {
     const p = f.properties, k = (porCod(M.uf).get(String(p.c)) || []).filter((x) => x.nv).length;
     if (M.sel.has(String(p.c))) return { color: "#B57E00", weight: 1.6, fillColor: "#F6C453", fillOpacity: 1 };
-    if (k) return { color: "#FFFFFF", weight: 0.8, fillColor: tom(k, 120), fillOpacity: 1 };
-    return { color: "#FFFFFF", weight: 0.8, fillColor: "#DDE5F0", fillOpacity: 1 };
+    if (k) return { color: "#FFFFFF", weight: 0.8, fillColor: FORTE[Math.min(FORTE.length - 1, Math.floor((Math.log(1 + k) / Math.log(121)) * FORTE.length))], fillOpacity: 1 };
+    return { color: "#FFFFFF", weight: 0.8, fillColor: mistura(corUF(M.uf) === "#E2E9F3" ? "#CFE0F7" : corUF(M.uf), "#FFFFFF", 0.5), fillOpacity: 1 };
   }
-  function estilos() { if (camUF) camUF.setStyle(estUF); if (camMun) camMun.setStyle(estMun); }
+  function estilos() { if (camUF) { camUF.setStyle(estUF); ativos(); } if (camMun) camMun.setStyle(estMun); }
   function siglas() { camRot.clearLayers(); if (M.uf) return; const ufs = porUF(), max = Math.max(1, ...ufs.values()); camUF.eachLayer((l) => L.tooltip({ permanent: true, direction: "center", className: "mt-sig" + (ESCALA.indexOf(tom(ufs.get(l.feature.properties.uf) || 0, max)) >= 3 && ufs.get(l.feature.properties.uf) ? " claro" : ""), interactive: false }).setLatLng(l.getBounds().getCenter()).setContent(l.feature.properties.uf).addTo(camRot)); }
   async function irUF(u, sem) {
-    baixar(); M.uf = u; M.sel.clear(); camUF.setStyle(estUF); camRot.clearLayers();
+    baixar(); M.uf = u; M.sel.clear(); camUF.setStyle(estUF); ativos(); camRot.clearLayers();
     if (camMun) { map.removeLayer(camMun); camMun = null; }
     let b; camUF.eachLayer((l) => { if (l.feature.properties.uf === u) b = l.getBounds(); });
-    if (b) sem ? map.fitBounds(b, { padding: [24, 24] }) : map.flyToBounds(b, { padding: [24, 24], duration: reduz() ? 0 : 1.3 });
+    if (b) { M.zUF = map.getBoundsZoom(b, false, L.point(24, 24)); M.voando = true; map.once("moveend", () => { M.voando = false; }); sem ? map.fitBounds(b, { padding: [24, 24] }) : map.flyToBounds(b, { padding: [24, 24], duration: reduz() ? 0 : 1.3 }); }
     lado(); legenda(); trilha();
     const g = await geoMun(u); if (M.uf !== u || !map || !g) return;
     g.features.forEach((f) => NOMES.set(String(f.properties.c), f.properties.n));
     camMun = L.geoJSON(g, { renderer: rendGeo(), style: estMun, onEachFeature: (f, l) => {
       const c = String(f.properties.c);
       l.on("mouseover", () => l.setStyle({ weight: 2.2, color: "#0A1847" })); l.on("mouseout", () => camMun && camMun.resetStyle(l));
-      l.on("click", (e) => cartaoCidade(u, f, e.latlng));
+      l.on("click", (e) => { cliqueCamada = Date.now(); cartaoCidade(u, f, e.latlng); });
       l.bindTooltip(() => { const k = (porCod(M.uf).get(c) || []).filter((x) => x.nv).length; return `<b>${esc(f.properties.n)}</b> · ${k ? fmt(k) + " adms mapeadas" : "não mapeada"}${M.sel.has(c) ? " · no pedido" : ""}`; }, { sticky: true, className: "mt-dica", direction: "top", offset: [0, -10] });
       if (f.properties.cap) L.tooltip({ permanent: true, direction: "top", className: "mt-cap", offset: [0, -4], interactive: false }).setLatLng(l.getBounds().getCenter()).setContent(`<i></i>${esc(f.properties.n)}`).addTo(camRot);
     } }).addTo(map);
     luzes();
     lado();
   }
-  function irBR() { baixar(); M.uf = null; M.sel.clear(); if (camMun) { map.removeLayer(camMun); camMun = null; } if (marcaAdm) { map.removeLayer(marcaAdm); marcaAdm = null; } camRot.clearLayers(); camUF.setStyle(estUF); siglas(); luzes(); map.flyToBounds(camUF.getBounds(), { padding: [14, 14], duration: reduz() ? 0 : 1.1 }); lado(); legenda(); trilha(); }
-  function trilha() { const t = $("#mt-trilha"); if (!t) return; t.innerHTML = `<button type="button" class="${M.uf ? "" : "atual"}" data-n="br">Brasil</button>` + (M.uf ? `<span>›</span><button type="button" class="atual">${UFN[M.uf]}</button>` : ""); t.querySelector('[data-n="br"]').onclick = irBR; }
+  function irBR() { baixar(); M.uf = null; M.sel.clear(); if (camMun) { map.removeLayer(camMun); camMun = null; } if (marcaAdm) { map.removeLayer(marcaAdm); marcaAdm = null; } camRot.clearLayers(); camUF.setStyle(estUF); ativos(); siglas(); luzes(); map.flyToBounds(camUF.getBounds(), { padding: [14, 14], duration: reduz() ? 0 : 1.1 }); lado(); legenda(); trilha(); }
+  function trilha() { const t = $("#mt-trilha"); if (!t) return; t.innerHTML = `<button type="button" class="${M.uf ? "" : "atual"}" data-n="br">Brasil</button>` + (M.uf ? `<span>›</span><button type="button" class="atual">${UFN[M.uf]}</button><em class="dica-v">Clique fora do estado ou aperte Esc para voltar</em>` : ""); t.querySelector('[data-n="br"]').onclick = irBR; }
   function legenda() {
     const el = $("#mt-leg"); if (!el) return;
-    el.innerHTML = M.uf ? `<span><i style="background:#5590E0"></i>Já mapeada</span><span><i style="background:#F6C453"></i>No pedido</span><span><i style="background:#DDE5F0"></i>Ainda não mapeada</span><span><i class="pt" style="background:#1B2E6B"></i>Nunca tentei</span><span><i class="pt" style="background:#E0A100"></i>Tentei</span><span><i class="pt" style="background:#1E9E5A"></i>Já falei</span>`
+    el.innerHTML = M.uf ? `<span><i style="background:#2F68CC"></i>Já mapeada</span><span><i style="background:#F6C453"></i>No pedido</span><span><i style="background:#D3E1F6"></i>Ainda não mapeada</span><span><i class="pt" style="background:#1B2E6B"></i>Nunca tentei</span><span><i class="pt" style="background:#E0A100"></i>Tentei</span><span><i class="pt" style="background:#1E9E5A"></i>Já falei</span>`
       : `<span class="esc"><em>Menos</em>${ESCALA.map((c) => `<i style="background:${c}"></i>`).join("")}<em>Mais administradoras</em></span><span><i style="background:#E2E9F3"></i>Sem mapeamento</span><span><i class="pt" style="background:#1B2E6B"></i>Administradora</span>`;
   }
   const ETAPA = { pedido: [1, "Pedido", "Aguardando o mapeamento"], mapeando: [2, "Mapeando", "Estou mapeando"], conferir: [3, "Pronto para conferir", "Lote esperando você"], importado: [4, "Importado", ""] };
