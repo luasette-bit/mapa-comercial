@@ -512,9 +512,9 @@ body.mbx-aberto{overflow:hidden}
 
 /* ===== v228 · estado levanta no mouse, com as cidades; cartão da cidade ===== */
 #mbx-mt .leaflet-mt-lev-pane{transform:translateY(0);transition:transform .32s cubic-bezier(.2,.9,.25,1.25)}
-#mbx-mt .leaflet-mt-lev-pane.up{transform:translateY(-11px)}
-#mbx-mt .leaflet-mt-sombra-pane{opacity:0;filter:blur(9px);transform:translateY(4px);transition:opacity .3s ease}
-#mbx-mt .leaflet-mt-sombra-pane.up{opacity:.38}
+#mbx-mt .leaflet-mt-lev-pane.up{transform:translateY(-10px)}
+#mbx-mt .leaflet-mt-sombra-pane{opacity:0;filter:blur(14px);transform:translateY(14px);transition:opacity .3s ease}
+#mbx-mt .leaflet-mt-sombra-pane.up{opacity:.42}
 #mbx-mt .leaflet-mt-lev-pane path.leaflet-interactive{cursor:pointer}
 #mbx-mt .mt-cc .leaflet-popup-content-wrapper{border-radius:18px;padding:0;box-shadow:0 24px 50px -18px rgba(10,24,71,.45);border:1px solid #E3E8F0}
 #mbx-mt .mt-cc .leaflet-popup-content{margin:0;width:auto!important;font-family:var(--f)}

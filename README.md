@@ -863,3 +863,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Ao passar o mouse num estado (no mapa do Brasil), ele levanta com sombra e mostra as cidades por dentro, coloridas pelo mapeamento, com as administradoras.
 - Clicar numa cidade (no Brasil ou dentro de um estado) abre o cartão dela: administradoras, já falei, tentei e nunca tentei, mais o botão **Enviar mapeamento**. O arquivo (.json ou .csv) vira um lote "Estado · Cidade" e abre direto em Subir lote para conferir.
 - Para pôr cidades no pedido, use os atalhos do estado ("Capital e região", "Só as não mapeadas").
+
+## v229 · Estado levantado mais bonito
+
+- O estado mantém a cor ao levantar. Embaixo dele fica uma parede mais escura (efeito de bloco 3D) e uma sombra desfocada.
+- As divisas das cidades ficam finas e discretas. As cidades com mapeamento aparecem num tom um pouco mais escuro, e a cidade sob o mouse clareia.
+- O estado cheio fica embaixo das cidades, tapando as frestas entre elas.

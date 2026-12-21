@@ -348,34 +348,38 @@
     map.setMinZoom(Math.max(2, map.getBoundsZoom(bb, false, L.point(14, 14)) - 1.25));
     lado(); legenda(); trilha();
   }
-  let rendG = null, rendL = null, rendLev = null, rendSom = null, camLev = null, levUF = null, levT = 0, levTok = 0;
+  let rendG = null, rendL = null, rendLev = null, rendSom = null, camLev = null, levUF = null, levBase = null, levT = 0, levTok = 0;
   // passar o mouse num estado: ele levanta com sombra e mostra as cidades; dá para clicar direto na cidade
   function levantar(f, l) {
     clearTimeout(levT); const u = f.properties.uf; if (levUF === u || !map) return;
-    baixar(); levUF = u; const tok = ++levTok;
-    const est = estUF(f), cor = est.fillColor;
+    baixar(); levUF = u; levBase = l; const tok = ++levTok;
+    const est = estUF(f), cor = est.fillColor, lado3d = mistura(cor, "#0A1847", 0.55);
+    l.setStyle({ fillColor: lado3d, color: lado3d, weight: 1 }); // o estado que fica embaixo vira a "parede" do bloco
+
     L.geoJSON(f, { renderer: rendSom, interactive: false, style: { stroke: false, fillColor: "#0A1847", fillOpacity: 1 } }).addTo(camLev);
-    const topo = L.geoJSON(f, { renderer: rendLev, interactive: false, style: { color: "#FFFFFF", weight: 2, fillColor: cor, fillOpacity: 1 } }).addTo(camLev);
+    const topo = L.geoJSON(f, { renderer: rendLev, interactive: false, style: { color: "#FFFFFF", weight: 2.2, fillColor: mistura(cor, "#FFFFFF", 0.08), fillOpacity: 1 } }).addTo(camLev);
     const pl = map.getPane("mt-lev"), ps = map.getPane("mt-sombra");
     [pl, ps].forEach((p) => { p.classList.remove("up"); void p.offsetWidth; p.classList.add("up"); });
     geoMun(u).then((g) => {
       if (tok !== levTok || !g || !map) return;
       g.features.forEach((m) => NOMES.set(String(m.properties.c), m.properties.n));
       const cods = porCod(u), k = (c) => (cods.get(String(c)) || []).filter((x) => x.nv).length;
-      L.geoJSON(g, { renderer: rendLev, style: (m) => { const n = k(m.properties.c); return { color: "#FFFFFF", weight: 0.45, opacity: 0.7, fillColor: n ? ESCALA[Math.max(2, ESCALA.indexOf(tom(n, 120)))] : "#E4EBF5", fillOpacity: 1 }; }, onEachFeature: (m, ml) => {
-        ml.on("mouseover", () => { clearTimeout(levT); ml.setStyle({ color: "#0A1847", weight: 1.6 }); ml.bringToFront(); });
-        ml.on("mouseout", () => { const n = k(m.properties.c); ml.setStyle({ color: "#FFFFFF", weight: 0.45 }); baixarDepois(); });
+      L.geoJSON(g, { renderer: rendLev, style: (m) => ({ color: "#FFFFFF", weight: 0.4, opacity: 0.22, fillColor: k(m.properties.c) ? mistura(cor, "#0A1847", 0.32) : mistura(cor, "#FFFFFF", 0.08), fillOpacity: 1 }), onEachFeature: (m, ml) => {
+        const base = { color: "#FFFFFF", weight: 0.4, opacity: 0.22, fillColor: k(m.properties.c) ? mistura(cor, "#0A1847", 0.32) : mistura(cor, "#FFFFFF", 0.08) };
+        ml.on("mouseover", () => { clearTimeout(levT); ml.setStyle({ color: "#FFFFFF", weight: 1.6, opacity: 1, fillColor: mistura(cor, "#FFFFFF", 0.4) }); ml.bringToFront(); });
+        ml.on("mouseout", () => { ml.setStyle(base); baixarDepois(); });
         ml.on("click", (e) => { L.DomEvent.stop(e); cartaoCidade(u, m, e.latlng); });
         ml.bindTooltip(() => { const n = k(m.properties.c); return `<b>${esc(m.properties.n)}</b> · ${n ? fmt(n) + " adms" : "não mapeada"}`; }, { sticky: true, className: "mt-dica", direction: "top", offset: [0, -10] });
       } }).addTo(camLev);
-      topo.bringToFront(); topo.eachLayer((x) => x.setStyle({ fill: false }));
+      L.geoJSON(f, { renderer: rendLev, interactive: false, style: { color: "#FFFFFF", weight: 2.2, fill: false } }).addTo(camLev); // contorno por cima das cidades; o estado cheio embaixo tapa as frestas entre elas
       comCanal().filter((x) => x.r.uf === u && x.r.lat != null && x.geo).forEach((x) => {
         const c = L.circleMarker([x.r.lat, x.r.lon], { renderer: rendLev, radius: 2.6, color: "#fff", weight: 0.8, fillColor: PONTO[x.g] || PONTO.n, fillOpacity: 1, interactive: false }).addTo(camLev);
       });
     });
   }
   function baixarDepois() { clearTimeout(levT); levT = setTimeout(baixar, 140); }
-  function baixar() { clearTimeout(levT); levUF = null; levTok++; if (camLev) camLev.clearLayers(); if (map) ["mt-lev", "mt-sombra"].forEach((n) => map.getPane(n) && map.getPane(n).classList.remove("up")); }
+  function mistura(a, b, k) { const h = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), x = h(a), y = h(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, "0")).join(""); }
+  function baixar() { clearTimeout(levT); if (levBase && camUF) { try { camUF.resetStyle(levBase); } catch (e) { /* */ } } levBase = null; levUF = null; levTok++; if (camLev) camLev.clearLayers(); if (map) ["mt-lev", "mt-sombra"].forEach((n) => map.getPane(n) && map.getPane(n).classList.remove("up")); }
   // cartão da cidade: números e envio do mapeamento que eu entregar
   function cartaoCidade(uf, m, ll) {
     const c = String(m.properties.c), l = (porCod(uf).get(c) || []).filter((x) => x.nv), f = l.filter((x) => x.g === "f").length, te = l.filter((x) => x.g === "t").length, nome = m.properties.n;
