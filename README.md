@@ -880,3 +880,10 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Ao entrar num estado, as cidades ficam no tom de azul do próprio estado (as mapeadas mais escuras), e os outros estados aparecem em azul bem claro em volta, em vez de cinza.
 - Para voltar ao Brasil: clique fora do estado, aperte Esc ou afaste o zoom. Clicar em outro estado troca direto para ele. A barra de cima mostra essa dica.
 - Clicar num estado durante a entrada da tela não é mais desfeito pela animação de abertura.
+
+## v232 · Mapeamento Brasil simples
+
+- Uma tela só: título, botão **Importar planilha** e a lista das administradoras mapeadas. A abertura de cinema saiu.
+- Importar: você escolhe o arquivo e aparece um resumo (novas, já existentes e as que precisam de decisão) com o botão Importar. Antes do resumo, a conferência continua rodando por trás.
+- A lista mostra só as administradoras que vieram dos mapeamentos (`empresas.lote_id`, pela função `mapeadas()`), separadas por cidade: nome, bairro, CNPJ, situação, donos, telefones e botões de Ligar, WhatsApp, E-mail, Site e Abrir ficha. O mapeamento antigo do sistema não aparece nesta página (continua no resto do sistema).
+- Planejar mapeamento continua num botão, também só com o que foi mapeado.

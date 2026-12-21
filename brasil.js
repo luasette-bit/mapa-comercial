@@ -157,9 +157,15 @@
         M.geoBR || fetch("geo/br.json?v=1").then((r) => r.json()).catch(() => null),
       ]);
       M.brutas = rows; M.geoUF = geo; M.geoBR = br; recalcular(true);
+      await carregarMapeadas();
       carregarFila();
     } catch (e) { console.error(e); M.erro = "Não consegui carregar o mapeamento agora. Verifique a internet e tente de novo."; }
     finally { M.carregando = false; desenhar(); }
+  }
+  // v232: só as administradoras que entraram pelos meus mapeamentos (empresas.lote_id)
+  async function carregarMapeadas() {
+    const { data, error } = await A.sb.rpc("mapeadas");
+    M.mapeadas = new Map((error ? [] : data || []).map((x) => [so(x.cnpj), x])); M.cache = new Map();
   }
   async function carregarFila() {
     const [p, l] = await Promise.all([
@@ -182,9 +188,11 @@
     M.geoMun.set(uf, p); const d = await p; M.geoMun.set(uf, d); return d;
   }
   function centro(g) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const anda = (c) => (typeof c[0] === "number" ? (x0 = Math.min(x0, c[0]), x1 = Math.max(x1, c[0]), y0 = Math.min(y0, c[1]), y1 = Math.max(y1, c[1])) : c.forEach(anda)); anda(g.coordinates); return [(x0 + x1) / 2, (y0 + y1) / 2]; }
-  const comCanal = () => (M.rows || []).filter((x) => x.nv);
+  // v232: o Planejar mostra só o que veio dos meus mapeamentos (o mapeamento antigo do sistema fica fora desta página)
+  const vis = () => { const m = M.mapeadas || new Map(); return (M.rows || []).filter((x) => m.has(so(x.r.cnpj))); };
+  const comCanal = () => vis().filter((x) => x.nv);
   function porUF() { const m = new Map(); comCanal().forEach((x) => m.set(x.r.uf, (m.get(x.r.uf) || 0) + 1)); return m; }
-  function porCod(uf) { if (M.cache && M.cache.has(uf)) return M.cache.get(uf); const m = new Map(); (M.rows || []).filter((x) => x.r.uf === uf).forEach((x) => { if (!m.has(x.cod)) m.set(x.cod, []); m.get(x.cod).push(x); }); if (M.cache) M.cache.set(uf, m); return m; }
+  function porCod(uf) { if (M.cache && M.cache.has(uf)) return M.cache.get(uf); const m = new Map(); vis().filter((x) => x.r.uf === uf).forEach((x) => { if (!m.has(x.cod)) m.set(x.cod, []); m.get(x.cod).push(x); }); if (M.cache) M.cache.set(uf, m); return m; }
   const NOMES = new Map();
   const nomeCid = (cod, r) => NOMES.get(String(cod)) || A.titulo((r && r.municipio) || "Sem cidade");
 
@@ -217,14 +225,100 @@
     if (!raiz || !document.body.contains(raiz)) return;
     if (M.erro) { raiz.innerHTML = `<div class="cartao vazio">${esc(M.erro)} <button type="button" class="btn btn-sec" id="mbx-rec">Tentar de novo</button></div>`; $("#mbx-rec").onclick = () => carregar(true); return; }
     if (!M.rows) { raiz.innerHTML = `<div class="cartao vazio">Carregando o mapeamento do Brasil…</div>`; return; }
-    if (M.aberto) { // a tela cheia está aberta: a abertura só é desenhada quando voltar para ela
-      M.abPend = true; raiz.innerHTML = '<div class="mbx-pend"></div>';
-      if (!tela || !document.body.contains(tela)) abrir(true); else document.body.classList.add("mbx-aberto");
-      return;
-    }
-    M.abPend = false; raiz.innerHTML = abertura();
-    ligarAbertura();
+    pagina();
+    if (M.aberto) { if (!tela || !document.body.contains(tela)) abrir(true); else document.body.classList.add("mbx-aberto"); }
   }
+
+  /* ---------------------------------------------- v232 · página simples */
+  const P = { uf: "", cid: "", q: "", st: "todas", nv: "todos", ver: 30, imp: null };
+  function mapeadasRows() { const m = M.mapeadas || new Map(); return (M.rows || []).filter((x) => m.has(so(x.r.cnpj))); }
+  function pagina() {
+    if (!raiz) return;
+    const todas = mapeadasRows(), pend = M.lotes || [];
+    raiz.innerHTML = `<div class="mbs">
+      <header class="mbs-top"><div><h1>Mapeamento Brasil</h1><p>As administradoras que eu mapeei para você, conferidas na Receita uma a uma.</p></div>
+        <div class="mbs-acoes"><button type="button" class="mbs-b2" id="mbs-plan">Planejar mapeamento</button>
+          <label class="mbs-b1"><svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/></svg>Importar planilha<input type="file" accept=".json,.csv,text/csv,application/json" hidden id="mbs-arq"></label></div></header>
+      ${!todas.length && !pend.length ? `<section class="mbs-passos"><div><b>1</b><span>Eu te mando a planilha do mapeamento (arquivo .json).</span></div><div><b>2</b><span>Você clica em <strong>Importar planilha</strong> e escolhe o arquivo.</span></div><div><b>3</b><span>Confere o resumo e clica em <strong>Importar</strong>. Elas aparecem aqui embaixo.</span></div></section>` : ""}
+      <div id="mbs-imps">${pend.map(impHtml).join("")}</div>
+      <section class="mbs-lista" id="mbs-lista">${listaHtml(todas)}</section></div>`;
+    $("#mbs-arq").onchange = (e) => { const f = e.target.files[0]; if (f) enviarArquivo(f); };
+    $("#mbs-plan").onclick = () => { M.aba = "plan"; abrir(); };
+    pend.forEach(ligarImp); ligarLista();
+  }
+  // resumo da planilha antes de importar
+  const conf = new Map();
+  function impHtml(L_) {
+    const c = conf.get(L_.id); if (!c) { geoMun(String(L_.uf).toUpperCase()).then((g) => { conf.set(L_.id, conferir(L_, g)); pagina(); }); return `<section class="mbs-imp" data-imp="${L_.id}"><p>Conferindo a planilha ${esc(L_.titulo)}…</p></section>`; }
+    const dec = (M.decis[L_.id] = M.decis[L_.id] || {}), st = (r) => (r.st === "y" && dec[r.i]) || r.st, k = (s) => c.res.filter((r) => st(r) === s).length;
+    const y = c.res.filter((r) => r.st === "y" && !dec[r.i]), entra = k("v") + k("a") + k("c");
+    return `<section class="mbs-imp" data-imp="${L_.id}"><div class="mbs-imp-cab"><div><span class="k">Planilha para importar</span><h3>${esc(L_.titulo)}</h3><p>${fmt(L_.linhas.length)} administradoras no arquivo</p></div></div>
+      <div class="mbs-imp-n"><div><b>${k("v")}</b><span>novas, prontas para entrar</span></div><div><b>${k("a")}</b><span>já estavam no sistema: só completo o que falta</span></div>${y.length ? `<div class="y"><b>${y.length}</b><span>precisam de você</span></div>` : ""}${k("d") ? `<div><b>${k("d")}</b><span>repetidas no arquivo: ficam de fora</span></div>` : ""}</div>
+      ${y.map((r) => `<div class="mbs-dec"><div><b>${esc(A.titulo(r.x.nome_fantasia || r.x.razao_social || ""))}</b><span>${esc(r.probs.join(" · "))}</span></div><div><button type="button" data-ok="${r.i}">Aceitar</button><button type="button" data-fora="${r.i}">Deixar de fora</button></div></div>`).join("")}
+      <div class="mbs-imp-pe"><button type="button" class="mbs-b3" data-descarta>Descartar planilha</button><button type="button" class="mbs-b1" data-importa ${y.length || !entra ? "disabled" : ""}>${y.length ? `Decida ${y.length} acima para importar` : `Importar ${fmt(entra)} administradora${entra === 1 ? "" : "s"}`}</button></div></section>`;
+  }
+  function ligarImp(L_) {
+    const el = raiz.querySelector(`[data-imp="${L_.id}"]`), c = conf.get(L_.id); if (!el || !c) return;
+    const dec = (M.decis[L_.id] = M.decis[L_.id] || {}), st = (r) => (r.st === "y" && dec[r.i]) || r.st;
+    el.querySelectorAll("[data-ok]").forEach((b) => (b.onclick = () => { dec[b.dataset.ok] = "v"; pagina(); }));
+    el.querySelectorAll("[data-fora]").forEach((b) => (b.onclick = () => { dec[b.dataset.fora] = "x"; pagina(); }));
+    el.querySelector("[data-descarta]").onclick = async (e) => { if (!confirm("Descartar esta planilha? Nenhuma administradora dela entra no sistema.")) return; e.currentTarget.disabled = true; const { error } = await A.sb.rpc("descartar_lote", { p_lote: L_.id }); if (error) { A.toast("Não deu para descartar agora."); e.currentTarget.disabled = false; return; } conf.delete(L_.id); await carregarFila(); pagina(); };
+    const imp = el.querySelector("[data-importa]");
+    imp.onclick = async () => {
+      imp.disabled = true;
+      const aceitas = c.res.filter((r) => ["v", "a", "c"].includes(st(r))).map((r) => r.i), novas = c.res.filter((r) => aceitas.includes(r.i) && !r.ja).map((r) => so(r.x.cnpj));
+      for (let i = 0; i < novas.length; i += 10) { imp.textContent = `Buscando donos e telefones na Receita ${Math.min(novas.length, i + 10)} de ${novas.length}…`; await A.receita(novas.slice(i, i + 10)); }
+      imp.textContent = "Importando…";
+      const { data, error } = await A.sb.rpc("importar_lote", { p_lote: L_.id, p_linhas: aceitas });
+      if (error) { console.error(error); A.toast("Não deu para importar. Nada foi perdido: tente de novo."); imp.disabled = false; imp.textContent = "Importar"; return; }
+      conf.delete(L_.id); A.toast(`Pronto: ${fmt(data.novas)} novas e ${fmt(data.completadas)} completadas. Elas estão na lista abaixo.`);
+      M.brutas = null; await carregar(true); await carregarFila(); pagina(); const l = $("#mbs-lista"); if (l) l.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+  }
+  // a lista das mapeadas: estado, cidade, busca e situação
+  function listaHtml(todas) {
+    if (!todas.length) return `<div class="mbs-vazio"><b>Nenhuma administradora mapeada ainda.</b><span>Quando você importar uma planilha, elas aparecem aqui, separadas por estado e cidade.</span></div>`;
+    const ufs = [...new Set(todas.map((x) => x.r.uf))].sort(), cids = [...new Map(todas.filter((x) => !P.uf || x.r.uf === P.uf).map((x) => [x.cod, nomeCid(x.cod, x.r)])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+    const l = todas.filter((x) => (!P.uf || x.r.uf === P.uf) && (!P.cid || x.cod === P.cid) && (P.st === "todas" || x.g === P.st) && (P.nv === "todos" || x.nv === P.nv) && (!P.q || passaQ(x)));
+    const grupos = new Map(); l.sort((a, b) => a.r.uf.localeCompare(b.r.uf) || nomeCid(a.cod, a.r).localeCompare(nomeCid(b.cod, b.r)) || A.nomeEmp(a.r).localeCompare(A.nomeEmp(b.r))).forEach((x) => { const k = x.r.uf + "|" + x.cod; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(x); });
+    const ch = (c, v, t) => `<button type="button" class="${P[c] === v ? "on" : ""}" data-c="${c}" data-v="${v}">${t}</button>`;
+    let n = 0;
+    return `<div class="mbs-lista-cab"><h2>Administradoras mapeadas <em>${fmt(todas.length)}</em></h2>
+      <div class="mbs-filtros"><input id="mbs-q" placeholder="Buscar por nome, dono ou telefone" value="${esc(P.q)}">
+        <select id="mbs-uf"><option value="">Todos os estados</option>${ufs.map((u) => `<option value="${u}" ${u === P.uf ? "selected" : ""}>${UFN[u] || u}</option>`).join("")}</select>
+        <select id="mbs-cid"><option value="">Todas as cidades</option>${cids.map(([c, nm]) => `<option value="${c}" ${c === P.cid ? "selected" : ""}>${esc(nm)}</option>`).join("")}</select></div>
+      <div class="mbs-chips"><span>Situação</span>${ch("st", "todas", "Todas")}${ch("st", "n", "Nunca tentei")}${ch("st", "t", "Tentei")}${ch("st", "f", "Já falei")}<span>Nível</span>${ch("nv", "todos", "Todos")}${ch("nv", "A", "A")}${ch("nv", "B", "B")}${ch("nv", "C", "C")}</div></div>
+      ${!l.length ? '<div class="mbs-vazio"><b>Nenhuma com esses filtros.</b></div>' : [...grupos.entries()].map(([k, xs]) => { if (n >= P.ver) return ""; const [uf] = k.split("|"); const mostra = xs.slice(0, Math.max(0, P.ver - n)); n += mostra.length;
+        return `<div class="mbs-grupo"><h3>${esc(nomeCid(xs[0].cod, xs[0].r))} <span>${UFN[uf] || uf} · ${fmt(xs.length)}</span></h3>${mostra.map(linha).join("")}</div>`; }).join("")}
+      ${l.length > P.ver ? `<button type="button" class="mbs-b2 mbs-mais" id="mbs-mais">Mostrar mais ${fmt(Math.min(30, l.length - P.ver))} de ${fmt(l.length - P.ver)}</button>` : ""}`;
+  }
+  // uma linha por administradora: nome, donos, contato e ficha, sem nada sobrando
+  function linha(a) {
+    const r = a.r, nome = A.nomeEmp(r), soc = A.sociosDe(r.cnpj_basico), tels = a.tel ? [r.telefone1, r.telefone2].filter(Boolean) : [];
+    const wpp = r.whatsapp || tels.find((t) => { const d = so(t); return d.length === 11 && d[2] === "9"; });
+    const bt = (h, t, c) => `<a class="mbs-ct${c ? " " + c : ""}" href="${h}" ${/^http/.test(h) ? 'target="_blank" rel="noopener"' : ""}>${t}</a>`;
+    return `<article class="mbs-l"><div class="mbs-l-n"><b>${esc(nome)}</b><span>${esc([r.bairro && A.titulo(r.bairro), "CNPJ " + cnpjF(r.cnpj)].filter(Boolean).join(" · "))}</span><em class="si ${SIT[a.g][1]}">${SIT[a.g][0]}</em></div>
+      <div class="mbs-l-d"><small>Donos</small>${soc.length ? soc.slice(0, 3).map((s) => `<span>${esc(A.titulo(s.nome))}</span>`).join("") + (soc.length > 3 ? `<span class="nada">+${soc.length - 3}</span>` : "") : '<span class="nada">Buscando na Receita…</span>'}</div>
+      <div class="mbs-l-c"><small>Contato</small>${tels.map((t) => `<span class="tel">${esc(t)}</span>`).join("") || '<span class="nada">Sem telefone</span>'}
+        <div class="mbs-l-bt">${tels[0] ? bt("tel:" + so(tels[0]), "Ligar") : ""}${wpp ? bt("https://wa.me/55" + so(wpp), "WhatsApp", "w") : ""}${a.mail ? bt("mailto:" + r.email, "E-mail") : ""}${a.site ? bt(/^http/.test(r.site) ? r.site : "https://" + r.site, "Site") : ""}</div></div>
+      <div class="mbs-l-a"><button type="button" class="mbs-b1" data-ficha="${esc(r.cnpj)}">Abrir ficha</button></div></article>`;
+  }
+  function passaQ(x) { const q = norm(P.q), soc = A.sociosDe(x.r.cnpj_basico).map((s) => s.nome).join(" "); return norm([A.nomeEmp(x.r), x.r.razao_social, x.r.bairro, soc].join(" ")).includes(q) || (so(P.q).length >= 4 && [x.r.telefone1, x.r.telefone2, x.r.whatsapp].some((t) => so(t).includes(so(P.q)))); }
+  let qT = 0;
+  function ligarLista() {
+    const el = $("#mbs-lista"); if (!el) return;
+    const redesenha = () => { el.innerHTML = listaHtml(mapeadasRows()); ligarLista(); };
+    const q = $("#mbs-q"); if (q) q.oninput = () => { clearTimeout(qT); qT = setTimeout(() => { P.q = q.value; P.ver = 30; const p = q.selectionStart; redesenha(); const n = $("#mbs-q"); n.focus(); n.setSelectionRange(p, p); }, 150); };
+    const u = $("#mbs-uf"); if (u) u.onchange = () => { P.uf = u.value; P.cid = ""; P.ver = 30; redesenha(); };
+    const c = $("#mbs-cid"); if (c) c.onchange = () => { P.cid = c.value; P.ver = 30; redesenha(); };
+    el.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { P[b.dataset.c] = b.dataset.v; P.ver = 30; redesenha(); }));
+    const m = $("#mbs-mais"); if (m) m.onclick = () => { P.ver += 30; redesenha(); };
+    const xs = mapeadasRows(); if (xs.length) A.socios(xs.map((x) => x.r.cnpj_basico)).then(() => { if (!el.dataset.soc) { el.dataset.soc = "1"; redesenha(); } });
+    el.querySelectorAll("[data-ficha]").forEach((b) => (b.onclick = async () => { const x = xs.find((y) => y.r.cnpj === b.dataset.ficha); if (!x) return; b.disabled = true; try { await A.abrirFicha(x.r); } finally { b.disabled = false; } }));
+    el.querySelectorAll("[data-mapa]").forEach((b) => (b.onclick = () => { const x = xs.find((y) => y.r.cnpj === b.dataset.mapa); if (!x) return; M.aba = "plan"; abrir(); verNoMapa(x); }));
+  }
+  // de dentro do Planejar, "ver administradoras" volta para a lista já filtrada
+  function irLista(uf, cod, busca) { P.uf = uf || ""; P.cid = cod || ""; P.q = busca || ""; P.ver = 30; if (M.aberto) fechar(); pagina(); const l = $("#mbs-lista"); if (l) setTimeout(() => l.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }
 
   /* ------------------------------------------------------------- abertura */
   function abertura() {
@@ -291,7 +385,7 @@
     tela = document.createElement("div"); tela.id = "mbx-mt"; tela.className = "mt"; tela.setAttribute("role", "dialog"); tela.setAttribute("aria-label", "Mapeamento Brasil");
     tela.innerHTML = `<header class="mt-topo"><img src="marca/prg-software.png?v=1" alt="PRG Software" class="mt-logo"><div class="mt-tit"><b>Mapeamento Brasil</b><span>Comercial PRG</span></div>
       <nav class="mt-abas" role="tablist"><button type="button" data-aba="plan" role="tab">Planejar</button><button type="button" data-aba="lote" role="tab">Subir lote <em id="mbx-badge" ${M.lotes.length ? "" : "hidden"}>${M.lotes.length}</em></button><button type="button" data-aba="adm" role="tab">Administradoras</button></nav>
-      <button type="button" class="mt-volta" id="mbx-volta">← Abertura</button></header>
+      <button type="button" class="mt-volta" id="mbx-volta">← Voltar para a lista</button></header>
       <section class="mt-plan" id="mbx-plan"><div class="mt-mapa"><div id="mt-map"></div><div class="mt-trilha" id="mt-trilha"></div><div class="mt-leg" id="mt-leg"></div><div class="mt-fonte" id="mt-fonte"></div></div><aside class="mt-lado" id="mt-lado"></aside></section>
       <section class="mt-lote" id="mbx-lote" hidden></section><section class="mt-adm" id="mbx-adm" hidden></section><div class="mt-toast" id="mt-toast"></div>`;
     document.body.appendChild(tela);
@@ -308,9 +402,10 @@
   function fechar() {
     M.aberto = false; if (!tela) return; tela.classList.remove("on"); document.body.classList.remove("mbx-aberto");
     const t = tela, mp = map; tela = null; map = null; camUF = camMun = camRot = camLuz = marcaAdm = null; setTimeout(() => { try { if (mp) mp.remove(); } catch (e) { /* */ } t.remove(); }, 450);
-    if (M.abPend) desenhar(); else if (M.noite) M.noite();
+    pagina();
   }
   function aba(k) {
+    if (k !== "plan") { if (k === "adm") irLista(D.uf, D.cid, D.ba); else { if (M.aberto) fechar(); pagina(); const s = $("#mbs-imps"); if (s) setTimeout(() => s.scrollIntoView({ behavior: "smooth" }), 80); } return; }
     M.aba = k; tela.querySelectorAll("[data-aba]").forEach((b) => b.classList.toggle("on", b.dataset.aba === k));
     $("#mbx-plan").hidden = k !== "plan"; $("#mbx-lote").hidden = k !== "lote"; $("#mbx-adm").hidden = k !== "adm";
     if (k === "plan") { if (!map) planMontar(); else setTimeout(() => map && map.invalidateSize(), 50); }
@@ -608,7 +703,7 @@
       const { data, error } = await A.sb.from("lotes_mapeamento").insert({ uf, titulo, preparado_por: A.usuario(), linhas }).select("id").single();
       if (error) { console.error(error); toast("Não deu para subir o arquivo."); return; }
       await carregarFila(); M.loteSel = (data && data.id) || (M.lotes[0] && M.lotes[0].id);
-      if (M.aba !== "lote") aba("lote"); else lote();
+      if (M.aberto) fechar(); pagina(); const s = $("#mbs-imps"); if (s) setTimeout(() => s.scrollIntoView({ behavior: "smooth" }), 80);
       toast(`Recebi ${linhas.length} administradora${linhas.length > 1 ? "s" : ""}. Confira antes de importar.`);
     }
   }
@@ -621,7 +716,7 @@
   const SIT = { n: ["Nunca tentei", "n"], t: ["Tentei, não falei", "t"], f: ["Já falei", "f"] };
   function cidades(uf) { return [...porCod(uf).entries()].map(([cod, l]) => ({ cod, n: nomeCid(cod, l[0].r), l })).sort((a, b) => b.l.length - a.l.length); }
   function admMostrar() { const ms = porUF(); if (!D.uf) D.uf = [...ms.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]; if (!D.uf) return; geoMun(D.uf).then((g) => { if (g) g.features.forEach((f) => NOMES.set(String(f.properties.c), f.properties.n)); if (M.aba === "adm") admDesenha(); }); if (!D.cid) D.cid = cidades(D.uf)[0]?.cod; admDesenha(); }
-  function admIr(uf, cod, busca) { D.uf = uf; D.cid = cod || cidades(uf)[0]?.cod; D.ba = busca || ""; D.ver = 20; D.st = "todas"; D.nv = "todos"; D.sis = "todos"; admMostrar(); }
+  function admIr(uf, cod, busca) { return irLista(uf, cod, busca); D.uf = uf; D.cid = cod || cidades(uf)[0]?.cod; D.ba = busca || ""; D.ver = 20; D.st = "todas"; D.nv = "todos"; D.sis = "todos"; admMostrar(); }
   function rolagens(el) { const g = [...el.querySelectorAll(".ad-lst,.ad-main")].map((x) => x.scrollTop); return () => el.querySelectorAll(".ad-lst,.ad-main").forEach((x, i) => { if (g[i]) x.scrollTop = g[i]; }); }
   const espera = (f, ms = 140) => { let id = 0; return (...a) => { clearTimeout(id); id = setTimeout(() => f(...a), ms); }; };
   function admDesenha() {
