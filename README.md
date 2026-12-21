@@ -836,3 +836,12 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Base do mapa: a mesma da Região (OpenFreeMap vetorial, reserva no OSM), em cinza; fica mais apagada no Brasil e no estado e aparece inteira na cidade.
 - Contornos: `geo/uf.json` e `geo/mun-UF.json` (IBGE via tbrugz/geodata-br, simplificados), ligados pelo código IBGE (`mapa.municipio_ibge`). O nome com acento da cidade vem do contorno.
 - **Balança:** já falei x falta falar do Brasil ou de um estado; até 4 pesos por prato (3 maiores + Outras); a parte amarela do peso cinza é "tentei, não falei". Física de mola adaptada da "Garantia Risco Zero" (Upward). Clicar num peso: no Brasil abre a balança do estado; no estado lista as administradoras daquela cidade por prioridade (Abrir ficha, Ver no mapa).
+
+
+## v225 · Mapeamento Brasil (nova versão)
+
+- Página com abertura "PRG Software conquistando o Brasil" (logo, mapa com luzes, contadores e principais estados) e o botão **Abrir o Mapeamento Brasil**.
+- **Planejar**: mapa de satélite (Sentinel-2 da EOX, com a imagem Blue Marble da NASA como reserva), estado › municípios, atalhos e pedido de mapeamento (tabela `pedidos_mapeamento`).
+- **Subir lote**: conferência linha a linha (CNPJ e situação, nome, IBGE, ponto dentro do município, DDD, telefone de outra empresa, sócios, fonte). O que tiver dúvida espera a decisão. Na importação o sistema chama `dados-cnpj` (gravar) para trazer donos, endereço e telefones da Receita das empresas novas, e depois `importar_lote`, que só completa campos vazios.
+- **Administradoras**: Estados › Cidades › cartões com donos, telefones (Ligar/WhatsApp), e-mail, site, endereço, sistema e ano de abertura.
+- Arquivos: `brasil.js`, `brasil.css`, `geo/sat-br.jpg`. Saiu o markercluster (`vendor/`).

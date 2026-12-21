@@ -605,7 +605,7 @@
     app.innerHTML = htmlLogado();
     guardarPedacos();
     if (S.view === "regiao") desenharMapa();
-    if (S.view === "brasil") montarBrasil();
+    if (S.view === "brasil") montarBrasil(); else document.body.classList.remove("mbx-aberto");
   }
   // a tela logada: o topo e cada parte que pode mudar sozinha quando chegam dados ficam num "pedaço" (data-pedaco)
   function htmlLogado() {
@@ -1028,7 +1028,7 @@
   /* ---- Mapeamento Brasil (brasil.js): o app só entrega a moldura e as funções; a página desenha o resto */
   function telaBrasil() {
     if (ehVendedor() || ehPos() || ehGestor()) { S.view = "inicio"; return telaInicio(); }
-    return `<div class="cabeca"><div class="pilha" style="gap:4px"><h1>Mapeamento Brasil</h1><p class="fraco" style="margin:0">Onde você já prospectou e o que falta, do Brasil até cada administradora. Conta só quem tem canal de contato.</p></div></div><div id="mb-raiz" class="mb-raiz"></div>`;
+    return `<div id="mb-raiz" class="mb-raiz"></div>`;
   }
   function mapaBaseEm(m) {
     const reserva = () => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
@@ -1050,6 +1050,8 @@
       abrirFicha: (r) => abrirFichaDaEmpresa(r),
       exportar: (lista, nome) => exportar(lista, nome),
       mapaBase: mapaBaseEm,
+      receita: (cnpjs) => chamar("dados-cnpj", { acao: "gravar", cnpjs }),
+      usuario: () => S.perfil?.nome || "Equipe",
     });
   }
 

@@ -1,500 +1,611 @@
-/* Mapeamento Brasil (v224)
-   Território: mapa que desce de nível (Brasil › estado › cidade) com a balança e a lista ao lado.
-   Balança: já falei x falta falar, por Brasil ou por estado; cada peso é um estado ou uma cidade.
-   Tudo calculado com os dados reais: empresas mapeadas (view mapa) e o status das fichas (mesmo da aba Prospecções).
-   Contornos: geo/uf.json e geo/mun-UF.json (IBGE, simplificados). Física da balança inspirada na "Garantia Risco Zero" (Upward). */
+/* Texto Fenda · © 2026 Upward Creative Academy · uso liberado em projetos próprios e de clientes (adaptado: cores e fonte do sistema) */
+(function () {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+    var FS = [
+      'precision highp float;',
+      'uniform sampler2D uA,uB;uniform vec2 uRes;uniform float uMid,uX,uAmp,uSig,uDpr,uL,uR,uPad;uniform vec3 uGlow;',
+      'void main(){',
+      '  vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);',
+      '  float h=uAmp*exp(-pow(p.x-uX,2.)/(2.*uSig*uSig));',            // meia abertura da fenda neste x
+      '  h*=smoothstep(uL+uPad*.2,uL+uPad*2.6,p.x)*(1.-smoothstep(uR-uPad*2.6,uR-uPad*.2,p.x));',  // fecha nas pontas da palavra
+      '  float d=p.y-uMid;',
+      '  float sy=d<0.?p.y+h:p.y-h;',                                    // metade de cima sobe, de baixo desce
+      '  vec4 o=texture2D(uA,vec2(p.x,sy)/uRes);',
+      '  float e=exp(-abs(sy-uMid)/(2.5*uDpr));',                        // perto do corte: borda acesa
+      '  float lit=.14+.86*min(1.,h/(5.*uDpr));',
+      '  o.rgb=mix(o.rgb,(uGlow+vec3(.35))*o.a,e*lit*.9);',
+      '  vec4 i=texture2D(uB,p/uRes);',
+      '  float k=clamp(abs(d)/max(h,.001),0.,1.);',
+      '  i.rgb+=uGlow*pow(k,5.)*.55*i.a;',                               // a luz fica mais forte junto às bordas
+      '  i*=smoothstep(0.,2.*uDpr,h);',
+      '  float m=smoothstep(h-uDpr,h+uDpr,abs(d));',
+      '  gl_FragColor=mix(i,o,m);',
+      '}'].join('\n');
+    function hex(c) { var m = /#?([0-9a-f]{6})/i.exec(c || ''); var n = m ? parseInt(m[1], 16) : 0xff2a2a; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+    window.MBX_FENDA = function (h2) {
+      if (h2.dataset.upwOn) return; h2.dataset.upwOn = '1';
+      var word = h2.textContent.trim(), inner = h2.getAttribute('data-inner') || '';
+      if (inner) { var sr = document.createElement('span'); sr.className = 'upw-slit__sr'; sr.textContent = ' — ' + inner; h2.appendChild(sr); }
+      var cv = document.createElement('canvas'); cv.className = 'upw-slit__c'; cv.setAttribute('aria-hidden', 'true');
+      var gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
+      if (!gl) return;
+      function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+      var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
+      h2.appendChild(cv); h2.classList.add('is-on');
+      gl.useProgram(pr);
+      var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      var loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      var U = {}; ['uA', 'uB', 'uRes', 'uMid', 'uX', 'uAmp', 'uSig', 'uDpr', 'uGlow', 'uL', 'uR', 'uPad'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      function tex(unit) { var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); ['TEXTURE_WRAP_S', 'TEXTURE_WRAP_T'].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, gl[k], gl.CLAMP_TO_EDGE); }); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return t; }
+      var tA = tex(0), tB = tex(1); gl.uniform1i(U.uA, 0); gl.uniform1i(U.uB, 1);
+
+      var W = 1, H = 1, dpr = 1, fs = 100, mid = 0, maxAmp = 0, glow = [1, .16, .16], tL = 0, tR = 1;
+      function paint() { // desenha as duas camadas (fora e dentro) e manda para a placa de vídeo
+        if (!h2.isConnected || !isFinite(parseFloat(getComputedStyle(h2).fontSize))) return;
+        var r = cv.getBoundingClientRect(), cs = getComputedStyle(h2);
+        dpr = Math.min(2, window.devicePixelRatio || 1); W = Math.max(1, Math.round(r.width * dpr)); H = Math.max(1, Math.round(r.height * dpr));
+        cv.width = W; cv.height = H; gl.viewport(0, 0, W, H);
+        fs = parseFloat(cs.fontSize) * dpr; glow = hex(cs.getPropertyValue('--upw-red'));
+        var f1 = cs.getPropertyValue('--upw-font').trim() || 'Impact', f2 = cs.getPropertyValue('--upw-font-2').trim() || 'Georgia, serif';
+        var A = document.createElement('canvas'), B = document.createElement('canvas'); A.width = B.width = W; A.height = B.height = H;
+        var a = A.getContext('2d'), b = B.getContext('2d');
+        a.font = '800 ' + fs + 'px ' + f1; a.textAlign = 'center'; a.textBaseline = 'alphabetic';
+        if ('letterSpacing' in a) a.letterSpacing = (fs * -.02) + 'px';
+        var capH = a.measureText('H').actualBoundingBoxAscent || fs * .72, base = H / 2 + capH / 2, capTop = base - capH;
+        mid = base - capH / 2; // linha do corte: meio das maiúsculas (acentos ficam fora da conta)
+        var g = a.createLinearGradient(0, capTop, 0, base); g.addColorStop(0, cs.getPropertyValue('--upw-text').trim() || '#f3eee6'); g.addColorStop(1, cs.getPropertyValue('--upw-text-2').trim() || '#cbbfae');
+        a.fillStyle = g; a.fillText(word, W / 2, base);
+        var tw = a.measureText(word).width; tL = W / 2 - tw / 2; tR = W / 2 + tw / 2;
+        maxAmp = fs * .3;
+        var cav = b.createLinearGradient(0, mid - maxAmp, 0, mid + maxAmp), cc = cs.getPropertyValue('--upw-cavity').trim() || '#2a0606';
+        cav.addColorStop(0, '#000'); cav.addColorStop(.5, cc); cav.addColorStop(1, '#000');
+        b.fillStyle = cav; b.fillRect(0, 0, W, H);
+        if (inner) {
+          var isz = fs * (parseFloat(cs.getPropertyValue('--upw-inner')) || .44); b.font = '600 ' + isz + 'px ' + f2; b.textAlign = 'center'; b.textBaseline = 'middle';
+          b.shadowColor = cs.getPropertyValue('--upw-red').trim() || '#ff2a2a'; b.shadowBlur = isz * .35;
+          b.fillStyle = cs.getPropertyValue('--upw-red').trim() || '#ff2a2a'; b.fillText(inner, W / 2, mid + isz * .04);
+          b.shadowBlur = 0; b.fillStyle = 'rgba(225,245,255,.6)'; b.fillText(inner, W / 2, mid + isz * .04);
+        }
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tA); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, A);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tB); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, B);
+      }
+      var X = 0, Amp = 0, Sig = 100, Xt = 0, At = 0, St = 100, px = 0, py = 0, over = false, lastReal = -1e9, tear = -1e9, raf = 0, visible = false, lastT = 0, auto = 0, nextTear = 0;
+      function render() {
+        gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uMid, mid); gl.uniform1f(U.uX, X); gl.uniform1f(U.uAmp, Amp); gl.uniform1f(U.uSig, Math.max(1, Sig)); gl.uniform1f(U.uDpr, dpr);
+        gl.uniform3f(U.uGlow, glow[0], glow[1], glow[2]); gl.uniform1f(U.uL, tL); gl.uniform1f(U.uR, tR); gl.uniform1f(U.uPad, fs * .22);
+        gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      paint();
+      if (reduce) { X = W / 2; Amp = maxAmp * .8; Sig = W * .5; render(); new ResizeObserver(function () { paint(); X = W / 2; Amp = maxAmp * .8; Sig = W * .5; render(); }).observe(h2); return; }
+      X = Xt = W / 2; Sig = St = Math.max(70 * dpr, W * .12);
+      function frame(t) {
+        raf = 0; if (!visible) { lastT = 0; return; }
+        var dt = lastT ? Math.min(.05, (t - lastT) / 1000) : 1 / 60; lastT = t;
+        var narrow = Math.max(70 * dpr, W * .12);
+        if (t - lastReal > 2000) { // piloto automático
+          auto += dt; Xt = W * (.5 + .4 * Math.sin(auto * .62)); At = maxAmp * .7; St = narrow;
+          if (t > nextTear) { tear = t; nextTear = t + 5600; }
+        } else if (over) { Xt = px; var dy = Math.abs(py - mid); At = maxAmp * Math.max(.3, 1 - dy / (fs * .95)); St = narrow; }
+        else At = 0;
+        if (t - tear < 1500) { At = maxAmp * 1.05; St = W * 1.4; } // rasgo: a palavra abre inteira
+        X += (Xt - X) * Math.min(1, dt * 7); Amp += (At - Amp) * Math.min(1, dt * 6); Sig += (St - Sig) * Math.min(1, dt * (St > Sig ? 3.2 : 5));
+        render();
+        if (Math.abs(At - Amp) > .3 || Math.abs(Xt - X) > .5 || Math.abs(St - Sig) > 1 || t - lastReal > 2000 || t - tear < 1600) raf = requestAnimationFrame(frame); else lastT = 0;
+      }
+      function kick() { if (!raf && visible) raf = requestAnimationFrame(frame); }
+      function point(e) { var r = cv.getBoundingClientRect(); px = (e.clientX - r.left) * dpr; py = (e.clientY - r.top) * dpr; }
+      h2.addEventListener('pointermove', function (e) { point(e); over = true; lastReal = performance.now(); kick(); });
+      h2.addEventListener('pointerleave', function () { over = false; kick(); });
+      h2.addEventListener('pointerdown', function (e) { point(e); lastReal = performance.now(); tear = performance.now(); kick(); });
+      new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) { lastT = 0; kick(); } }).observe(h2);
+      var lw = 0; if (window.ResizeObserver) new ResizeObserver(function () { var w = h2.clientWidth; if (w !== lw) { lw = w; paint(); render(); kick(); } }).observe(h2);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { paint(); render(); kick(); });
+      nextTear = performance.now() + 2600;
+    };
+  })();
+
+/* Mapeamento Brasil (v225)
+   Abertura (PRG Software conquistando o Brasil) → botão abre a tela cheia com três abas:
+   Planejar (mapa de satélite: escolher estado e cidades e pedir o mapeamento), Subir lote (conferência antes de entrar no sistema)
+   e Administradoras (estado › cidade › cartões com donos, telefones, endereço e sistema).
+   Dados reais: view mapa, socios, status das fichas (pxPorCnpj), pedidos_mapeamento e lotes_mapeamento. */
 (function () {
   "use strict";
-  const NS = "http://www.w3.org/2000/svg";
-  let A = null;              // funções do app (montar recebe)
-  const M = {               // estado da página (fica entre um desenho e outro)
-    aba: "terr", nivel: "BR", uf: null, cid: null, foco: null, filtro: { st: "todas", a: false, sl: false }, selecao: new Set(),
-    rows: null, carregando: false, erro: "", geoUF: null, geoMun: new Map(), area: false, vista: null, bal: { modo: "BR", sel: null },
-  };
-  const COLS = "cnpj,cnpj_basico,razao_social,nome_fantasia,uf,municipio,municipio_ibge,bairro,logradouro,numero,telefone1,telefone2,tel_status,whatsapp,email,email_status,site,site_situacao,sistema,sistema_status,sistema_marcado,lat,lon,geo_precisao,nota";
+  let A = null, raiz = null;
+  const M = { rows: null, brutas: null, carregando: false, erro: "", geoUF: null, geoMun: new Map(), aberto: false, aba: "plan",
+    pedidos: [], lotes: [], loteSel: null, decis: {}, uf: null, sel: new Set(), prof: "A",
+    ad: { uf: null, cid: null, bc: "", ba: "", st: "todas", nv: "todos", sis: "todos", vista: "cartao", ver: 20 } };
+  const COLS = "cnpj,cnpj_basico,razao_social,nome_fantasia,uf,municipio,municipio_ibge,bairro,logradouro,numero,complemento,cep,data_inicio,telefone1,telefone2,tel_status,whatsapp,email,email_status,site,site_situacao,sistema,sistema_status,sistema_marcado,lat,lon,geo_precisao,nota";
+  const UFN = { AC: "Acre", AL: "Alagoas", AM: "Amazonas", AP: "Amapá", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal", ES: "Espírito Santo", GO: "Goiás", MA: "Maranhão", MG: "Minas Gerais", MS: "Mato Grosso do Sul", MT: "Mato Grosso", PA: "Pará", PB: "Paraíba", PE: "Pernambuco", PI: "Piauí", PR: "Paraná", RJ: "Rio de Janeiro", RN: "Rio Grande do Norte", RO: "Rondônia", RR: "Roraima", RS: "Rio Grande do Sul", SC: "Santa Catarina", SE: "Sergipe", SP: "São Paulo", TO: "Tocantins" };
+  const CAP = { AC: "Rio Branco", AL: "Maceió", AM: "Manaus", AP: "Macapá", BA: "Salvador", CE: "Fortaleza", DF: "Brasília", ES: "Vitória", GO: "Goiânia", MA: "São Luís", MG: "Belo Horizonte", MS: "Campo Grande", MT: "Cuiabá", PA: "Belém", PB: "João Pessoa", PE: "Recife", PI: "Teresina", PR: "Curitiba", RJ: "Rio de Janeiro", RN: "Natal", RO: "Porto Velho", RR: "Boa Vista", RS: "Porto Alegre", SC: "Florianópolis", SE: "Aracaju", SP: "São Paulo", TO: "Palmas" };
+  const DDD = { AC: [68], AL: [82], AM: [92, 97], AP: [96], BA: [71, 73, 74, 75, 77], CE: [85, 88], DF: [61], ES: [27, 28], GO: [61, 62, 64], MA: [98, 99], MG: [31, 32, 33, 34, 35, 37, 38], MS: [67], MT: [65, 66], PA: [91, 93, 94], PB: [83], PE: [81, 87], PI: [86, 89], PR: [41, 42, 43, 44, 45, 46], RJ: [21, 22, 24], RN: [84], RO: [69], RR: [95], RS: [51, 53, 54, 55], SC: [47, 48, 49], SE: [79], SP: [11, 12, 13, 14, 15, 16, 17, 18, 19], TO: [63] };
   const SITE_RUIM = new Set(["sem_site", "email_do_contador", "fora_do_ar"]);
-  const GRUPO = { nunca: "nunca", tentei: "tentei", falei: "falei", demo: "falei", nao: "falei" };
-  const COR = { falei: "#1E9E5A", tentei: "#E0A100", nunca: "#AEB6C4" };
-  const ROT = { nunca: "Nunca tentei", tentei: "Tentei, não falei", falei: "Já falei", demo: "Demo", nao: "Sem interesse" };
-  const reduz = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const G = { falei: "f", demo: "f", nao: "f", tentei: "t" };
+  const COR = { f: "#1E9E5A", t: "#E0A100" };
+  const SAT = "geo/sat-br.jpg?v=1", SATB = [[-52, -100], [22, -8]];
   const $ = (s, r = document) => r.querySelector(s);
-  const pct = (a, b) => (b ? Math.round((a * 100) / b) : 0);
-  const POUCAS = 20; // estado com menos que isso ainda está só começando
+  const so = (t) => String(t || "").replace(/\D/g, "");
+  const reduz = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const esc = (v) => A.esc(v), fmt = (n) => A.fmtN(n);
+  const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
-  /* ---------------------------------------------------------------- dados */
-  function canais(r) {
-    const tel = !!(r.telefone1 || r.telefone2) && r.tel_status !== "errado";
-    const wpp = !!r.whatsapp, mail = !!r.email && r.email_status !== "errado";
-    const site = !!r.site && !SITE_RUIM.has(r.site_situacao);
-    return { tel, wpp, mail, site, n: tel + wpp + mail + site };
-  }
-  // Nível provisório, com o que o sistema já sabe: A = site próprio + telefone + (WhatsApp ou e-mail); B = 2 canais; C = 1 canal
-  function nivelDe(c) { if (!c.n) return null; if (c.site && c.tel && (c.wpp || c.mail)) return "A"; return c.n >= 2 ? "B" : "C"; }
+  /* ------------------------------------------------------------------ dados */
   function preparar(lista) {
     const st = A.statusPorCnpj();
     return lista.map((r) => {
-      const c = canais(r), s = st.get(String(r.cnpj).replace(/\D/g, ""));
-      const status = s ? s.s : "nunca", sis = A.sistemaDe(r).nome;
-      const nivel = nivelDe(c), g = GRUPO[status] || "nunca";
-      const geo = r.lat != null && r.lon != null && ["rua", "endereco", "bairro"].includes(r.geo_precisao);
-      const score = (nivel === "A" ? 30 : nivel === "B" ? 20 : 10) + (g === "nunca" ? 8 : g === "tentei" ? 4 : 0) + (/superl/i.test(sis || "") ? 5 : sis ? 3 : 0) + (r.nota || 0) / 20;
-      return { r, c, nivel, status, g, txt: s ? s.txt : "Nunca tentei", sis, geo, aprox: r.geo_precisao === "bairro", score, id: r.cnpj };
+      const tel = !!(r.telefone1 || r.telefone2) && r.tel_status !== "errado", wpp = !!r.whatsapp, mail = !!r.email && r.email_status !== "errado", site = !!r.site && !SITE_RUIM.has(r.site_situacao);
+      const n = tel + wpp + mail + site, nv = !n ? "" : site && tel && (wpp || mail) ? "A" : n >= 2 ? "B" : "C";
+      const s = st.get(so(r.cnpj)), g = s ? G[s.s] || "n" : "n", sis = A.sistemaDe(r).nome || "";
+      const score = (nv === "A" ? 30 : nv === "B" ? 20 : nv === "C" ? 10 : 0) + (g === "n" ? 8 : g === "t" ? 4 : 0) + (/superl/i.test(sis) ? 5 : sis ? 3 : 0) + (r.nota || 0) / 20;
+      return { r, nv, g, txt: s ? s.txt : "Nunca tentei", sis, tel, wpp, mail, site, score, cod: String(r.municipio_ibge || ""), geo: r.lat != null && ["rua", "endereco", "bairro"].includes(r.geo_precisao) };
     });
   }
-  function recalcular() { if (M.rowsBrutas) M.rows = preparar(M.rowsBrutas); }
+  function recalcular() { if (M.brutas) M.rows = preparar(M.brutas); }
   async function carregar(forcar) {
-    if (M.carregando || (M.rowsBrutas && !forcar)) return;
+    if (M.carregando || (M.brutas && !forcar)) return;
     M.carregando = true; M.erro = "";
     try {
       await A.garantirLig();
       const [rows, geo] = await Promise.all([
-        A.tudo(() => A.sb.from("mapa").select(COLS).eq("removido", false).neq("referencia_receita", "exemplo").eq("situacao", "ATIVA").order("cnpj"), "mb-brasil"),
+        A.tudo(() => A.sb.from("mapa").select(COLS).eq("removido", false).neq("referencia_receita", "exemplo").eq("situacao", "ATIVA").order("cnpj"), "mbx-brasil"),
         M.geoUF || fetch("geo/uf.json?v=1").then((r) => r.json()),
       ]);
-      M.rowsBrutas = rows; M.geoUF = geo; recalcular();
+      M.brutas = rows; M.geoUF = geo; recalcular();
+      carregarFila();
     } catch (e) { console.error(e); M.erro = "Não consegui carregar o mapeamento agora. Verifique a internet e tente de novo."; }
     finally { M.carregando = false; desenhar(); }
   }
+  async function carregarFila() {
+    const [p, l] = await Promise.all([
+      A.sb.from("pedidos_mapeamento").select("*").neq("status", "cancelado").order("criado_em", { ascending: false }).limit(40),
+      A.sb.from("lotes_mapeamento").select("id,pedido_id,uf,titulo,preparado_por,status,criado_em,linhas").eq("status", "conferir").order("criado_em", { ascending: false }).limit(10),
+    ]);
+    M.pedidos = p.data || []; M.lotes = l.data || [];
+    if (M.loteSel && !M.lotes.some((x) => x.id === M.loteSel)) M.loteSel = null;
+    const bd = $("#mbx-badge"); if (bd) { bd.textContent = M.lotes.length; bd.hidden = !M.lotes.length; }
+    if (M.aberto) { if (M.aba === "plan") lado(); else if (M.aba === "lote") lote(); }
+  }
   async function geoMun(uf) {
     if (M.geoMun.has(uf)) return M.geoMun.get(uf);
-    const p = fetch(`geo/mun-${uf}.json?v=1`).then((r) => r.json()).catch(() => null);
-    M.geoMun.set(uf, p); const d = await p; M.geoMun.set(uf, d); guardarNomes(d); return d;
+    const p = fetch(`geo/mun-${uf}.json?v=1`).then((r) => r.json()).then((g) => {
+      // capital e região: municípios com centro a até ~45 km do centro da capital
+      const fs = g.features, cap = fs.find((f) => f.properties.n === CAP[uf]), cc = cap ? centro(cap.geometry) : null;
+      fs.forEach((f) => { const c = centro(f.geometry); f.properties.cap = !!cap && f === cap; f.properties.rm = !!cc && Math.hypot(c[0] - cc[0], c[1] - cc[1]) < 0.42; f.properties.ctr = c; });
+      return g;
+    }).catch(() => null);
+    M.geoMun.set(uf, p); const d = await p; M.geoMun.set(uf, d); return d;
   }
-  // números de um conjunto (só quem tem canal entra na conta)
-  function nums(lista) {
-    const o = { map: 0, falei: 0, tentei: 0, nunca: 0, sem: 0, demo: 0 };
-    for (const x of lista) { if (!x.nivel) { o.sem++; continue; } o.map++; o[x.g]++; if (x.status === "demo") o.demo++; }
-    o.tent = o.falei + o.tentei; return o;
-  }
-  const doUF = (uf) => (M.rows || []).filter((x) => x.r.uf === uf);
-  const daCid = (uf, cod) => (M.rows || []).filter((x) => x.r.uf === uf && String(x.r.municipio_ibge) === String(cod));
-  function porUF() { const m = new Map(); for (const x of M.rows || []) { if (!m.has(x.r.uf)) m.set(x.r.uf, []); m.get(x.r.uf).push(x); } return m; }
-  const NOMES = new Map(); // código IBGE → nome com acento (vem do contorno)
-  function guardarNomes(g) { if (g && g.features) g.features.forEach((f) => NOMES.set(String(f.properties.c), f.properties.n)); }
-  function porCid(uf) { const m = new Map(); for (const x of doUF(uf)) { const k = String(x.r.municipio_ibge || x.r.municipio); if (!m.has(k)) m.set(k, { cod: k, nome: NOMES.get(k) || A.titulo(x.r.municipio || "Sem cidade"), l: [] }); m.get(k).l.push(x); } return m; }
-  const passa = (x) => x.nivel && (M.filtro.st === "todas" || x.g === M.filtro.st) && (!M.filtro.a || x.nivel === "A") && (!M.filtro.sl || /superl/i.test(x.sis || ""));
+  function centro(g) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const anda = (c) => (typeof c[0] === "number" ? (x0 = Math.min(x0, c[0]), x1 = Math.max(x1, c[0]), y0 = Math.min(y0, c[1]), y1 = Math.max(y1, c[1])) : c.forEach(anda)); anda(g.coordinates); return [(x0 + x1) / 2, (y0 + y1) / 2]; }
+  const comCanal = () => (M.rows || []).filter((x) => x.nv);
+  function porUF() { const m = new Map(); comCanal().forEach((x) => m.set(x.r.uf, (m.get(x.r.uf) || 0) + 1)); return m; }
+  function porCod(uf) { const m = new Map(); (M.rows || []).filter((x) => x.r.uf === uf).forEach((x) => { if (!m.has(x.cod)) m.set(x.cod, []); m.get(x.cod).push(x); }); return m; }
+  const NOMES = new Map();
+  const nomeCid = (cod, r) => NOMES.get(String(cod)) || A.titulo((r && r.municipio) || "Sem cidade");
 
-  /* --------------------------------------------------------------- moldura */
-  let raiz = null;
+  /* ------------------------------------------------------------- moldura */
   function montar(el, api) {
     A = api; raiz = el; if (!raiz) return;
-    if (!M.rowsBrutas) carregar(); else { recalcular(); }
+    if (!M.brutas) carregar(); else recalcular();
     desenhar();
   }
-  function atualizar() { if (!raiz || !document.body.contains(raiz) || !M.rowsBrutas) return; const antes = M.rows; recalcular(); if (antes) atualizarDados(); }
-  function abasHtml() {
-    const b = (k, ico, t) => `<button type="button" class="mb-aba${M.aba === k ? " on" : ""}" data-mb="aba" data-v="${k}" role="tab" aria-selected="${M.aba === k}">${ico}${t}</button>`;
-    return `<nav class="mb-abas" role="tablist">${b("terr", '<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>', "Território")}${b("bal", '<svg viewBox="0 0 24 24"><path d="M12 4v16M8 20h8M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg>', "Balança")}</nav>`;
+  function atualizar() {
+    if (!raiz || !document.body.contains(raiz) || !M.brutas) return;
+    recalcular();
+    if (!M.aberto) return;
+    if (M.aba === "plan" && map) { estilos(); luzes(); }
+    if (M.aba === "adm") admDesenha();
   }
   function desenhar() {
     if (!raiz || !document.body.contains(raiz)) return;
-    if (mapa && mapa.getContainer && !document.body.contains(mapa.getContainer())) { try { mapa.remove(); } catch (e) { /* */ } mapa = null; }
-    if (M.erro) { raiz.innerHTML = abasHtml() + `<div class="cartao vazio">${A.esc(M.erro)} <button type="button" class="btn btn-sec" data-mb="recarregar">Tentar de novo</button></div>`; ligar(); return; }
-    if (!M.rows) { raiz.innerHTML = abasHtml() + `<div class="cartao vazio">Carregando o mapeamento do Brasil…</div>`; ligar(); return; }
-    if (M.aba === "bal") { if (mapa) { M.vista = { c: mapa.getCenter(), z: mapa.getZoom() }; mapa.remove(); mapa = null; } raiz.innerHTML = abasHtml() + balHtml(); ligar(); balMontar(); return; }
-    raiz.innerHTML = abasHtml() + `<section class="mb-terr"><div class="mb-mapa cartao"><div id="mb-map"></div>
-      <div class="mb-sobre mb-trilha" id="mb-trilha"></div><div class="mb-sobre mb-filtros" id="mb-filtros"></div>
-      <div class="mb-sobre mb-dica" id="mb-dica">Arraste no mapa para marcar a área</div><div class="mb-sobre mb-leg" id="mb-leg"></div><div class="mb-sobre mb-sel" id="mb-sel"></div></div>
-      <aside class="mb-lado cartao" id="mb-lado"></aside></section>`;
-    ligar(); mapaMontar();
-  }
-  function ligar() {
-    raiz.querySelectorAll('[data-mb="aba"]').forEach((b) => (b.onclick = () => { if (M.aba === b.dataset.v) return; if (mapa && M.aba === "terr") M.vista = { c: mapa.getCenter(), z: mapa.getZoom() }; M.aba = b.dataset.v; desenhar(); }));
-    const rc = raiz.querySelector('[data-mb="recarregar"]'); if (rc) rc.onclick = () => carregar(true);
+    if (M.erro) { raiz.innerHTML = `<div class="cartao vazio">${esc(M.erro)} <button type="button" class="btn btn-sec" id="mbx-rec">Tentar de novo</button></div>`; $("#mbx-rec").onclick = () => carregar(true); return; }
+    if (!M.rows) { raiz.innerHTML = `<div class="cartao vazio">Carregando o mapeamento do Brasil…</div>`; return; }
+    raiz.innerHTML = abertura();
+    ligarAbertura();
+    if (M.aberto) abrir(true);
   }
 
-  /* ------------------------------------------------------------ território */
-  let mapa = null, camUF = null, camMun = null, camRot = null, camPin = null, base = null;
-  function verde(p) { const a = [236, 246, 240], b = [30, 158, 90]; return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * Math.max(0, Math.min(1, p)))).join(",")})`; }
-  function mapaMontar() {
-    const el = $("#mb-map"); if (!el || !window.L) return;
-    if (mapa) { try { mapa.remove(); } catch (e) { /* */ } }
-    camMun = null; camRot = null; camPin = null; camUF = null; marcadores.clear();
-    mapa = L.map(el, { zoomControl: false, zoomSnap: 0.25, minZoom: 3, maxZoom: 18, attributionControl: true, scrollWheelZoom: true });
-    mapa.attributionControl.setPrefix(false);
-    L.control.zoom({ position: "bottomright", zoomInTitle: "Aproximar", zoomOutTitle: "Afastar" }).addTo(mapa);
-    base = el; A.mapaBase(mapa);
-    const ufs = porUF();
-    camUF = L.geoJSON(M.geoUF, {
-      style: estiloUF,
-      onEachFeature: (f, l) => {
-        l.on("click", () => { if (M.nivel === "BR" || f.properties.uf !== M.uf) irUF(f.properties.uf); });
-        l.on("mouseover", () => { if (M.nivel === "BR") l.setStyle({ weight: 2, color: "#0A1847" }); });
-        l.on("mouseout", () => camUF && camUF.resetStyle(l));
-        l.bindTooltip(() => { const n = nums(ufs.get(f.properties.uf) || []); return `<b>${A.esc(f.properties.n)}</b>${n.map ? ` · ${A.fmtN(n.map)} mapeadas · ${pct(n.tent, n.map)}% cobertura` : " · ainda não mapeado"}`; }, { sticky: true, className: "mb-tip", direction: "top", offset: [0, -8] });
-      },
-    }).addTo(mapa);
-    camRot = L.layerGroup().addTo(mapa);
-    camPin = L.markerClusterGroup ? L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 44, spiderfyOnMaxZoom: true, iconCreateFunction: iconeGrupo }) : L.layerGroup();
-    mapa.addLayer(camPin);
-    mapa.on("zoomend", () => { if (M.nivel === "UF") rotulos(); });
-    mapa.on("moveend", () => { if (M.nivel !== "CID") return; clearTimeout(mapa._mbT); mapa._mbT = setTimeout(() => { if (!$(".mb-det")) lado(); }, 120); });
-    ligarArea();
-    // volta para onde estava
-    if (M.nivel === "BR") { mapa.fitBounds(camUF.getBounds(), { padding: [16, 16] }); baseOp(0.3); interfaceTerr(); }
-    else if (M.nivel === "UF") irUF(M.uf, true);
-    else irCid(M.cid, true);
-    if (M.vista) { const v = M.vista; M.vista = null; setTimeout(() => mapa && mapa.setView(v.c, v.z, { animate: false }), 0); }
+  /* ------------------------------------------------------------- abertura */
+  function abertura() {
+    const ufs = [...porUF().entries()].sort((a, b) => b[1] - a[1]), tot = comCanal().length, cids = new Set(comCanal().map((x) => x.r.uf + x.cod)).size, max = ufs.length ? ufs[0][1] : 1;
+    return `<div class="mbx">
+      <header class="abre"><div class="topo-abre"><img src="marca/prg-software.png?v=1" alt="PRG Software" width="151" height="73"><span class="ao-vivo"><i></i>Prospecção ao vivo</span></div>
+        <canvas id="mbx-noite" aria-hidden="true"></canvas>
+        <div class="palco"><p class="quem"><b>PRG Software</b> conquistando o</p><h1 class="upw-slit" id="mbx-fenda" data-inner="estado por estado">BRASIL</h1>
+          <p class="sub">O mapeamento comercial das administradoras de condomínio do país inteiro. Cada ponto de luz no mapa é uma delas.</p><a class="desce" href="#mbx-ato1"><i></i>Role para ver</a></div></header>
+      <section class="ato" id="mbx-ato1"><span class="cena rv"><i></i>Capítulo 1 · O mapa</span><h2 class="rv" style="--d:.1s">O país inteiro <em>no radar da PRG.</em></h2>
+        <p class="lead rv" style="--d:.2s">Administradoras com pelo menos um canal de contato, encontradas, conferidas e colocadas no mapa, uma por uma.</p>
+        <div class="nums"><div class="rv" style="--d:.15s"><b data-conta="${tot}">0</b><span>administradoras mapeadas</span></div><div class="rv" style="--d:.25s"><b data-conta="${ufs.length}">0</b><span>estados com mapeamento</span></div><div class="rv" style="--d:.35s"><b data-conta="${cids}">0</b><span>cidades com mapeamento</span></div></div></section>
+      <section class="ato" style="padding-top:20px"><span class="cena rv"><i></i>Capítulo 2 · As frentes</span><h2 class="rv" style="--d:.1s">Onde a PRG <em>já chegou.</em></h2>
+        <div class="frentes">${ufs.slice(0, 6).map(([u, n], i) => `<div class="frente rv" style="--d:${i * 0.07}s;--p:${(n / max).toFixed(3)}"><span class="ord">${i + 1}</span><span class="nome">${UFN[u] || u}<small><i></i></small></span><span class="q">${fmt(n)}<span>administradoras</span></span></div>`).join("")}</div>
+        ${ufs.length > 6 ? `<p class="mbx-mais rv">E mais <b>${ufs.length - 6} estados</b> com as primeiras administradoras: ${ufs.slice(6).map(([u]) => u).join(", ")}.</p>` : ""}
+        <div class="cta-fim rv"><button type="button" class="entrar2" id="mbx-abrir">Abrir o Mapeamento Brasil<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><small>Escolha o que vamos mapear, confira os lotes antes de entrarem e veja todas as administradoras.</small></div></section></div>`;
   }
-  function baseOp(o) { if (!base) return; base.style.setProperty("--mb-base", o); }
-  function estiloUF(f) {
-    const u = f.properties.uf;
-    if (M.nivel === "BR") { const n = nums(doUF(u)); if (!n.map) return { fillColor: "#E6EAF1", fillOpacity: 0.9, color: "#fff", weight: 1.2 }; if (n.map < POUCAS) return { fillColor: "#D5E0F5", fillOpacity: 0.95, color: "#fff", weight: 1.2 }; return { fillColor: verde(0.18 + 0.82 * (n.tent / n.map)), fillOpacity: 0.95, color: "#fff", weight: 1.2 }; }
-    if (u === M.uf) return { fillOpacity: 0, color: "#0A1847", weight: 2.2 };
-    return { fillColor: "#F2F4F8", fillOpacity: 0.86, color: "#D6DCE7", weight: 1 };
+  let noiteRaf = 0;
+  function ligarAbertura() {
+    $("#mbx-abrir").onclick = () => abrir();
+    const fd = $("#mbx-fenda"); if (fd && window.MBX_FENDA) try { window.MBX_FENDA(fd); } catch (e) { console.warn(e); }
+    // entradas e contadores
+    const conta = (el) => { const fim = +el.dataset.conta; if (reduz()) { el.textContent = fmt(fim); return; } const t0 = performance.now(); const f = (now) => { const k = Math.min(1, (now - t0) / 2000), e = 1 - Math.pow(1 - k, 4); el.textContent = fmt(Math.round(fim * e)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; e.target.classList.add("vista"); e.target.querySelectorAll("[data-conta]").forEach(conta); io.unobserve(e.target); }), { threshold: 0.2 });
+    raiz.querySelectorAll(".mbx .rv").forEach((el) => io.observe(el));
+    noite();
   }
-  function estiloMun(f) {
-    const cod = String(f.properties.c);
-    if (M.nivel === "CID") return cod === String(M.cid) ? { fillOpacity: 0, color: "#0A1847", weight: 2.6 } : { fillColor: "#F2F4F8", fillOpacity: 0.7, color: "#D6DCE7", weight: 0.8 };
-    const n = nums(daCid(M.uf, cod));
-    return n.map ? { fillColor: verde(0.18 + 0.82 * (n.tent / n.map)), fillOpacity: 0.95, color: "#fff", weight: 1.1 } : { fillColor: "#fff", fillOpacity: 0.55, color: "#CBD3E1", weight: 0.6 };
+  function noite() {
+    const cv = $("#mbx-noite"); if (!cv || !M.geoUF) return; const cx = cv.getContext("2d");
+    const K = Math.cos((-15 * Math.PI) / 180); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    const anda = (c, f) => (typeof c[0] === "number" ? f(c) : c.forEach((x) => anda(x, f)));
+    M.geoUF.features.forEach((s) => anda(s.geometry.coordinates, ([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }));
+    const com = porUF(), pts = comCanal().filter((x) => x.r.lat != null).map((x) => [x.r.lon, x.r.lat]);
+    let W, H, dpr, es, ox, oy, pontos = [], fundo, t0 = performance.now(), vis = true;
+    const P = ([x, y]) => [ox + (x - x0) * K * es, oy + (y1 - y) * es];
+    function medir() {
+      dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; if (!W || !H) return; cv.width = W * dpr; cv.height = H * dpr;
+      const mw = (x1 - x0) * K, mh = y1 - y0; es = Math.min((W * 0.92) / mw, (H * 0.88) / mh); ox = (W - mw * es) / 2; oy = (H - mh * es) / 2 + 10;
+      pontos = pts.map((p) => { const [x, y] = P(p); return { x, y, f: Math.random() * 6.28, v: 0.6 + Math.random() * 1.6, d: ((p[0] - x0) / (x1 - x0)) * 1.6 + Math.random() * 0.5 }; });
+      fundo = document.createElement("canvas"); fundo.width = cv.width; fundo.height = cv.height; const f = fundo.getContext("2d"); f.scale(dpr, dpr);
+      M.geoUF.features.forEach((s) => { f.beginPath(); anda(s.geometry.type === "Polygon" ? [s.geometry.coordinates] : s.geometry.coordinates, () => {}); (s.geometry.type === "Polygon" ? [s.geometry.coordinates] : s.geometry.coordinates).forEach((pl) => pl.forEach((an) => an.forEach((q, i) => { const [x, y] = P(q); i ? f.lineTo(x, y) : f.moveTo(x, y); })));
+        const tem = com.has(s.properties.uf); f.fillStyle = tem ? "rgba(57,179,240,.12)" : "rgba(255,255,255,.04)"; f.fill("evenodd"); f.strokeStyle = tem ? "rgba(57,179,240,.45)" : "rgba(255,255,255,.16)"; f.lineWidth = 0.9; f.stroke(); });
+    }
+    function quadro(now) {
+      noiteRaf = 0; if (!document.body.contains(cv)) return; const t = (now - t0) / 1000; if (!W) return;
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H); cx.globalAlpha = Math.min(1, t / 1.4); cx.drawImage(fundo, 0, 0, W, H); cx.globalAlpha = 1; cx.globalCompositeOperation = "lighter";
+      for (const p of pontos) { const a = reduz() ? 1 : Math.max(0, Math.min(1, (t - 0.9 - p.d) / 0.8)); if (!a) continue; const tw = 0.55 + 0.45 * Math.sin(t * p.v + p.f);
+        cx.fillStyle = `rgba(57,179,240,${0.025 * a * tw})`; cx.beginPath(); cx.arc(p.x, p.y, 5, 0, 6.283); cx.fill(); cx.fillStyle = `rgba(200,236,255,${0.22 * a * tw})`; cx.fillRect(p.x - 0.7, p.y - 0.7, 1.4, 1.4); }
+      cx.globalCompositeOperation = "source-over";
+      if (!reduz() && vis && !M.aberto) noiteRaf = requestAnimationFrame(quadro);
+    }
+    medir(); cancelAnimationFrame(noiteRaf); quadro(performance.now());
+    new IntersectionObserver((e) => { vis = e[0].isIntersecting; if (vis && !noiteRaf && !reduz() && !M.aberto) noiteRaf = requestAnimationFrame(quadro); }).observe(cv);
+    if (window.ResizeObserver) new ResizeObserver(() => { medir(); if (!noiteRaf) quadro(performance.now()); }).observe(cv);
+    M.noite = () => { if (!noiteRaf && !reduz() && document.body.contains(cv)) noiteRaf = requestAnimationFrame(quadro); };
   }
-  async function irUF(uf, sem) {
-    M.nivel = "UF"; M.uf = uf; M.cid = null; M.foco = null; M.selecao.clear();
-    camPin.clearLayers(); camUF.setStyle(estiloUF); baseOp(0.35); interfaceTerr();
-    let b = null; camUF.eachLayer((l) => { if (l.feature.properties.uf === uf) b = l.getBounds(); });
-    if (b) sem ? mapa.fitBounds(b, { padding: [24, 24] }) : mapa.flyToBounds(b, { padding: [24, 24], duration: reduz() ? 0 : 1.1 });
-    const g = await geoMun(uf); if (M.uf !== uf || !mapa) return;
-    if (camMun) { mapa.removeLayer(camMun); camMun = null; }
-    if (g) camMun = L.geoJSON(g, {
-      style: estiloMun,
-      onEachFeature: (f, l) => {
-        const cod = String(f.properties.c);
-        l.on("click", () => { if (M.nivel === "CID" && cod === String(M.cid)) return; if (nums(daCid(M.uf, cod)).map) irCid(cod); else A.toast(`${f.properties.n} ainda não tem administradoras mapeadas com canal de contato.`); });
-        l.on("mouseover", () => { if (M.nivel === "UF") l.setStyle({ weight: 2.2, color: "#0A1847" }); });
-        l.on("mouseout", () => camMun && camMun.resetStyle(l));
-        l.bindTooltip(() => { const n = nums(daCid(M.uf, cod)); return `<b>${A.esc(f.properties.n)}</b> · ${n.map ? `${A.fmtN(n.map)} mapeadas · ${pct(n.tent, n.map)}% cobertura` : "não mapeada"}`; }, { sticky: true, className: "mb-tip", direction: "top", offset: [0, -8] });
-      },
-    }).addTo(mapa);
-    camUF.bringToBack(); rotulos(); lado();
-  }
-  function rotulos() {
-    camRot.clearLayers(); if (M.nivel !== "UF" || !camMun) return;
-    const itens = []; camMun.eachLayer((l) => { const cod = String(l.feature.properties.c), n = nums(daCid(M.uf, cod)); if (n.map) itens.push({ nome: l.feature.properties.n, n, ll: l.getBounds().getCenter() }); });
-    itens.sort((a, b) => b.n.map - a.n.map); const postos = [];
-    itens.forEach((it) => {
-      const p = mapa.latLngToContainerPoint(it.ll), w = it.nome.length * 7 + 34;
-      if (postos.some((q) => Math.abs(q.x - p.x) < (q.w + w) / 2 + 4 && Math.abs(q.y - p.y) < 26)) return; postos.push({ x: p.x, y: p.y, w });
-      L.tooltip({ permanent: true, direction: "center", className: "mb-rot", interactive: false }).setLatLng(it.ll).setContent(`${A.esc(it.nome)} <small>${A.fmtN(it.n.map)}</small>`).addTo(camRot);
-    });
-  }
-  async function irCid(cod, sem) {
-    if (!camMun || M.uf == null) { await geoMun(M.uf); }
-    if (!camMun) { await irUF(M.uf, true); }
-    M.nivel = "CID"; M.cid = String(cod); M.foco = null; M.selecao.clear(); M.filtro = { st: "todas", a: false, sl: false };
-    camMun.setStyle(estiloMun); camRot.clearLayers(); baseOp(1);
-    let b = null; camMun.eachLayer((l) => { if (String(l.feature.properties.c) === M.cid) b = l.getBounds(); });
-    const lista = daCid(M.uf, M.cid).filter((x) => x.geo && x.nivel);
-    if (lista.length) { const pb = L.latLngBounds(lista.map((x) => [x.r.lat, x.r.lon])); b = b ? (b.contains(pb) ? pb.pad(0.15) : b) : pb.pad(0.15); }
-    pins(); interfaceTerr();
-    if (b) sem ? mapa.fitBounds(b, { padding: [24, 24] }) : mapa.flyToBounds(b, { padding: [24, 24], duration: reduz() ? 0 : 1.2 });
-    A.socios(daCid(M.uf, M.cid).map((x) => x.r.cnpj_basico)).then(() => { if (M.nivel === "CID" && !$(".mb-det")) lado(); });
-  }
-  function irBR() {
-    M.nivel = "BR"; M.uf = null; M.cid = null; M.foco = null; M.selecao.clear();
-    if (camMun) { mapa.removeLayer(camMun); camMun = null; } camRot.clearLayers(); camPin.clearLayers();
-    camUF.setStyle(estiloUF); baseOp(0.3); mapa.flyToBounds(camUF.getBounds(), { padding: [16, 16], duration: reduz() ? 0 : 1 }); interfaceTerr();
-  }
-  function iconePin(x) {
-    const cls = `mb-pin ${x.g}${x.nivel === "A" ? " a" : ""}${x.aprox ? " aprox" : ""}${M.selecao.has(x.id) ? " sel" : ""}${M.foco === x.id ? " foco" : ""}`, s = x.nivel === "A" ? 22 : 16;
-    return L.divIcon({ html: `<span class="${cls}"></span>`, className: "", iconSize: [s, s], iconAnchor: [s / 2, s / 2] });
-  }
-  function iconeGrupo(cl) {
-    const ms = cl.getAllChildMarkers(), n = ms.length, s = n < 10 ? 36 : n < 40 ? 42 : 50; let f = 0, t = 0;
-    ms.forEach((m) => { if (m.options.g === "falei") f++; else if (m.options.g === "tentei") t++; });
-    const a = (f / n) * 100, b = ((f + t) / n) * 100;
-    return L.divIcon({ html: `<div class="mb-clu" style="width:${s}px;height:${s}px;background:conic-gradient(${COR.falei} 0 ${a}%,${COR.tentei} ${a}% ${b}%,#D3D8E2 ${b}% 100%)"><em>${n}</em></div>`, className: "", iconSize: [s, s] });
-  }
-  const marcadores = new Map();
-  function pins() {
-    camPin.clearLayers(); marcadores.clear(); if (M.nivel !== "CID") return;
-    daCid(M.uf, M.cid).filter((x) => x.geo && passa(x)).forEach((x) => {
-      const m = L.marker([x.r.lat, x.r.lon], { icon: iconePin(x), riseOnHover: true, title: A.nomeEmp(x.r), g: x.g });
-      m.on("click", () => detalhe(x)); m.on("mouseover", () => marcaLista(x.id, true)); m.on("mouseout", () => marcaLista(x.id, false));
-      marcadores.set(x.id, m); camPin.addLayer(m);
-    });
-  }
-  function reIcone(id) { const x = (M.rows || []).find((y) => y.id === id), m = marcadores.get(id); if (x && m) m.setIcon(iconePin(x)); }
 
-  // interface do território
-  function interfaceTerr() { trilha(); filtros(); legenda(); lado(); barraSel(); }
-  function ufNome(uf) { return A.ufNome(uf); }
-  function trilha() {
-    const t = $("#mb-trilha"); if (!t) return;
-    const nomeCid = M.cid ? (porCid(M.uf).get(M.cid) || {}).nome || "" : "";
-    const p = [`<button type="button" class="${M.nivel === "BR" ? "atual" : ""}" data-n="BR">Brasil</button>`];
-    if (M.uf) p.push(`<span class="sep">›</span><button type="button" class="${M.nivel === "UF" ? "atual" : ""}" data-n="UF">${A.esc(ufNome(M.uf))}</button>`);
-    if (M.cid) p.push(`<span class="sep">›</span><button type="button" class="atual">${A.esc(nomeCid)}</button>`);
-    t.innerHTML = p.join(""); t.querySelectorAll("button[data-n]").forEach((b) => (b.onclick = () => (b.dataset.n === "BR" ? irBR() : irUF(M.uf))));
+  /* ------------------------------------------------- tela cheia com as abas */
+  let tela = null;
+  function abrir(sem) {
+    M.aberto = true; cancelAnimationFrame(noiteRaf); noiteRaf = 0;
+    document.body.classList.add("mbx-aberto");
+    if (tela && document.body.contains(tela)) tela.remove();
+    tela = document.createElement("div"); tela.id = "mbx-mt"; tela.className = "mt"; tela.setAttribute("role", "dialog"); tela.setAttribute("aria-label", "Mapeamento Brasil");
+    tela.innerHTML = `<header class="mt-topo"><img src="marca/prg-software.png?v=1" alt="PRG Software" class="mt-logo"><div class="mt-tit"><b>Mapeamento Brasil</b><span>Comercial PRG</span></div>
+      <nav class="mt-abas" role="tablist"><button type="button" data-aba="plan" role="tab">Planejar</button><button type="button" data-aba="lote" role="tab">Subir lote <em id="mbx-badge" ${M.lotes.length ? "" : "hidden"}>${M.lotes.length}</em></button><button type="button" data-aba="adm" role="tab">Administradoras</button></nav>
+      <button type="button" class="mt-volta" id="mbx-volta">← Abertura</button></header>
+      <section class="mt-plan" id="mbx-plan"><div class="mt-mapa"><div id="mt-map"></div><div class="mt-trilha" id="mt-trilha"></div><div class="mt-leg" id="mt-leg"></div><div class="mt-fonte" id="mt-fonte"></div></div><aside class="mt-lado" id="mt-lado"></aside></section>
+      <section class="mt-lote" id="mbx-lote" hidden></section><section class="mt-adm" id="mbx-adm" hidden></section><div class="mt-toast" id="mt-toast"></div>`;
+    raiz.appendChild(tela);
+    tela.querySelectorAll("[data-aba]").forEach((b) => (b.onclick = () => aba(b.dataset.aba)));
+    $("#mbx-volta").onclick = fechar;
+    requestAnimationFrame(() => tela.classList.add("on"));
+    map = null; aba(M.aba, true);
   }
-  function filtros() {
-    const el = $("#mb-filtros"); if (!el) return; if (M.nivel !== "CID") { el.innerHTML = ""; return; }
-    const ch = (v, t) => `<button type="button" class="mb-ch${M.filtro.st === v ? " on" : ""}" data-st="${v}">${t}</button>`;
-    el.innerHTML = ch("todas", "Todas") + ch("nunca", "Nunca tentei") + ch("tentei", "Tentei") + ch("falei", "Já falei") +
-      `<button type="button" class="mb-ch${M.filtro.a ? " on" : ""}" data-t="a">Só nível A</button><button type="button" class="mb-ch${M.filtro.sl ? " on" : ""}" data-t="sl">Usa Superlógica</button>` +
-      `<button type="button" class="mb-ch mb-area${M.area ? " on" : ""}" data-area="1"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/></svg>Selecionar área</button>`;
-    el.querySelectorAll("[data-st]").forEach((b) => (b.onclick = () => { M.filtro.st = b.dataset.st; refiltrar(); }));
-    el.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { M.filtro[b.dataset.t] = !M.filtro[b.dataset.t]; refiltrar(); }));
-    el.querySelector("[data-area]").onclick = () => modoArea(!M.area);
+  function fechar() {
+    M.aberto = false; if (!tela) return; tela.classList.remove("on"); document.body.classList.remove("mbx-aberto");
+    const t = tela; setTimeout(() => { try { if (map) { map.remove(); map = null; } } catch (e) { /* */ } t.remove(); }, 450);
+    if (M.noite) M.noite();
   }
-  function refiltrar() { pins(); filtros(); lado(); }
+  function aba(k) {
+    M.aba = k; tela.querySelectorAll("[data-aba]").forEach((b) => b.classList.toggle("on", b.dataset.aba === k));
+    $("#mbx-plan").hidden = k !== "plan"; $("#mbx-lote").hidden = k !== "lote"; $("#mbx-adm").hidden = k !== "adm";
+    if (k === "plan") { if (!map) planMontar(); else setTimeout(() => map && map.invalidateSize(), 50); }
+    else if (k === "lote") lote();
+    else admMostrar();
+  }
+  function toast(t) { const e = $("#mt-toast"); if (!e) return A.toast(t); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 3000); }
+
+  /* ------------------------------------------------------------- planejar */
+  let map = null, camUF = null, camMun = null, camRot = null, camLuz = null, marcaAdm = null;
+  function planMontar() {
+    const el = $("#mt-map"); if (!el || !window.L) return;
+    map = L.map(el, { zoomControl: false, zoomSnap: 0.25, minZoom: 3.5, maxZoom: 18, maxBounds: L.latLngBounds([[-40, -90], [12, -20]]), maxBoundsViscosity: 0.9, attributionControl: true });
+    map.attributionControl.setPrefix(false);
+    L.control.zoom({ position: "bottomright", zoomInTitle: "Aproximar", zoomOutTitle: "Afastar" }).addTo(map);
+    // base: Blue Marble (NASA, guardada no sistema) e, por cima, Sentinel-2 cloudless 2016 (EOX), nítido até a cidade
+    L.imageOverlay(SAT, SATB, { interactive: false }).addTo(map);
+    L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg", { maxNativeZoom: 14, maxZoom: 18, attribution: 'Imagem: <a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless 2016 by EOX</a> (Copernicus Sentinel) · NASA Blue Marble' }).addTo(map);
+    camUF = L.geoJSON(M.geoUF, { style: estUF, onEachFeature: (f, l) => {
+      l.on("mouseover", () => { if (!M.uf) l.setStyle({ fillOpacity: 0.14, fillColor: "#fff", color: "#39B3F0", weight: 2.4 }); });
+      l.on("mouseout", () => camUF.resetStyle(l));
+      l.on("click", () => { if (M.uf !== f.properties.uf) irUF(f.properties.uf); });
+      l.bindTooltip(() => { const k = porUF().get(f.properties.uf) || 0; return `<b>${esc(f.properties.n)}</b> · ${k ? fmt(k) + " adms mapeadas" : "ainda não mapeado"}`; }, { sticky: true, className: "mt-dica", direction: "top", offset: [0, -10] });
+    } }).addTo(map);
+    camRot = L.layerGroup().addTo(map); camLuz = L.layerGroup().addTo(map);
+    luzes(); siglas();
+    if (M.uf) irUF(M.uf, true); else map.fitBounds(camUF.getBounds(), { padding: [20, 20] });
+    lado(); legenda(); trilha();
+  }
+  function luzes() {
+    if (!camLuz) return; camLuz.clearLayers();
+    const rend = L.canvas({ padding: 0.3 });
+    comCanal().filter((x) => x.r.lat != null && x.geo).forEach((x) => {
+      const c = L.circleMarker([x.r.lat, x.r.lon], { renderer: rend, radius: 2.2, stroke: false, fillColor: x.g === "f" ? "#5BE39A" : x.g === "t" ? "#FFD25E" : "#7FD6FF", fillOpacity: 0.9 }).addTo(camLuz);
+      c.bindTooltip(() => `<b>${esc(A.nomeEmp(x.r))}</b> · ${esc(nomeCid(x.cod, x.r))}`, { className: "mt-dica", direction: "top", offset: [0, -6] });
+      c.on("click", () => { aba("adm"); admIr(x.r.uf, x.cod, A.nomeEmp(x.r)); });
+    });
+  }
+  function estUF(f) {
+    const u = f.properties.uf, k = porUF().get(u) || 0;
+    if (!M.uf) return { color: "rgba(255,255,255,.75)", weight: 1.1, fillColor: k ? "#39B3F0" : "#000", fillOpacity: k ? Math.min(0.32, 0.08 + k / 4000) : 0 };
+    if (u === M.uf) return { color: "#fff", weight: 2.4, fillOpacity: 0 };
+    return { color: "rgba(255,255,255,.35)", weight: 0.8, fillColor: "#03102F", fillOpacity: 0.55 };
+  }
+  function estMun(f) {
+    const p = f.properties, k = (porCod(M.uf).get(String(p.c)) || []).filter((x) => x.nv).length;
+    if (M.sel.has(String(p.c))) return { color: "#F2C94C", weight: 2, dashArray: "4 3", fillColor: "#F2C94C", fillOpacity: 0.42 };
+    if (k) return { color: "rgba(255,255,255,.7)", weight: 0.9, fillColor: "#39B3F0", fillOpacity: Math.min(0.55, 0.16 + k / 400) };
+    return { color: "rgba(255,255,255,.4)", weight: 0.6, fillColor: "#000", fillOpacity: 0.02 };
+  }
+  function estilos() { if (camUF) camUF.setStyle(estUF); if (camMun) camMun.setStyle(estMun); }
+  function siglas() { camRot.clearLayers(); if (M.uf) return; camUF.eachLayer((l) => L.tooltip({ permanent: true, direction: "center", className: "mt-sig", interactive: false }).setLatLng(l.getBounds().getCenter()).setContent(l.feature.properties.uf).addTo(camRot)); }
+  async function irUF(u, sem) {
+    M.uf = u; M.sel.clear(); camUF.setStyle(estUF); camRot.clearLayers();
+    if (camMun) { map.removeLayer(camMun); camMun = null; }
+    let b; camUF.eachLayer((l) => { if (l.feature.properties.uf === u) b = l.getBounds(); });
+    if (b) sem ? map.fitBounds(b, { padding: [40, 40] }) : map.flyToBounds(b, { padding: [40, 40], duration: reduz() ? 0 : 1.3 });
+    lado(); legenda(); trilha();
+    const g = await geoMun(u); if (M.uf !== u || !map || !g) return;
+    g.features.forEach((f) => NOMES.set(String(f.properties.c), f.properties.n));
+    camMun = L.geoJSON(g, { style: estMun, onEachFeature: (f, l) => {
+      const c = String(f.properties.c);
+      l.on("mouseover", () => l.setStyle({ weight: 2.2, color: "#fff" })); l.on("mouseout", () => camMun && camMun.resetStyle(l));
+      l.on("click", () => { M.sel.has(c) ? M.sel.delete(c) : M.sel.add(c); camMun.resetStyle(l); lado(); });
+      l.bindTooltip(() => { const k = (porCod(M.uf).get(c) || []).filter((x) => x.nv).length; return `<b>${esc(f.properties.n)}</b> · ${k ? fmt(k) + " adms mapeadas" : "não mapeada"}${M.sel.has(c) ? " · no pedido" : ""}`; }, { sticky: true, className: "mt-dica", direction: "top", offset: [0, -10] });
+      if (f.properties.cap) L.tooltip({ permanent: true, direction: "top", className: "mt-cap", offset: [0, -4], interactive: false }).setLatLng(l.getBounds().getCenter()).setContent(`<i></i>${esc(f.properties.n)}`).addTo(camRot);
+    } }).addTo(map);
+    camLuz.eachLayer((c) => c.bringToFront && c.bringToFront());
+    lado();
+  }
+  function irBR() { M.uf = null; M.sel.clear(); if (camMun) { map.removeLayer(camMun); camMun = null; } if (marcaAdm) { map.removeLayer(marcaAdm); marcaAdm = null; } camRot.clearLayers(); camUF.setStyle(estUF); siglas(); map.flyToBounds(camUF.getBounds(), { padding: [20, 20], duration: reduz() ? 0 : 1.1 }); lado(); legenda(); trilha(); }
+  function trilha() { const t = $("#mt-trilha"); if (!t) return; t.innerHTML = `<button type="button" class="${M.uf ? "" : "atual"}" data-n="br">Brasil</button>` + (M.uf ? `<span>›</span><button type="button" class="atual">${UFN[M.uf]}</button>` : ""); t.querySelector('[data-n="br"]').onclick = irBR; }
   function legenda() {
-    const el = $("#mb-leg"); if (!el) return;
-    if (M.nivel === "CID") el.innerHTML = `<span><i class="rd" style="background:${COR.nunca}"></i>Nunca tentei</span><span><i class="rd" style="background:${COR.tentei}"></i>Tentei</span><span><i class="rd" style="background:${COR.falei}"></i>Já falei</span><span><i class="rd anel"></i>Nível A</span><span><i class="rd tracej"></i>Local aproximado</span>`;
-    else el.innerHTML = `<span>Cobertura</span><span>0% <i class="esc"></i> 100%</span>${M.nivel === "BR" ? `<span><i style="background:#D5E0F5"></i>Menos de ${POUCAS} mapeadas</span>` : ""}<span><i style="background:${M.nivel === "BR" ? "#E6EAF1" : "#fff"};border:1px solid #CBD3E1"></i>${M.nivel === "BR" ? "Não mapeado" : "Não mapeada"}</span>`;
+    const el = $("#mt-leg"); if (!el) return;
+    el.innerHTML = M.uf ? `<span><i style="background:#39B3F0"></i>Já mapeada</span><span><i style="background:#F2C94C"></i>No pedido</span><span><i style="background:transparent;border:1px solid rgba(255,255,255,.6)"></i>Ainda não mapeada</span><span><i style="background:#7FD6FF;border-radius:50%"></i>Nunca tentei</span><span><i style="background:#FFD25E;border-radius:50%"></i>Tentei</span><span><i style="background:#5BE39A;border-radius:50%"></i>Já falei</span>`
+      : `<span><i style="background:#39B3F0"></i>Estado com mapeamento</span><span><i style="background:#7FD6FF;border-radius:50%"></i>Administradora no mapa</span><span>Clique num estado para planejar</span>`;
   }
-  function miniBalanca(n) {
-    const falta = n.map - n.falei, ang = n.map ? 12 * Math.tanh((3 * (falta - n.falei)) / n.map) : 0, dy = Math.sin((ang * Math.PI) / 180) * 46;
-    const virou = n.falei > n.map / 2, precisa = Math.floor(n.map / 2) + 1 - n.falei;
-    return `<div class="mb-mini"><svg viewBox="0 0 128 84" aria-hidden="true">
-      <rect x="54" y="76" width="20" height="5" rx="2" fill="#16306F"/><path d="M62 76 63 20h2l1 56z" fill="#16306F"/>
-      <g class="mb-mv" style="transform-origin:64px 20px;transform:rotate(${ang}deg)"><rect x="16" y="18" width="96" height="4" rx="2" fill="#16306F"/><circle cx="64" cy="20" r="4.5" fill="#16306F"/><circle cx="64" cy="20" r="1.8" fill="#39B3F0"/></g>
-      <g class="mb-mv" style="transform:translateY(${-dy}px)"><path d="M18 22 6 48M18 22l12 26" stroke="#16306F" stroke-width="1" stroke-dasharray="1 2.4"/><path d="M2 48h32c-1 6-8 9-16 9S3 54 2 48z" fill="${COR.falei}"/><text x="18" y="44" text-anchor="middle" fill="#1E7A46">${A.fmtN(n.falei)}</text></g>
-      <g class="mb-mv" style="transform:translateY(${dy}px)"><path d="M110 22 98 48M110 22l12 26" stroke="#16306F" stroke-width="1" stroke-dasharray="1 2.4"/><path d="M94 48h32c-1 6-8 9-16 9s-15-3-16-9z" fill="#AEB6C4"/><text x="110" y="44" text-anchor="middle" fill="#5B6475">${A.fmtN(falta)}</text></g></svg>
-      <p class="mb-frase${virou ? " virou" : ""}">${!n.map ? "Ainda não mapeado." : virou ? "<b>A balança virou:</b> você já falou com mais da metade." : `Faltam <b>${A.fmtN(precisa)} conversa${precisa > 1 ? "s" : ""}</b> para a balança virar para o seu lado.`}</p>
-      <div class="mb-nums"><div><span>Cobertura</span><b>${pct(n.tent, n.map)}%</b></div><div><span>Alcance</span><b>${pct(n.falei, n.map)}%</b></div><div><span>Mapeadas</span><b>${A.fmtN(n.map)}</b></div></div></div>`;
+  const ETAPA = { pedido: [1, "Pedido", "Aguardando o mapeamento"], mapeando: [2, "Mapeando", "Estou mapeando"], conferir: [3, "Pronto para conferir", "Lote esperando você"], importado: [4, "Importado", ""] };
+  function filaHtml() {
+    const l = M.pedidos.slice(0, 12);
+    return `<div class="fila"><h4>Fila de mapeamento <small>o que eu vou mapear para você</small></h4>${l.length ? l.map((p) => { const e = ETAPA[p.status] || ETAPA.pedido, lt = M.lotes.find((x) => x.pedido_id === p.id);
+      return `<div class="ped"><div class="t">${esc(p.titulo)}</div><div class="s">${(p.cidades || []).length} cidade${(p.cidades || []).length === 1 ? "" : "s"} · ${p.profundidade === "A" ? "só as maiores (nível A)" : "todas com canal"} · pedido em ${new Date(p.criado_em).toLocaleDateString("pt-BR")}</div>
+        <div class="etapas4">${[1, 2, 3, 4].map((i) => `<i class="${i <= e[0] ? (e[0] === 4 ? "ok" : "f") : ""}"></i>`).join("")}</div>
+        <div class="st"><span>${e[1]}${e[2] ? ` · <b>${e[2]}</b>` : ""}</span>${lt ? `<button type="button" data-lote="${lt.id}">Conferir lote</button>` : p.status === "pedido" ? `<button type="button" data-cancela="${p.id}">Cancelar</button>` : ""}</div></div>`; }).join("") : '<p class="vazio2" style="padding:0">Nenhum pedido ainda. Escolha um estado no mapa e marque as cidades.</p>'}</div>`;
   }
-  const barra = (n) => `<span class="mb-barra"><i style="width:${(n.falei / (n.map || 1)) * 100}%;background:${COR.falei}"></i><i style="width:${(n.tentei / (n.map || 1)) * 100}%;background:${COR.tentei}"></i></span>`;
   function lado() {
-    const el = $("#mb-lado"); if (!el) return;
-    if (M.nivel === "BR") {
-      const m = porUF(), todos = nums(M.rows), ufs = [...m.entries()].map(([u, l]) => ({ u, n: nums(l) })).filter((x) => x.n.map).sort((a, b) => b.n.map - a.n.map);
-      el.innerHTML = `<div class="mb-lado-topo"><span class="k">Território</span><h3>Brasil</h3>${miniBalanca(todos)}</div>
-        <div class="mb-lado-cab"><b>Estados com mapeamento</b><span>${ufs.length} de 27</span></div>
-        <div class="mb-lista">${ufs.map(({ u, n }) => `<button type="button" class="mb-li" data-uf="${u}"><span><b>${A.esc(ufNome(u))}</b><small>${A.fmtN(n.map)} mapeadas · ${pct(n.tent, n.map)}% cobertura</small></span><span class="mb-num"><b>${A.fmtN(n.falei)}</b> falei</span>${barra(n)}</button>`).join("")}
-        <p class="mb-vazio">${todos.sem ? `${A.fmtN(todos.sem)} administradoras sem nenhum canal de contato ficam fora da conta. ` : ""}Clique em qualquer estado no mapa para ir até ele.</p>${comoNivel()}</div>`;
-      el.querySelectorAll("[data-uf]").forEach((b) => (b.onclick = () => irUF(b.dataset.uf)));
-      ligarComo(el); return;
+    const el = $("#mt-lado"); if (!el) return;
+    if (!M.uf) {
+      const ufs = porUF(), tot = comCanal().length, cids = new Set(comCanal().map((x) => x.r.uf + x.cod)).size;
+      el.innerHTML = `<div class="ld"><span class="k">Planejar</span><h3>O que vamos mapear?</h3>
+        <div class="passos3"><div><span>Escolha o estado no mapa<small>Os estados em azul já têm administradoras.</small></span></div><div><span>Marque as cidades<small>Clique nelas no mapa ou use os atalhos.</small></span></div><div><span>Peça o mapeamento<small>Eu mapeio com critério e o lote chega em "Subir lote" para você conferir.</small></span></div></div>
+        <div class="n3"><div><span>Estados</span><b>${ufs.size} de 27</b></div><div><span>Cidades</span><b>${fmt(cids)}</b></div><div><span>Adms</span><b>${fmt(tot)}</b></div></div></div>${filaHtml()}`;
+    } else {
+      const g = M.geoMun.get(M.uf), fs = g && g.features ? g.features : [], cods = porCod(M.uf);
+      const k = (c) => (cods.get(String(c)) || []).filter((x) => x.nv).length;
+      const com = fs.filter((f) => k(f.properties.c)), adms = comCanal().filter((x) => x.r.uf === M.uf).length;
+      const esc_ = fs.filter((f) => M.sel.has(String(f.properties.c))).sort((a, b) => b.properties.cap - a.properties.cap || a.properties.n.localeCompare(b.properties.n));
+      el.innerHTML = `<div class="ld"><button type="button" class="voltar-br">← Brasil</button><span class="k">Estado</span><h3>${UFN[M.uf]}</h3>
+        <div class="n3"><div><span>Municípios</span><b>${fs.length ? fmt(fs.length) : "…"}</b></div><div><span>Com mapeamento</span><b>${fmt(com.length)}</b></div><div><span>Adms</span><b>${fmt(adms)}</b></div></div>
+        <div class="atalhos"><button type="button" class="pri" data-at="rm">Capital e região</button><button type="button" data-at="nao">Só as não mapeadas</button><button type="button" data-at="adms">Ver as administradoras</button><button type="button" data-at="limpa">Limpar</button></div></div>
+        <div class="sel-cab"><b>No pedido</b><span>${esc_.length} cidade${esc_.length === 1 ? "" : "s"}</span></div>
+        ${esc_.length ? `<div class="mt-chips">${esc_.map((f) => { const kk = k(f.properties.c); return `<span class="mt-chip${kk ? " ja" : ""}" title="${kk ? `Já tem ${kk} adms: o mapeamento completa o que falta` : ""}">${esc(f.properties.n)}${kk ? " · completar" : ""}<button type="button" data-tira="${f.properties.c}" aria-label="Tirar ${esc(f.properties.n)}">×</button></span>`; }).join("")}</div>` : `<p class="vazio2">Clique nas cidades no mapa ou use "Capital e região".</p>`}
+        <div class="prof"><b>Até onde mapear</b>
+          <label><input type="radio" name="mbx-prof" value="A" ${M.prof === "A" ? "checked" : ""}><span>Só as maiores (nível A)<small>Site próprio, Google com avaliações e mais de um canal. Mais rápido.</small></span></label>
+          <label><input type="radio" name="mbx-prof" value="todas" ${M.prof === "todas" ? "checked" : ""}><span>Todas com canal de contato<small>Inclui as médias e pequenas. Leva mais tempo.</small></span></label></div>
+        <button type="button" class="pedir" ${esc_.length ? "" : "disabled"}>Pedir mapeamento${esc_.length ? ` de ${esc_.length} cidade${esc_.length > 1 ? "s" : ""}` : ""}</button>${filaHtml()}`;
+      el.querySelector(".voltar-br").onclick = irBR;
+      el.querySelectorAll("[data-at]").forEach((b) => (b.onclick = () => { const a = b.dataset.at; if (a === "adms") { aba("adm"); admIr(M.uf); return; } if (a === "limpa") M.sel.clear(); else fs.forEach((f) => { if (a === "rm" ? f.properties.rm : !k(f.properties.c)) M.sel.add(String(f.properties.c)); }); if (camMun) camMun.setStyle(estMun); lado(); }));
+      el.querySelectorAll("[data-tira]").forEach((b) => (b.onclick = () => { M.sel.delete(String(b.dataset.tira)); if (camMun) camMun.setStyle(estMun); lado(); }));
+      el.querySelectorAll('input[name="mbx-prof"]').forEach((r) => (r.onchange = () => { M.prof = r.value; }));
+      el.querySelector(".pedir").onclick = async (e) => {
+        const b = e.currentTarget; if (!esc_.length) return; b.disabled = true;
+        const cap = esc_.find((f) => f.properties.cap), titulo = `${UFN[M.uf]} · ${cap ? cap.properties.n + " e região" : esc_[0].properties.n + (esc_.length > 1 ? " e mais " + (esc_.length - 1) : "")}`;
+        const { error } = await A.sb.from("pedidos_mapeamento").insert({ uf: M.uf, titulo, profundidade: M.prof, cidades: esc_.map((f) => ({ c: String(f.properties.c), n: f.properties.n })) });
+        if (error) { console.error(error); toast("Não deu para registrar o pedido. Tente de novo."); b.disabled = false; return; }
+        M.sel.clear(); if (camMun) camMun.setStyle(estMun); await carregarFila(); lado(); toast("Pedido na fila. Quando o lote estiver pronto, ele aparece em Subir lote.");
+      };
     }
-    if (M.nivel === "UF") {
-      const cs = [...porCid(M.uf).values()].map((c) => ({ ...c, n: nums(c.l) })).filter((c) => c.n.map).sort((a, b) => b.n.nunca - a.n.nunca || b.n.map - a.n.map);
-      const n = nums(doUF(M.uf));
-      el.innerHTML = `<div class="mb-lado-topo"><span class="k">Estado</span><h3>${A.esc(ufNome(M.uf))}</h3>${miniBalanca(n)}</div>
-        <div class="mb-lado-cab"><b>Cidades mapeadas</b><span>mais por ligar primeiro</span></div>
-        <div class="mb-lista">${cs.length ? cs.map((c) => `<button type="button" class="mb-li" data-c="${A.esc(c.cod)}"><span><b>${A.esc(c.nome)}</b><small>${A.fmtN(c.n.nunca)} nunca tentei · ${A.fmtN(c.n.map)} mapeadas</small></span><span class="mb-num"><b>${pct(c.n.tent, c.n.map)}%</b></span>${barra(c.n)}</button>`).join("") : ""}
-        <p class="mb-vazio">${n.map ? "As cidades em branco no mapa ainda não têm administradoras mapeadas." : "Este estado ainda não foi mapeado."}${n.sem ? ` ${A.fmtN(n.sem)} sem canal de contato ficam fora da conta.` : ""}</p></div>`;
-      el.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => irCid(b.dataset.c))); return;
-    }
-    const todas = daCid(M.uf, M.cid), n = nums(todas), vis = visiveis(), semGeo = todas.filter((x) => passa(x) && !x.geo), sem = todas.filter((x) => !x.nivel);
-    const nomeCid = (porCid(M.uf).get(M.cid) || {}).nome || "";
-    el.innerHTML = `<div class="mb-lado-topo"><span class="k">${A.esc(ufNome(M.uf))}</span><h3>${A.esc(nomeCid)}</h3>${miniBalanca(n)}</div>
-      <div class="mb-lado-cab"><b>Na tela, por prioridade</b><span>${A.fmtN(vis.length)} de ${A.fmtN(todas.filter(passa).length)}</span></div>
-      <div class="mb-lista" id="mb-lista">${vis.length ? vis.slice(0, 150).map(itemAdm).join("") : '<p class="mb-vazio">Nenhuma administradora nesta parte do mapa. Afaste o zoom ou mude o filtro.</p>'}
-      ${semGeo.length ? `<details class="mb-extra"><summary>Sem localização no mapa · ${A.fmtN(semGeo.length)}</summary>${semGeo.sort((a, b) => b.score - a.score).slice(0, 150).map(itemAdm).join("")}</details>` : ""}
-      ${sem.length ? `<details class="mb-extra"><summary>Sem canal de contato · ${A.fmtN(sem.length)} <small>fora da conta</small></summary>${sem.slice(0, 150).map(itemAdm).join("")}</details>` : ""}</div>`;
-    el.querySelectorAll(".mb-adm").forEach((d) => {
-      const x = (M.rows || []).find((y) => y.id === d.dataset.id); if (!x) return;
-      d.onclick = () => detalhe(x); d.onkeydown = (e) => { if (e.key === "Enter") detalhe(x); };
-      d.onmouseenter = () => acende(x.id, true); d.onmouseleave = () => acende(x.id, false);
-    });
+    el.querySelectorAll("[data-lote]").forEach((b) => (b.onclick = () => { M.loteSel = +b.dataset.lote; aba("lote"); }));
+    el.querySelectorAll("[data-cancela]").forEach((b) => (b.onclick = async () => { b.disabled = true; const { error } = await A.sb.from("pedidos_mapeamento").update({ status: "cancelado", atualizado_em: new Date().toISOString() }).eq("id", +b.dataset.cancela); if (error) { toast("Só quem pediu pode cancelar."); b.disabled = false; return; } await carregarFila(); lado(); }));
   }
-  function comoNivel() {
-    return `<details class="mb-como"><summary>Como a prioridade é calculada</summary><p><b>Nível A:</b> site próprio, telefone e WhatsApp ou e-mail. <b>Nível B:</b> dois canais de contato. <b>Nível C:</b> um canal. Sem nenhum canal, a administradora fica fora da conta.</p><p>Na cidade, a lista vem em ordem de prioridade: nível, se você ainda não tentou, se usa um sistema concorrente (Superlógica pesa mais) e quão completos estão os dados. O nível é provisório: melhora quando os lotes novos trouxerem os dados do Google.</p></details>`;
-  }
-  function ligarComo() { /* details nativo */ }
-  function porque(x) {
-    const s = x.sis ? `<span class="${/superl/i.test(x.sis) ? "s" : ""}">${A.esc(x.sis)}</span>` : "";
-    return `<span class="mb-por">${x.nivel ? `<span class="${x.nivel === "A" ? "a" : ""}">Nível ${x.nivel}</span>` : "<span>Sem canal</span>"}${s}<span>${A.esc(ROT[x.status] || "Nunca tentei")}</span>${x.aprox ? "<span>Local aproximado</span>" : ""}</span>`;
-  }
-  function itemAdm(x) {
-    const soc = A.sociosDe(x.r.cnpj_basico)[0];
-    return `<div class="mb-li mb-adm${M.selecao.has(x.id) ? " sel" : ""}" data-id="${A.esc(x.id)}" tabindex="0"><span class="mb-dot" style="background:${COR[x.g]}"></span><span><b>${A.esc(A.nomeEmp(x.r))}</b><small>${A.esc([x.r.bairro ? A.titulo(x.r.bairro) : "", soc ? A.titulo(soc.nome) : ""].filter(Boolean).join(" · "))}</small></span><span></span>${porque(x)}</div>`;
-  }
-  function visiveis() { if (!mapa) return []; const b = mapa.getBounds(); return daCid(M.uf, M.cid).filter((x) => x.geo && passa(x) && b.contains([x.r.lat, x.r.lon])).sort((a, b2) => b2.score - a.score); }
-  function acende(id, on) { const m = marcadores.get(id); const el = m && m.getElement && m.getElement(); const p = el && el.querySelector(".mb-pin"); if (p) p.classList.toggle("marca", on); }
-  function marcaLista(id, on) { const d = raiz.querySelector(`.mb-adm[data-id="${CSS.escape(id)}"]`); if (d) { d.classList.toggle("marca", on); if (on) d.scrollIntoView({ block: "nearest" }); } }
-  function detalhe(x) {
-    const ant = M.foco; M.foco = x.id; if (ant) reIcone(ant); reIcone(x.id);
-    const m = marcadores.get(x.id); if (m && camPin.zoomToShowLayer) camPin.zoomToShowLayer(m, () => {});
-    const el = $("#mb-lado"); if (!el) return; const r = x.r;
-    const soc = A.sociosDe(r.cnpj_basico).map((s) => A.titulo(s.nome)).slice(0, 3).join(", ");
-    const cn = [x.c.site && "Site", x.c.tel && "Telefone", x.c.wpp && "WhatsApp", x.c.mail && "E-mail"].filter(Boolean).join(", ") || "Nenhum";
-    const end = [r.logradouro, r.numero].filter(Boolean).join(", ");
-    const nomeCid = (porCid(M.uf).get(M.cid) || {}).nome || "";
-    el.innerHTML = `<div class="mb-det"><button type="button" class="mb-volta">&larr; ${A.esc(nomeCid)}</button>
-      <h4>${A.esc(A.nomeEmp(r))}</h4><p class="mb-sub">${A.esc([end ? A.titulo(end) : "", r.bairro ? A.titulo(r.bairro) : ""].filter(Boolean).join(" · "))}</p>${porque(x)}
-      <div class="mb-lin"><span>Sócios</span><span>${A.esc(soc || "Não informado")}</span></div>
-      <div class="mb-lin"><span>Telefone</span><span>${A.esc([r.telefone1, r.telefone2].filter(Boolean).join(" · ") || "Não informado")}</span></div>
-      <div class="mb-lin"><span>Canais</span><span>${A.esc(cn)}</span></div>
-      <div class="mb-lin"><span>Sistema</span><span>${A.esc(x.sis || "Não identificado")}</span></div>
-      <div class="mb-lin"><span>Situação</span><span>${A.esc(x.txt || ROT[x.status])}</span></div>
-      <div class="mb-bts"><button type="button" class="btn btn-primario" data-mb="ficha">Abrir ficha</button></div></div>`;
-    el.querySelector(".mb-volta").onclick = () => { const f = M.foco; M.foco = null; reIcone(f); lado(); };
-    el.querySelector('[data-mb="ficha"]').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; try { await A.abrirFicha(r); } finally { b.disabled = false; } };
-  }
-  // selecionar uma área do mapa
-  let ini = null, ret = null;
-  function modoArea(on) { M.area = on; const d = $("#mb-dica"); if (d) d.classList.toggle("on", on); if (!mapa) return; mapa.getContainer().style.cursor = on ? "crosshair" : ""; on ? mapa.dragging.disable() : mapa.dragging.enable(); filtros(); }
-  function ligarArea() {
-    const fim = () => {
-      if (!ret) return; const b = ret.getBounds(); mapa.removeLayer(ret); ret = null; ini = null;
-      daCid(M.uf, M.cid).filter((x) => x.geo && passa(x)).forEach((x) => { if (b.contains([x.r.lat, x.r.lon])) M.selecao.add(x.id); });
-      modoArea(false); pins(); lado(); barraSel();
-    };
-    mapa.on("mousedown", (e) => { if (!M.area || ret) return; ini = e.latlng; ret = L.rectangle([ini, ini], { color: "#E0A100", weight: 2, fillOpacity: 0.1, dashArray: "5 5" }).addTo(mapa); });
-    mapa.on("mousemove", (e) => { if (ret && ini) ret.setBounds([ini, e.latlng]); });
-    mapa.on("mouseup", fim);
-  }
-  function barraSel() {
-    const el = $("#mb-sel"); if (!el) return;
-    if (!M.selecao.size || M.nivel !== "CID") { el.classList.remove("on"); el.innerHTML = ""; return; }
-    const n = M.selecao.size;
-    el.innerHTML = `<span><b>${A.fmtN(n)}</b> selecionada${n > 1 ? "s" : ""}</span><button type="button" class="pri" data-s="excel">Exportar Excel</button><button type="button" data-s="limpa">Limpar</button>`;
-    el.classList.add("on");
-    el.querySelector('[data-s="excel"]').onclick = () => { const l = (M.rows || []).filter((x) => M.selecao.has(x.id)).sort((a, b) => b.score - a.score).map((x) => x.r); A.exportar(l, `Mapeamento Brasil ${(porCid(M.uf).get(M.cid) || {}).nome || ""} (área)`); };
-    el.querySelector('[data-s="limpa"]').onclick = () => { M.selecao.clear(); pins(); lado(); barraSel(); };
-  }
-  // chegaram dados novos (registro de contato etc.): só repinta
-  function atualizarDados() {
-    if (M.aba === "bal") { balAtualiza(); return; }
-    if (!mapa) return;
-    camUF && camUF.setStyle(estiloUF); camMun && camMun.setStyle(estiloMun);
-    if (M.nivel === "UF") rotulos(); if (M.nivel === "CID") pins();
-    if (!$(".mb-det")) lado();
+  function verNoMapa(x) {
+    aba("plan");
+    const ir = () => { if (!map) return setTimeout(ir, 120); if (M.uf !== x.r.uf) irUF(x.r.uf, true);
+      if (marcaAdm) map.removeLayer(marcaAdm);
+      marcaAdm = L.marker([x.r.lat, x.r.lon], { icon: L.divIcon({ className: "", html: '<span class="mt-alvo"></span>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(map).bindTooltip(`<b>${esc(A.nomeEmp(x.r))}</b>`, { className: "mt-dica", direction: "top", offset: [0, -12], permanent: true });
+      setTimeout(() => map.flyTo([x.r.lat, x.r.lon], 15, { duration: reduz() ? 0 : 1.4 }), 300); };
+    ir();
   }
 
-  /* --------------------------------------------------------------- balança */
-  function balHtml() {
-    return `<section class="mb-bal"><div class="cartao mb-bal-info" id="mb-bal-info"></div>
-      <div class="cartao mb-palco"><p class="mb-dica2">Cada peso é ${M.bal.modo === "BR" ? "um estado" : "uma cidade"}. Clique num peso para ver as administradoras.</p>
-        <div class="mb-fig"><div class="mb-balao" id="mb-balao" role="status" aria-live="polite"><span class="ok" aria-hidden="true"></span><span id="mb-balao-tx"></span></div>
-        <svg class="mb-svg" id="mb-svg" viewBox="0 30 560 450" aria-label="Balança: já falei contra falta falar">
-          <defs><linearGradient id="mbMet" x2="0" y2="1"><stop offset="0" stop-color="#2D4A8F"/><stop offset=".5" stop-color="#16306F"/><stop offset="1" stop-color="#0A1847"/></linearGradient>
-          <linearGradient id="mbCol"><stop offset="0" stop-color="#0A1847"/><stop offset=".4" stop-color="#3B5BA6"/><stop offset=".65" stop-color="#16306F"/><stop offset="1" stop-color="#0A1847"/></linearGradient>
-          <linearGradient id="mbPrato" x2="0" y2="1"><stop offset="0" stop-color="#5C7CC4"/><stop offset=".5" stop-color="#22408A"/><stop offset="1" stop-color="#0E1F55"/></linearGradient>
-          <linearGradient id="mbVerde" x2="0" y2="1"><stop offset="0" stop-color="#2DB36C"/><stop offset=".5" stop-color="#1E9E5A"/><stop offset="1" stop-color="#16784A"/></linearGradient>
-          <linearGradient id="mbCinza" x2="0" y2="1"><stop offset="0" stop-color="#C6CEDC"/><stop offset="1" stop-color="#A7B1C4"/></linearGradient>
-          <linearGradient id="mbAmar" x2="0" y2="1"><stop offset="0" stop-color="#F4C64A"/><stop offset="1" stop-color="#E0A100"/></linearGradient>
-          <radialGradient id="mbSomb"><stop offset="0" stop-color="#0A1847" stop-opacity=".28"/><stop offset="1" stop-color="#0A1847" stop-opacity="0"/></radialGradient></defs>
-          <circle cx="280" cy="240" r="200" fill="#F7F9FC"/><circle cx="280" cy="240" r="212" fill="none" stroke="#E2E7F0"/><path d="M24 461H536" stroke="#E2E7F0"/>
-          <ellipse cx="280" cy="461" rx="118" ry="9" fill="url(#mbSomb)"/><ellipse id="mb-sh0" cx="103" cy="461" rx="64" ry="7" fill="url(#mbSomb)"/><ellipse id="mb-sh1" cx="457" cy="461" rx="80" ry="8" fill="url(#mbSomb)"/>
-          <rect x="200" y="443" width="160" height="17" rx="5" fill="url(#mbMet)"/><rect x="222" y="431" width="116" height="14" rx="4" fill="url(#mbMet)"/>
-          <path d="M271 432 274.5 142h11L289 432z" fill="url(#mbCol)"/><rect x="267" y="300" width="26" height="9" rx="3" fill="url(#mbMet)"/>
-          <path d="M280 130 238.6 68.7A74 74 0 0 1 321.4 68.7z" fill="#fff" stroke="#16306F" stroke-width="1.2"/>
-          <path d="M250.4 74.4 247.1 68.2M256.4 77 251.5 66.1M258.5 70.8 256.1 64.2M262.6 69.4 260.7 62.7M267.9 73.3 265.4 61.5M271.2 67.6 270.3 60.7M275.6 67.2 275.1 60.2M280 72V60M284.4 67.2 284.9 60.2M288.8 67.6 289.7 60.7M292.1 73.3 294.6 61.5M297.4 69.4 299.3 62.7M301.5 70.8 303.9 64.2M303.6 77 308.5 66.1M309.6 74.4 312.9 68.2" stroke="#16306F" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-          <text class="dl" x="234" y="94" text-anchor="end">JÁ FALEI</text><text class="dl" x="326" y="94">FALTA</text>
-          <g id="mb-braco"><path d="M280 130V66" stroke="#39B3F0" stroke-width="2" stroke-linecap="round"/><path d="M280 56l4 9-4 3-4-3z" fill="#39B3F0"/>
-            <path d="M92 126.5 280 120.5 468 126.5V133.5L280 139.5 92 133.5z" fill="url(#mbMet)"/><circle cx="94" cy="130" r="6.5" fill="url(#mbMet)"/><circle cx="466" cy="130" r="6.5" fill="url(#mbMet)"/><circle cx="280" cy="130" r="14" fill="url(#mbMet)"/><circle cx="280" cy="130" r="5" fill="#39B3F0"/></g>
-          <g id="mb-prato0"></g><g id="mb-prato1"></g></svg></div>
-        <div class="mb-bal-leg"><span><i style="background:${COR.falei}"></i>Já falei</span><span><i style="background:#AEB6C4"></i>Nunca tentei</span><span><i style="background:${COR.tentei}"></i>Tentei, não falei</span></div></div>
-      <div class="cartao mb-bal-lista" id="mb-bal-lista"></div></section>`;
+  /* ------------------------------------------------------------ subir lote */
+  function cnpjOk(c) {
+    c = so(c); if (c.length !== 14 || /^(\d)\1+$/.test(c)) return false;
+    const dv = (b, p) => { let s = 0; for (let i = 0; i < p.length; i++) s += +b[i] * p[i]; const r = s % 11; return r < 2 ? 0 : 11 - r; };
+    const p1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2], p2 = [6, ...p1];
+    return dv(c, p1) === +c[12] && dv(c, p2) === +c[13];
   }
-  const B = { TH: 0, TV: 0, PH: [0, 0], PV: [0, 0], YO: [0, 0], YV: [0, 0], pesos: [], raf: 0, last: 0, clock: 0, total: 1, H: [{}, {}], pratos: null };
-  const CX = 280, CY = 130, ARM = 180, RIM = 204, WW = 158, WH = 27, MAXA = 13;
-  const mk = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
-  const r2 = (v) => Math.round(v * 100) / 100;
-  function balMontar() {
-    B.pratos = [0, 1].map((s) => {
-      const g = $("#mb-prato" + s);
-      mk("circle", { cy: 4, r: 4.5, fill: "none", stroke: "#16306F", "stroke-width": 2 }, g);
-      mk("path", { d: "M0 10V32M-85 38V204M85 38V204", fill: "none", stroke: "#16306F", "stroke-width": 2.2, "stroke-dasharray": ".1 4.2", "stroke-linecap": "round" }, g);
-      mk("rect", { x: -90, y: 31, width: 180, height: 7, rx: 3.5, fill: "url(#mbMet)" }, g);
-      const pilha = mk("g", {}, g);
-      mk("path", { d: "M-100 206H100C96 224 62 236 0 236S-96 224-100 206z", fill: "url(#mbPrato)" }, g);
-      mk("rect", { x: -103, y: 202, width: 206, height: 6, rx: 3, fill: "url(#mbMet)" }, g);
-      mk("text", { class: "rotp", y: 262, fill: s ? "#5B6475" : "#1E7A46" }, g).textContent = s ? "FALTA FALAR" : "JÁ FALEI";
-      g.addEventListener("click", (e) => { if (!e.target.closest(".peso")) empurra(s); });
-      return { g, pilha };
+  function dentro([x, y], geom) { const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates; return polys.some((p) => { let ok = false; const r = p[0]; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const xi = r[i][0], yi = r[i][1], xj = r[j][0], yj = r[j][1]; if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) ok = !ok; } return ok; }); }
+  // confere cada linha do lote: v = pronta, a = já existe (completa dados), y = precisa de você, c = sem canal, d = duplicada no lote
+  function conferir(L_, geo) {
+    const porCnpj = new Map((M.brutas || []).map((r) => [so(r.cnpj), r])), porTel = new Map();
+    (M.brutas || []).forEach((r) => [r.telefone1, r.telefone2].forEach((t) => { const d = so(t); if (d.length >= 10) porTel.set(d, r); }));
+    const mun = new Map(geo && geo.features ? geo.features.map((f) => [String(f.properties.c), f]) : []);
+    const vistos = new Set(), cont = { cnpj: 0, nome: 0, cid: 0, loc: 0, ddd: 0, dup: 0, ja: 0, dono: 0, fonte: 0 };
+    const res = L_.linhas.map((x, i) => {
+      const c = so(x.cnpj), probs = [];
+      if (vistos.has(c)) { cont.dup++; return { i, x, st: "d", probs: ["Repetida no lote"] }; } vistos.add(c);
+      if (!cnpjOk(c)) probs.push("CNPJ inválido"); else if (x.situacao && norm(x.situacao) !== "ativa") probs.push(`Situação na Receita: ${x.situacao}`); else cont.cnpj++;
+      if (x.confere_nome === false) probs.push("O nome do site ou do Google não bate com o CNPJ"); else cont.nome++;
+      const f = mun.get(String(x.municipio_ibge || ""));
+      if (!f) probs.push("Cidade não confere com o IBGE"); else cont.cid++;
+      if (x.lat != null && x.lon != null && f) { if (dentro([+x.lon, +x.lat], f.geometry)) cont.loc++; else probs.push(`Localização fora de ${f.properties.n}`); } else cont.loc++;
+      const ddds = DDD[String(x.uf || L_.uf).toUpperCase()] || [], tels = [x.telefone1, x.telefone2, x.whatsapp].map(so).filter((d) => d.length >= 10);
+      const fora = tels.find((d) => !ddds.includes(+d.slice(0, 2)) && !/^0?800/.test(d));
+      if (fora) probs.push(`Telefone com DDD de outra região (${fora.slice(0, 2)})`); else cont.ddd++;
+      const ja = porCnpj.get(c);
+      if (!ja) { const outro = tels.map((d) => porTel.get(d)).find((r) => r && so(r.cnpj) !== c); if (outro) probs.push(`Telefone já é de ${A.nomeEmp(outro)}`); }
+      if ((x.socios || []).length) cont.dono++;
+      if (x.fonte) cont.fonte++;
+      const canal = tels.length || x.email || x.site;
+      const st = probs.length ? "y" : ja ? "a" : !canal ? "c" : "v"; if (ja) cont.ja++;
+      return { i, x, st, probs, ja };
     });
-    B.TH = 0; B.TV = 0; B.PH = [0, 0]; B.PV = [0, 0]; B.YO = [0, 0]; B.YV = [0, 0]; B.pesos = []; cancelAnimationFrame(B.raf); B.raf = 0;
-    balPesos(true);
+    return { res, cont };
   }
-  function grupos() {
-    if (M.bal.modo === "BR") return [...porUF().entries()].map(([u, l]) => ({ id: u, nome: u, longo: ufNome(u), n: nums(l) })).filter((x) => x.n.map);
-    return [...porCid(M.bal.modo).values()].map((c) => ({ id: c.cod, nome: c.nome.length > 15 ? c.nome.slice(0, 14) + "…" : c.nome, longo: c.nome, n: nums(c.l) })).filter((x) => x.n.map);
+  async function lote() {
+    const el = $("#mbx-lote"); if (!el) return;
+    const ls = M.lotes;
+    if (!ls.length) { el.innerHTML = `<div class="lt"><h2>Subir lote</h2><p>Os lotes que eu preparar aparecem aqui. Nada entra no sistema antes de passar pela conferência.</p>${soltar()}</div>`; ligarSoltar(el); return; }
+    if (!ls.some((x) => x.id === M.loteSel)) M.loteSel = ls[0].id;
+    const L_ = ls.find((x) => x.id === M.loteSel), geo = await geoMun(String(L_.uf).toUpperCase()); if (M.aba !== "lote") return;
+    const { res, cont } = conferir(L_, geo), dec = (M.decis[L_.id] = M.decis[L_.id] || {});
+    const st = (r) => (r.st === "y" && dec[r.i]) || r.st, k = (s) => res.filter((r) => st(r) === s).length, n = res.length, pend = k("y");
+    const filtro = M.filtroLote || "todas", vis = res.filter((r) => filtro === "todas" || st(r) === filtro);
+    const ST = { v: ["Pronta para entrar", "v"], a: ["Já existe: completa dados", "a"], y: ["Precisa de você", "y"], c: ["Sem canal", "c"], d: ["Repetida: fica de fora", "x"], x: ["Deixada de fora", "x"] };
+    const nv = (x) => { const tel = so(x.telefone1 || x.telefone2).length >= 10, w = !!x.whatsapp, m = !!x.email, s = !!x.site, q = tel + w + m + s; return !q ? "" : s && tel && (w || m) ? "A" : q >= 2 ? "B" : "C"; };
+    const quando = new Date(L_.criado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    const chk = (ok, t, v) => `<div class="vi"><span class="o ${ok ? "ok" : "al"}">${ok ? "✓" : "!"}</span><span>${t}</span><em>${v}</em></div>`;
+    el.innerHTML = `<div class="lt"><h2>Subir lote</h2><p>Cada lote passa por uma conferência antes de entrar. O que tiver dúvida fica separado até você decidir. Ao importar, o sistema também busca na Receita os donos, o endereço e os telefones de cada empresa nova, como já faz no resto do sistema.</p>
+      ${ls.length > 1 ? `<div class="atalhos" style="margin-top:14px">${ls.map((x) => `<button type="button" class="${x.id === L_.id ? "pri" : ""}" data-sel="${x.id}">${esc(x.titulo)}</button>`).join("")}</div>` : ""}
+      <div class="lt-cab"><div><span class="k">Lote pronto para conferir</span><h3>${esc(L_.titulo)}</h3><p>${fmt(n)} administradoras · ${UFN[String(L_.uf).toUpperCase()] || L_.uf}</p></div><div class="ass"><i>${esc((L_.preparado_por || "?")[0].toUpperCase())}</i><span>Preparado por ${esc(L_.preparado_por)}<br>${quando}</span></div></div>
+      <div class="lt-n"><button type="button" class="v${filtro === "v" ? " on" : ""}" data-f="v"><b>${k("v")}</b><span>Prontas para entrar</span></button><button type="button" class="a${filtro === "a" ? " on" : ""}" data-f="a"><b>${k("a")}</b><span>Já existem: só completam dados</span></button><button type="button" class="y${filtro === "y" ? " on" : ""}" data-f="y"><b>${pend}</b><span>Precisam de você</span></button><button type="button" class="c${filtro === "c" ? " on" : ""}" data-f="c"><b>${k("c")}</b><span>Sem canal: ficam separadas</span></button></div>
+      <div class="lt-grade"><aside class="ver"><h4>Conferência automática</h4><p>Conferida agora, linha por linha.</p>
+        ${chk(cont.cnpj === n - cont.dup, "CNPJ válido e ativo na Receita", `${cont.cnpj} de ${n - cont.dup}`)}${chk(cont.nome === n - cont.dup, "Nome bate com o CNPJ", `${cont.nome} de ${n - cont.dup}`)}
+        ${chk(cont.cid === n - cont.dup, "Cidade confere com o IBGE", `${cont.cid} de ${n - cont.dup}`)}${chk(cont.loc === n - cont.dup, "Localização dentro do município", `${cont.loc} de ${n - cont.dup}`)}
+        ${chk(cont.ddd === n - cont.dup, "Telefone com DDD da região", `${cont.ddd} de ${n - cont.dup}`)}${chk(true, "Repetidas no lote", cont.dup ? `${cont.dup} de fora` : "nenhuma")}
+        ${chk(true, "Já existem no sistema", `${cont.ja} achadas`)}${chk(cont.dono === n - cont.dup, "Donos (sócios) informados", `${cont.dono} de ${n - cont.dup}`)}${chk(cont.fonte === n - cont.dup, "Fonte de cada dado", `${cont.fonte} de ${n - cont.dup}`)}
+        <p style="margin-top:12px">Regra: só entra dado com certeza. O que não deu para confirmar fica em branco, nunca inventado.</p>
+        <button type="button" class="btn2" style="width:100%;margin:6px 0 12px" id="mbx-descarta">Descartar este lote</button></aside>
+        <div class="tab2"><div class="tl cab"><span>Administradora</span><span>Cidade</span><span>Donos e telefones</span><span>Nível</span><span>Situação</span></div>
+          ${vis.map((r) => { const x = r.x, s = st(r), v = nv(x), soc = (x.socios || []).map((z) => A.titulo(z.nome)).slice(0, 2).join(", "), tels = [x.telefone1, x.telefone2].filter(Boolean).join(" · ");
+            return `<div class="tl"><span><b>${esc(A.titulo(x.nome_fantasia || x.razao_social || ""))}</b><small>CNPJ ${esc(x.cnpj)}${x.fonte ? " · " + esc(typeof x.fonte === "string" ? x.fonte : Object.values(x.fonte).filter((y, j, a) => a.indexOf(y) === j).join(" + ")) : ""}</small></span>
+              <span>${esc(NOMES.get(String(x.municipio_ibge)) || A.titulo(x.municipio || ""))}</span>
+              <span><b>${esc(soc || "Donos: busca na Receita ao importar")}</b><small>${esc(tels || x.whatsapp || "Sem telefone")}</small></span>
+              <span>${v ? `<span class="nv ${v}">${v}</span>` : "–"}</span><span class="stt ${ST[s][1]}">${ST[s][0]}</span>
+              ${r.st === "y" && !dec[r.i] ? `<div class="prob"><span>${esc(r.probs.join(" · "))}</span><div><button type="button" data-ok="${r.i}">Aceitar assim</button><button type="button" data-fora="${r.i}">Deixar de fora</button></div></div>` : ""}</div>`; }).join("") || '<div class="tl"><span>Nada aqui.</span></div>'}
+        </div></div>${soltar()}</div>
+      <div class="lt-pe"><div class="in"><span><b>${k("v")}</b> entram · <b>${k("a")}</b> completam dados · <b>${k("c")}</b> entram como sem canal${pend ? ` · <b>${pend}</b> esperando você` : ""}</span>
+        <span style="display:flex;gap:8px"><button type="button" class="btn2" data-f="todas">Ver todas</button><button type="button" class="btn2 pri" id="mbx-imp" ${pend ? "disabled" : ""}>${pend ? `Decida ${pend} antes de importar` : "Importar lote"}</button></span></div></div>`;
+    el.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { M.filtroLote = M.filtroLote === b.dataset.f ? "todas" : b.dataset.f; lote(); }));
+    el.querySelectorAll("[data-sel]").forEach((b) => (b.onclick = () => { M.loteSel = +b.dataset.sel; M.filtroLote = "todas"; lote(); }));
+    el.querySelectorAll("[data-ok]").forEach((b) => (b.onclick = () => { dec[b.dataset.ok] = "v"; lote(); }));
+    el.querySelectorAll("[data-fora]").forEach((b) => (b.onclick = () => { dec[b.dataset.fora] = "x"; lote(); }));
+    $("#mbx-descarta").onclick = async (e) => { if (!confirm("Descartar este lote? Nenhuma administradora dele entra no sistema.")) return; e.currentTarget.disabled = true; const { error } = await A.sb.rpc("descartar_lote", { p_lote: L_.id }); if (error) { toast("Não deu para descartar agora."); return; } toast("Lote descartado."); await carregarFila(); lote(); };
+    const imp = $("#mbx-imp");
+    if (imp) imp.onclick = async () => {
+      if (pend) return; imp.disabled = true;
+      const aceitas = res.filter((r) => ["v", "a", "c"].includes(st(r))).map((r) => r.i);
+      const novas = res.filter((r) => aceitas.includes(r.i) && !r.ja).map((r) => so(r.x.cnpj));
+      // 1. Receita: empresa, donos, endereço e telefones (o mesmo caminho do "Achar dados pelo CNPJ")
+      imp.textContent = `Buscando na Receita 0 de ${novas.length}…`;
+      let feitas = 0;
+      for (let i = 0; i < novas.length; i += 10) { await A.receita(novas.slice(i, i + 10)); feitas = Math.min(novas.length, i + 10); imp.textContent = `Buscando na Receita ${feitas} de ${novas.length}…`; }
+      // 2. o que eu trouxe completa só o que estiver vazio
+      imp.textContent = "Importando…";
+      const { data, error } = await A.sb.rpc("importar_lote", { p_lote: L_.id, p_linhas: aceitas });
+      if (error) { console.error(error); toast("Não deu para importar. Nada foi perdido: tente de novo."); imp.disabled = false; imp.textContent = "Importar lote"; return; }
+      toast(`${fmt(data.novas)} administradoras novas e ${fmt(data.completadas)} completadas.`);
+      M.brutas = null; await carregar(true); await carregarFila(); if (M.aberto && M.aba === "lote") lote();
+    };
+    ligarSoltar(el);
   }
-  function topo4(l, campo) {
-    const s = l.filter((x) => x.v(campo) > 0).sort((a, b) => b.v(campo) - a.v(campo)); if (s.length <= 4) return s;
-    const resto = s.slice(3), o = { id: "_outras", nome: M.bal.modo === "BR" ? "Outros" : "Outras", longo: M.bal.modo === "BR" ? "Outros estados" : "Outras cidades", outras: resto, n: { falei: 0, falta: 0, tentei: 0, map: 0 } };
-    resto.forEach((x) => { o.n.falei += x.n.falei; o.n.falta += x.n.falta; o.n.tentei += x.n.tentei; o.n.map += x.n.map; }); o.v = (k) => o.n[k];
-    return s.slice(0, 3).concat(o);
+  function soltar() { return `<div class="lt-solta"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/></svg></span><span><b>Subir uma planilha</b><span>Arquivo .json ou .csv (separado por ponto e vírgula) com as colunas do lote. Ele passa pela mesma conferência.</span></span><label class="btn2" style="margin-left:auto;cursor:pointer">Escolher arquivo<input type="file" accept=".json,.csv,text/csv,application/json" hidden id="mbx-arq"></label></div>`; }
+  function ligarSoltar(el) {
+    const i = el.querySelector("#mbx-arq"); if (!i) return;
+    i.onchange = async () => {
+      const f = i.files[0]; if (!f) return; let linhas = [];
+      try {
+        const txt = await f.text();
+        if (/\.json$/i.test(f.name)) { const j = JSON.parse(txt); linhas = Array.isArray(j) ? j : j.linhas || []; }
+        else { const ls = txt.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim()), sep = ls[0].includes(";") ? ";" : ",", cab = ls[0].split(sep).map((c) => norm(c).replace(/\s+/g, "_"));
+          linhas = ls.slice(1).map((l) => { const v = l.split(sep), o = {}; cab.forEach((c, k) => (o[c] = (v[k] || "").replace(/^"|"$/g, "").trim())); if (o.socios) o.socios = o.socios.split("|").map((n) => ({ nome: n.trim() })); return o; }); }
+      } catch (e) { toast("Não consegui ler esse arquivo. Confira o formato."); return; }
+      if (!linhas.length) { toast("O arquivo está vazio."); return; }
+      const uf = String(linhas[0].uf || "").toUpperCase();
+      const { error } = await A.sb.from("lotes_mapeamento").insert({ uf, titulo: f.name.replace(/\.(json|csv)$/i, ""), preparado_por: A.usuario(), linhas });
+      if (error) { console.error(error); toast("Não deu para subir o arquivo."); return; }
+      await carregarFila(); M.loteSel = M.lotes[0] && M.lotes[0].id; lote(); toast("Arquivo recebido. Confira antes de importar.");
+    };
   }
-  function balInfo(F, R, T) {
-    const el = $("#mb-bal-info"); if (!el) return;
-    const ops = ["BR"].concat([...porUF().entries()].filter(([, l]) => nums(l).map).sort((a, b) => nums(b[1]).map - nums(a[1]).map).map(([u]) => u));
-    const nome = M.bal.modo === "BR" ? "Brasil" : ufNome(M.bal.modo), tot = F + R, precisa = Math.floor(tot / 2) + 1 - F, virou = F > tot / 2;
-    el.innerHTML = `<span class="k">Ver a balança de</span><div class="mb-esc">${ops.map((u) => `<button type="button" class="${u === M.bal.modo ? "on" : ""}" data-u="${u}">${u === "BR" ? "Brasil" : A.esc(ufNome(u))}</button>`).join("")}</div>
-      <h3>${A.esc(nome)}</h3><div class="mb-pct"><b>${pct(F, tot)}%</b><span>já falei</span></div>
-      <div class="mb-bl"><i style="background:${COR.falei}"></i><span>Já falei</span><b>${A.fmtN(F)}</b></div>
-      <div class="mb-bl"><i style="background:#AEB6C4"></i><span>Falta falar<small>${A.fmtN(T)} tentei, não falei · ${A.fmtN(R - T)} nunca tentei</small></span><b>${A.fmtN(R)}</b></div>
-      <p class="mb-meta${virou ? " virou" : ""}">${!tot ? "Ainda não há administradoras mapeadas aqui." : virou ? `<b>A balança virou.</b> Você já falou com mais da metade${M.bal.modo === "BR" ? " do que foi mapeado" : ` de ${A.esc(nome)}`}.` : `Faltam <b>${A.fmtN(precisa)} conversa${precisa > 1 ? "s" : ""}</b> para a balança virar para o seu lado.`}</p>`;
-    el.querySelectorAll("[data-u]").forEach((b) => (b.onclick = () => { const u = b.dataset.u; M.bal.modo = u; M.bal.sel = null; balPesos(true); if (u !== "BR" && !M.geoMun.has(u)) geoMun(u).then(() => { if (M.bal.modo === u) balPesos(false); }); }));
-    return { virou, precisa, nome, tot };
+
+  /* -------------------------------------------------------- administradoras */
+  const D = M.ad;
+  const ini = (n) => A.titulo(n).split(" ").filter((w) => w.length > 2 && !/^(ltda|spe|me|epp)$/i.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+  const cnpjF = (c) => { c = so(c); return c.length === 14 ? `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12)}` : c; };
+  const cepF = (c) => { c = so(c); return c.length === 8 ? c.slice(0, 5) + "-" + c.slice(5) : c; };
+  const SIT = { n: ["Nunca tentei", "n"], t: ["Tentei, não falei", "t"], f: ["Já falei", "f"] };
+  function cidades(uf) { return [...porCod(uf).entries()].map(([cod, l]) => ({ cod, n: nomeCid(cod, l[0].r), l })).sort((a, b) => b.l.length - a.l.length); }
+  function admMostrar() { const ms = porUF(); if (!D.uf) D.uf = [...ms.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]; if (!D.uf) return; geoMun(D.uf).then((g) => { if (g) g.features.forEach((f) => NOMES.set(String(f.properties.c), f.properties.n)); if (M.aba === "adm") admDesenha(); }); if (!D.cid) D.cid = cidades(D.uf)[0]?.cod; admDesenha(); }
+  function admIr(uf, cod, busca) { D.uf = uf; D.cid = cod || cidades(uf)[0]?.cod; D.ba = busca || ""; D.ver = 20; D.st = "todas"; D.nv = "todos"; D.sis = "todos"; admMostrar(); }
+  function admDesenha() {
+    const el = $("#mbx-adm"); if (!el) return;
+    const ms = new Map(); (M.rows || []).forEach((x) => ms.set(x.r.uf, (ms.get(x.r.uf) || 0) + 1));
+    const todos = Object.keys(UFN).sort((a, b) => (ms.get(b) || 0) - (ms.get(a) || 0) || UFN[a].localeCompare(UFN[b]));
+    const cs = cidades(D.uf).filter((c) => !D.bc || norm(c.n).includes(norm(D.bc)));
+    el.innerHTML = `<aside class="ad-col uf"><div class="ad-cab"><span class="k">Brasil</span><h4>Estados</h4></div><div class="ad-lst">
+        ${todos.filter((u) => ms.get(u)).map((u) => `<button type="button" class="ad-uf${u === D.uf ? " on" : ""}" data-uf="${u}"><span class="sg">${u}</span><span><b>${UFN[u]}</b><small>${cidades(u).length} cidades</small></span><span class="q">${fmt(ms.get(u))}</span></button>`).join("")}
+        <p class="ad-sep">Ainda sem mapeamento</p>${todos.filter((u) => !ms.get(u)).map((u) => `<button type="button" class="ad-uf off" disabled><span class="sg">${u}</span><span><b>${UFN[u]}</b></span><span></span></button>`).join("")}</div></aside>
+      <aside class="ad-col cid"><div class="ad-cab"><span class="k">${UFN[D.uf]}</span><h4>Cidades</h4><input class="ad-busca" id="ad-bc" placeholder="Procurar cidade" value="${esc(D.bc)}"></div><div class="ad-lst">
+        ${cs.map((c) => { const t = c.l.length, f = c.l.filter((a) => a.g === "f").length, te = c.l.filter((a) => a.g === "t").length; return `<button type="button" class="ad-cd${c.cod === D.cid ? " on" : ""}" data-cid="${c.cod}"><span><b>${esc(c.n)}</b><small>${f} já falei · ${t - f - te} nunca tentei</small></span><span class="q">${fmt(t)}</span><span class="bar"><i style="width:${(f / t) * 100}%;background:${COR.f}"></i><i style="width:${(te / t) * 100}%;background:${COR.t}"></i></span></button>`; }).join("") || '<p class="nada" style="padding:10px">Nenhuma cidade com esse nome.</p>'}</div></aside>
+      <div class="ad-main" id="ad-main"></div>`;
+    el.querySelectorAll("[data-uf]").forEach((b) => (b.onclick = () => { D.uf = b.dataset.uf; D.cid = null; D.bc = ""; D.ver = 20; admMostrar(); }));
+    el.querySelectorAll("[data-cid]").forEach((b) => (b.onclick = () => { D.cid = b.dataset.cid; D.ver = 20; admDesenha(); }));
+    const bc = $("#ad-bc"); bc.oninput = () => { D.bc = bc.value; const p = bc.selectionStart; admDesenha(); const n = $("#ad-bc"); n.focus(); n.setSelectionRange(p, p); };
+    admPrincipal();
   }
-  function balPesos(cair) {
-    if (!B.pratos) return;
-    B.pesos.forEach((p) => p.g.remove()); B.pesos = []; B.clock = 0;
-    const gs = grupos(); gs.forEach((x) => { x.n.falta = x.n.map - x.n.falei; x.v = (k) => x.n[k]; });
-    let F = 0, R = 0, T = 0; gs.forEach((x) => { F += x.n.falei; R += x.n.falta; T += x.n.tentei; }); B.total = Math.max(1, F + R);
-    const info = balInfo(F, R, T);
-    [[topo4(gs, "falei"), 0], [topo4(gs, "falta"), 1]].forEach(([lista, lado]) => lista.forEach((x, i) => {
-      const v = lado ? x.n.falta : x.n.falei;
-      const g = mk("g", { class: "peso", tabindex: 0, role: "button", "aria-label": `${x.longo}: ${v} ${lado ? "falta falar" : "já falei"}` }, B.pratos[lado].pilha);
-      mk("rect", { class: "pb", x: -WW / 2, width: WW, height: WH, rx: 5, fill: lado ? "url(#mbCinza)" : "url(#mbVerde)", stroke: "rgba(10,24,71,.18)", "stroke-width": 0.8 }, g);
-      if (lado && x.n.tentei > 0) {
-        const cp = mk("clipPath", { id: "mbcp" + Math.random().toString(36).slice(2, 8) }, g); mk("rect", { x: -WW / 2, width: WW, height: WH, rx: 5 }, cp);
-        mk("rect", { x: -WW / 2, width: Math.max(8, (WW * x.n.tentei) / x.n.falta), height: WH, fill: "url(#mbAmar)", "clip-path": `url(#${cp.id})` }, g);
-      }
-      mk("rect", { x: 6 - WW / 2, y: 2.5, width: WW - 12, height: 1.6, rx: 0.8, fill: "rgba(255,255,255,.35)" }, g);
-      mk("text", { class: "pt " + (lado ? "es" : "cl"), y: WH / 2 + 4.6 }, g).textContent = `${x.nome} · ${A.fmtN(v)}`;
-      const p = { g, x, lado, v, i, y: RIM - (i + 1) * WH, dy: cair ? -170 - i * 30 : 0, vy: 0, on: !cair, op: cair ? 0 : 1, jx: Math.random() * 8 - 4, em: cair ? 0.15 + i * 0.22 + lado * 0.11 : 0 };
-      g.addEventListener("click", (e) => { e.stopPropagation(); escolhePeso(p); });
-      g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); escolhePeso(p); } });
-      B.pesos.push(p);
-    }));
-    balLista(null);
-    clearTimeout(B.falaT); $("#mb-balao")?.classList.remove("on");
-    if (info && info.tot) B.falaT = setTimeout(() => fala(info.virou ? `Virou! Você já falou com mais da metade ${M.bal.modo === "BR" ? "do que foi mapeado" : "de " + info.nome}.` : `Faltam ${A.fmtN(info.precisa)} conversa${info.precisa > 1 ? "s" : ""} ${M.bal.modo === "BR" ? "no Brasil" : "em " + info.nome} para virar a balança.`, info.virou), reduz() ? 100 : 1500);
-    liga();
+  function passaAd(a) { const q = norm(D.ba), soc = A.sociosDe(a.r.cnpj_basico).map((s) => s.nome).join(" ");
+    return (D.st === "todas" || a.g === D.st) && (D.nv === "todos" || a.nv === D.nv) && (D.sis === "todos" || (D.sis === "nid" ? !a.sis : /superl/i.test(a.sis))) &&
+      (!q || norm([A.nomeEmp(a.r), a.r.razao_social, a.r.bairro, soc, a.r.telefone1, a.r.telefone2].join(" ")).includes(q) || so(D.ba).length >= 4 && [a.r.telefone1, a.r.telefone2, a.r.whatsapp].some((t) => so(t).includes(so(D.ba)))); }
+  let socPedido = "";
+  function admPrincipal() {
+    const m = $("#ad-main"); if (!m) return;
+    const todas = (M.rows || []).filter((a) => a.r.uf === D.uf && a.cod === D.cid), l = todas.filter(passaAd).sort((a, b) => b.score - a.score);
+    // donos: busca os sócios da cidade uma vez (como o resto do sistema)
+    const chave = D.uf + D.cid; if (socPedido !== chave) { socPedido = chave; A.socios(todas.map((a) => a.r.cnpj_basico)).then(() => { if (socPedido === chave && M.aba === "adm") admPrincipal(); }); }
+    const k = (g) => todas.filter((a) => a.g === g && a.nv).length, sem = todas.filter((a) => !a.nv).length;
+    const ch = (c, v, t) => `<button type="button" class="fc2${D[c] === v ? " on" : ""}" data-c="${c}" data-v="${v}">${t}</button>`;
+    const nomeC = nomeCid(D.cid, todas[0] && todas[0].r);
+    m.innerHTML = `<div class="ad-topo"><div class="ad-trilha">${UFN[D.uf]} › <b>${esc(nomeC)}</b></div><h2>${esc(nomeC)}</h2>
+      <div class="ad-mob"><select id="ad-suf">${[...porUF().keys()].sort().map((u) => `<option value="${u}" ${u === D.uf ? "selected" : ""}>${UFN[u]}</option>`).join("")}</select><select id="ad-scid">${cidades(D.uf).map((c) => `<option value="${c.cod}" ${c.cod === D.cid ? "selected" : ""}>${esc(c.n)} (${c.l.length})</option>`).join("")}</select></div>
+      <div class="ad-res"><span><b>${fmt(todas.length)}</b> administradoras</span><span><i style="background:${COR.f}"></i>Já falei <b>${k("f")}</b></span><span><i style="background:${COR.t}"></i>Tentei <b>${k("t")}</b></span><span><i style="background:#AEB6C4"></i>Nunca tentei <b>${k("n")}</b></span>${sem ? `<span>Sem canal <b>${sem}</b></span>` : ""}</div>
+      <div class="ad-ferr"><input class="ad-busca busca2" id="ad-ba" placeholder="Nome, dono, bairro ou telefone" value="${esc(D.ba)}">
+        <div class="g"><span>Situação</span>${ch("st", "todas", "Todas")}${ch("st", "n", "Nunca tentei")}${ch("st", "t", "Tentei")}${ch("st", "f", "Já falei")}</div>
+        <div class="g"><span>Nível</span>${ch("nv", "todos", "Todos")}${ch("nv", "A", "A")}${ch("nv", "B", "B")}${ch("nv", "C", "C")}</div>
+        <div class="g"><span>Sistema</span>${ch("sis", "todos", "Todos")}${ch("sis", "sl", "Superlógica")}${ch("sis", "nid", "Não identificado")}</div>
+        <div class="vista2"><button type="button" class="${D.vista === "cartao" ? "on" : ""}" data-vi="cartao">Cartões</button><button type="button" class="${D.vista === "lista" ? "on" : ""}" data-vi="lista">Lista</button></div></div></div>
+      <div class="ad-lista">${!l.length ? '<div class="vazio3">Nenhuma administradora com esses filtros.</div>' : D.vista === "cartao" ? l.slice(0, D.ver).map(cartao).join("") : lista(l.slice(0, D.ver))}
+      ${l.length > D.ver ? `<button type="button" class="bt3 mais2" id="ad-mais">Mostrar mais ${Math.min(20, l.length - D.ver)} de ${fmt(l.length - D.ver)}</button>` : ""}</div>`;
+    m.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { D[b.dataset.c] = b.dataset.v; D.ver = 20; admPrincipal(); }));
+    m.querySelectorAll("[data-vi]").forEach((b) => (b.onclick = () => { D.vista = b.dataset.vi; admPrincipal(); }));
+    const ba = $("#ad-ba"); ba.oninput = () => { D.ba = ba.value; D.ver = 20; const p = ba.selectionStart; admPrincipal(); const n = $("#ad-ba"); n.focus(); n.setSelectionRange(p, p); };
+    const mm = $("#ad-mais"); if (mm) mm.onclick = () => { D.ver += 20; admPrincipal(); };
+    const su = $("#ad-suf"); su.onchange = () => { D.uf = su.value; D.cid = null; D.ver = 20; admMostrar(); };
+    const sc = $("#ad-scid"); sc.onchange = () => { D.cid = sc.value; D.ver = 20; admDesenha(); };
+    m.querySelectorAll("[data-ficha]").forEach((b) => (b.onclick = async () => { const x = (M.rows || []).find((y) => y.r.cnpj === b.dataset.ficha); if (!x) return; b.disabled = true; try { M.aberto = true; document.body.classList.remove("mbx-aberto"); await A.abrirFicha(x.r); } finally { b.disabled = false; } }));
+    m.querySelectorAll("[data-mapa]").forEach((b) => (b.onclick = () => { const x = (M.rows || []).find((y) => y.r.cnpj === b.dataset.mapa); if (x) verNoMapa(x); }));
   }
-  function balAtualiza() { if ($("#mb-svg")) balPesos(false); }
-  function fala(t, verde) { const b = $("#mb-balao"); if (!b) return; $("#mb-balao-tx").textContent = t; b.classList.toggle("verde", !!verde); b.classList.add("on"); clearTimeout(B.falaT2); B.falaT2 = setTimeout(() => b.classList.remove("on"), 5200); }
-  function geo() { const a = (B.TH * Math.PI) / 180, c = Math.cos(a) * ARM, s = Math.sin(a) * ARM; B.H[0].x = CX - c; B.H[0].y = CY - s + B.YO[0]; B.H[1].x = CX + c; B.H[1].y = CY + s + B.YO[1]; }
-  function alvo() { let l = 0, r = 0; B.pesos.forEach((p) => { if (p.on) p.lado ? (r += p.v) : (l += p.v); }); return l + r ? MAXA * Math.tanh((3 * (r - l)) / B.total) : 0; }
-  function passo(dt) {
-    const tg = alvo(), h = dt / 4;
-    for (let i = 0; i < 4; i++) { const a = 26 * (tg - B.TH) - 3.4 * B.TV; B.TV += a * h; B.TH += B.TV * h;
-      for (let s = 0; s < 2; s++) { B.PV[s] += (-30 * B.PH[s] - 2.8 * B.PV[s] - a * 0.0075) * h; B.PH[s] += B.PV[s] * h; B.YV[s] += (-170 * B.YO[s] - 9 * B.YV[s]) * h; B.YO[s] += B.YV[s] * h; } }
-    B.pesos.forEach((p) => { if (B.clock < p.em) return; p.op = Math.min(1, p.op + dt * 5);
-      if (p.dy < 0 || p.vy) { p.vy += 2600 * dt; p.dy += p.vy * dt; if (p.dy >= 0) { p.dy = 0; if (!p.on) { p.on = true; B.YV[p.lado] += 26; B.PV[p.lado] += p.jx * 0.006; } p.vy = p.vy > 160 ? p.vy * -0.22 : 0; } } });
+  const ICO = { tel: '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>', wpp: '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 12 20a8 8 0 0 1-4-1z"/></svg>', mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>', site: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg>' };
+  function contato(a) {
+    const r = a.r, out = [], tels = a.tel ? [r.telefone1, r.telefone2].filter(Boolean) : [];
+    tels.forEach((t) => { const d = so(t), cel = d.length === 11 && d[2] === "9"; out.push(`<div class="mt-ct"><span>${ICO.tel}<em>${esc(t)}</em></span><span><a href="tel:${d}">Ligar</a>${cel ? ` <a class="w" href="https://wa.me/55${d}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</span></div>`); });
+    if (r.whatsapp && !tels.some((t) => so(t) === so(r.whatsapp))) out.push(`<div class="mt-ct"><span>${ICO.wpp}<em>${esc(r.whatsapp)}</em></span><a class="w" href="https://wa.me/55${so(r.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></div>`);
+    if (a.mail) out.push(`<div class="mt-ct"><span>${ICO.mail}<em>${esc(String(r.email).toLowerCase())}</em></span><a href="mailto:${esc(r.email)}">E-mail</a></div>`);
+    if (a.site) out.push(`<div class="mt-ct"><span>${ICO.site}<em>${esc(String(r.site).replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</em></span><a href="${esc(/^http/.test(r.site) ? r.site : "https://" + r.site)}" target="_blank" rel="noopener">Abrir</a></div>`);
+    return out.join("") || '<p class="nada">Nenhum canal de contato</p>';
   }
-  function pinta() {
-    const br = $("#mb-braco"); if (!br) { cancelAnimationFrame(B.raf); B.raf = 0; return false; }
-    geo(); br.setAttribute("transform", `rotate(${r2(B.TH)} ${CX} ${CY})`);
-    for (let s = 0; s < 2; s++) { const h = B.H[s], d = Math.max(0, 225 - h.y), sh = $("#mb-sh" + s);
-      B.pratos[s].g.setAttribute("transform", `translate(${r2(h.x)} ${r2(h.y)}) rotate(${r2(B.PH[s] * 57.3)})`);
-      if (sh) { sh.setAttribute("cx", r2(h.x - Math.sin(B.PH[s]) * 236)); sh.setAttribute("rx", r2(Math.max(40, 96 - d * 0.28))); sh.setAttribute("opacity", r2(Math.max(0.25, 1 - d * 0.0055))); } }
-    B.pesos.forEach((p) => { p.g.setAttribute("transform", `translate(${r2(p.jx)} ${r2(p.y + p.dy)})`); p.g.setAttribute("opacity", r2(B.clock < p.em ? 0 : p.op)); });
-    return true;
+  function cartao(a) {
+    const r = a.r, nome = A.nomeEmp(r), rs = A.titulo(r.razao_social || ""), soc = A.sociosDe(r.cnpj_basico), end = [r.logradouro, r.numero].filter(Boolean).join(" ") + (r.complemento ? " · " + r.complemento : "");
+    return `<article class="card-adm"><div class="ca-top"><span class="ca-av ${a.nv || "x"}">${ini(nome)}</span>
+      <div><h3>${esc(nome)}</h3><p>${rs && rs !== nome ? esc(rs) + " · " : ""}CNPJ ${cnpjF(r.cnpj)}</p></div>
+      <div class="ca-sel">${a.nv ? `<span class="nv2 ${a.nv}">Nível ${a.nv}</span>` : '<span class="nv2 x">Sem canal</span>'}<span class="si ${SIT[a.g][1]}" title="${esc(a.txt)}">${SIT[a.g][0]}</span></div></div>
+      <div class="ca-corpo"><div class="ca-bl"><h5>Donos</h5>${soc.length ? soc.slice(0, 5).map((s) => `<div class="dono"><i>${ini(s.nome)}</i><span><b>${esc(A.titulo(s.nome))}</b><small>${esc(s.qualificacao || "Sócio")}</small></span></div>`).join("") : '<p class="nada">Não informado na Receita</p>'}</div>
+        <div class="ca-bl"><h5>Contato</h5>${contato(a)}</div>
+        <div class="ca-bl"><h5>Endereço</h5><p class="end">${esc(A.titulo(end)) || "Não informado"}<small>${esc(A.titulo(r.bairro || ""))}${r.cep ? " · CEP " + cepF(r.cep) : ""}</small></p>
+          <div class="mini2"><div><span>Sistema</span><b>${esc(a.sis || "Não identificado")}</b></div><div><span>Aberta em</span><b>${r.data_inicio ? String(r.data_inicio).slice(0, 4) : "–"}</b></div></div></div></div>
+      <div class="ca-pe"><button type="button" class="bt3 pri" data-ficha="${esc(r.cnpj)}">Abrir ficha</button>${a.geo ? `<button type="button" class="bt3" data-mapa="${esc(r.cnpj)}">Ver no mapa</button>` : ""}</div></article>`;
   }
-  function ocupado() {
-    if (Math.abs(B.TV) > 0.04 || Math.abs(alvo() - B.TH) > 0.03) return true;
-    for (let s = 0; s < 2; s++) if (Math.abs(B.PH[s]) > 0.001 || Math.abs(B.PV[s]) > 0.005 || Math.abs(B.YO[s]) > 0.04 || Math.abs(B.YV[s]) > 0.08) return true;
-    return B.pesos.some((p) => !p.on || p.vy || p.op < 1);
-  }
-  function quadro(t) { B.raf = 0; let dt = B.last ? Math.min(0.5, (t - B.last) / 1000) : 0.016; B.last = t;
-    while (dt > 0.001) { const d = Math.min(dt, 0.02); B.clock += d; passo(d); dt -= d; }
-    if (!pinta()) return; if (ocupado()) B.raf = requestAnimationFrame(quadro); else B.last = 0; }
-  function liga() { if (reduz()) { B.pesos.forEach((p) => { p.on = true; p.op = 1; p.dy = 0; p.vy = 0; }); B.TH = alvo(); pinta(); return; } if (!B.raf) B.raf = requestAnimationFrame(quadro); }
-  function empurra(s) { if (reduz()) return; B.TV += s ? 34 : -46; B.YV[s] += 40; B.PV[s] += s ? 0.5 : -0.5; liga(); }
-  function escolhePeso(p) {
-    if (M.bal.modo === "BR" && p.x.id !== "_outras") { const u = p.x.id; M.bal.modo = u; balPesos(true); if (!M.geoMun.has(u)) geoMun(u).then(() => { if (M.bal.modo === u) balPesos(false); }); return; }
-    B.pesos.forEach((q) => q.g.classList.toggle("sel", q === p)); B.YV[p.lado] += 18; liga(); balLista(p);
-    if (window.innerWidth < 1100) $("#mb-bal-lista")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-  function balLista(p) {
-    const el = $("#mb-bal-lista"); if (!el) return;
-    if (!p) { el.innerHTML = `<p class="mb-vazio" style="text-align:center">Clique num peso da balança para ver as administradoras daquele ${M.bal.modo === "BR" ? "estado" : "lugar"}. Os pesos cinza mostram com quem ainda falta falar.</p>`; return; }
-    const x = p.x, uf = M.bal.modo, cods = x.outras ? x.outras.map((o) => o.id) : [x.id];
-    let l = (M.rows || []).filter((y) => y.r.uf === uf && cods.includes(String(y.r.municipio_ibge || y.r.municipio)) && y.nivel);
-    l = l.filter((y) => (p.lado ? y.g !== "falei" : y.g === "falei")).sort((a, b) => b.score - a.score);
-    const n = l.length;
-    el.innerHTML = `<div class="mb-bl-cab"><div><h3>${A.esc(x.longo)} · ${p.lado ? "falta falar" : "já falei"}</h3><p>${A.fmtN(n)} administradora${n > 1 ? "s" : ""}${p.lado ? `, ${A.fmtN(l.filter((y) => y.g === "tentei").length)} em que você tentou e não falou` : ""}.</p></div>
-      ${!x.outras ? `<button type="button" class="btn btn-sec" data-mb="vermapa">Ver no mapa</button>` : ""}</div>
-      <div class="mb-bl-l">${l.slice(0, 40).map((y) => `<div class="mb-bl-item"><span class="mb-dot" style="background:${COR[y.g]}"></span><span><b>${A.esc(A.nomeEmp(y.r))}</b><small>${A.esc(y.txt || ROT[y.status])}</small></span>${porque(y)}<button type="button" class="mb-link" data-cnpj="${A.esc(y.id)}">Abrir ficha</button></div>`).join("")}</div>
-      ${n > 40 ? `<p class="mb-vazio">Mostrando as 40 de maior prioridade. Veja todas no mapa.</p>` : ""}`;
-    el.querySelectorAll("[data-cnpj]").forEach((b) => (b.onclick = async () => { const y = l.find((z) => z.id === b.dataset.cnpj); if (!y) return; b.disabled = true; try { await A.abrirFicha(y.r); } finally { b.disabled = false; } }));
-    const vm = el.querySelector('[data-mb="vermapa"]'); if (vm) vm.onclick = () => { M.aba = "terr"; M.nivel = "CID"; M.uf = uf; M.cid = String(x.id); M.vista = null; desenhar(); };
+  function lista(l) {
+    return `<div class="tb3"><div class="tr3 cab"><span>Administradora</span><span>Dono</span><span>Telefone</span><span>Nível</span><span>Situação</span></div>${l.map((a) => { const s = A.sociosDe(a.r.cnpj_basico); return `<div class="tr3"><span><b>${esc(A.nomeEmp(a.r))}</b><small>${esc(A.titulo(a.r.bairro || ""))}</small></span><span>${s[0] ? esc(A.titulo(s[0].nome)) : '<span class="nada">Não informado</span>'}${s.length > 1 ? `<small>+${s.length - 1} sócio${s.length > 2 ? "s" : ""}</small>` : ""}</span><span>${esc(a.r.telefone1 || a.r.whatsapp || "–")}</span><span>${a.nv ? `<span class="nv2 ${a.nv}">${a.nv}</span>` : "–"}</span><span class="si ${SIT[a.g][1]}">${SIT[a.g][0]}</span></div>`; }).join("")}</div>`;
   }
 
   window.MapaBrasil = { montar, atualizar };
