@@ -851,3 +851,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - A ficha aberta pelo Mapeamento Brasil abre por cima da página. Ao fechar, a tela volta como estava: aba, estado, cidade, filtros e rolagem.
 - A página não é mais montada de novo a cada redesenho do sistema. A tela cheia fica fixa e só atualiza o que mudou, uma vez, quando muda o status de alguma administradora.
 - Mapa: contornos em canvas, uma única camada para as luzes e nenhum desfoque por cima do mapa. Busca com espera curta ao digitar e cartões fora da tela sem desenho.
+
+## v227 · Planejar claro e limpo
+
+- Mapa sem satélite: só o Brasil (malhas do IBGE) sobre fundo claro, com halo suave no contorno (`geo/br.json`). Estados e cidades em tons do azul do sistema conforme a quantidade de administradoras. Pontos: azul-marinho para nunca tentei, amarelo para tentei e verde para já falei.
+- Entrada da tela: abre em círculo a partir do botão da abertura, a barra desce, o mapa se aproxima e o painel chega em partes. Respeita "reduzir movimento".
+- Painel do Brasil: "Para onde a PRG vai agora?", faixa de números, fila (quando houver pedido) e lista de estados clicável. Layout mais espaçoso, com painel de 480px.
