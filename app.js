@@ -528,7 +528,7 @@
     if (m?.foco) app.querySelector(m.focoMarca ? ".topo.lateral .marca-topo" : `.topo.lateral .nav-item[data-view="${m.foco}"]`)?.focus({ preventScroll: true });
   }
   // nome de cada tela, para o botão "Voltar para ..." da ficha
-  const NOME_TELA = { inicio: "Início", meudia: "Meu dia", agenda: "Agenda", mapeamento: "Mapeamento", raiox: "Raio-X", regiao: "Região", listas: "Listas", concorrencia: "Concorrência", ligacao: "Na ligação", guia: "Guia do SDR", pordentro: "Por dentro da Adm", oportunidades: "Oportunidades", propostas: "Propostas", termos: "Termos de Adesão", relatorios: "Relatórios", indicadores: "Indicadores", vendas: "Vendas", clientes: "Clientes" };
+  const NOME_TELA = { inicio: "Início", meudia: "Meu dia", agenda: "Agenda", brasil: "Mapeamento Brasil", mapeamento: "Mapeamento", raiox: "Raio-X", regiao: "Região", listas: "Listas", concorrencia: "Concorrência", ligacao: "Na ligação", guia: "Guia do SDR", pordentro: "Por dentro da Adm", oportunidades: "Oportunidades", propostas: "Propostas", termos: "Termos de Adesão", relatorios: "Relatórios", indicadores: "Indicadores", vendas: "Vendas", clientes: "Clientes" };
   function render() {
     contaRedesenho++;
     S.mesmaTela = app.dataset.ultimaTela === S.view && !!app.querySelector("main") && !app.querySelector(".in-esqueleto");
@@ -605,12 +605,13 @@
     app.innerHTML = htmlLogado();
     guardarPedacos();
     if (S.view === "regiao") desenharMapa();
+    if (S.view === "brasil") montarBrasil();
   }
   // a tela logada: o topo e cada parte que pode mudar sozinha quando chegam dados ficam num "pedaço" (data-pedaco)
   function htmlLogado() {
     if (S.view !== "concorrencia") S.cc.abertura = false; // ao voltar para a Concorrência, a abertura toca de novo
     if ((S.view === "clientes" || S.view === "meudia") && !ehPos()) S.view = "inicio";
-    const tela = S.view === "inicio" ? telaInicio() : S.view === "mapeamento" ? telaMapeamento() : S.view === "raiox" ? telaRaioX() : S.view === "guia" ? telaGuia() : S.view === "ligacao" ? telaLigacao() : S.view === "pordentro" ? telaPorDentro() : S.view === "regiao" ? telaRegiao() : S.view === "listas" ? telaListas() : S.view === "adms" ? telaAdms() : S.view === "vendas" ? telaVendas() : S.view === "oportunidades" ? telaOportunidades() : S.view === "propostas" ? telaPropostas() : S.view === "termos" ? telaTermos() : S.view === "clientes" ? telaClientes() : S.view === "meudia" ? telaMeuDia() : S.view === "agenda" ? telaAgenda() : S.view === "relatorios" ? telaRelatorios() : S.view === "indicadores" ? telaIndicadores() : S.view === "concorrencia" ? telaConcorrencia() : telaEquipe();
+    const tela = S.view === "inicio" ? telaInicio() : S.view === "brasil" ? telaBrasil() : S.view === "mapeamento" ? telaMapeamento() : S.view === "raiox" ? telaRaioX() : S.view === "guia" ? telaGuia() : S.view === "ligacao" ? telaLigacao() : S.view === "pordentro" ? telaPorDentro() : S.view === "regiao" ? telaRegiao() : S.view === "listas" ? telaListas() : S.view === "adms" ? telaAdms() : S.view === "vendas" ? telaVendas() : S.view === "oportunidades" ? telaOportunidades() : S.view === "propostas" ? telaPropostas() : S.view === "termos" ? telaTermos() : S.view === "clientes" ? telaClientes() : S.view === "meudia" ? telaMeuDia() : S.view === "agenda" ? telaAgenda() : S.view === "relatorios" ? telaRelatorios() : S.view === "indicadores" ? telaIndicadores() : S.view === "concorrencia" ? telaConcorrencia() : telaEquipe();
     return `<div data-pedaco="topo" class="pedaco">${topo()}</div><main class="${S.view === "inicio" ? "main-inicio" : ""}">${S.view === "inicio" ? tela : `<div data-pedaco="faixa" class="pedaco">${faixaAgenda()}</div><div data-pedaco="tela" class="pedaco">${S.voltarAtivo && !(S.view === "adms" && S.lg.sel) ? '<div class="voltar-barra"><button type="button" class="fc-voltar" data-acao="voltar">← Voltar</button></div>' : ""}${tela}</div>`}</main>`;
   }
   const PEDACOS = new Map();
@@ -637,6 +638,7 @@
       n.classList.add("sem-entrada"); v.replaceWith(n); PEDACOS.set(k, html); trocou = true; contaPedaco++; if (k === "topo") trocouTopo = true;
     }
     sincronizarRota();
+    if (S.view === "brasil" && window.MapaBrasil) window.MapaBrasil.atualizar();
     if (!trocou) return;
     if (trocouTopo) devolverMenu(menu);
     devolverForm(g);
@@ -651,6 +653,7 @@
   const NAV_ICONE = {
     inicio: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
     agenda: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    brasil: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/>',
     mapeamento: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
     pordentro: '<path d="M4 21V5l8-2 8 2v16"/><path d="M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2"/>',
     ligacao: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
@@ -670,15 +673,15 @@
     indicadores: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     equipe: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
   };
-  const NAV_GRUPOS = [["Geral", ["inicio", "meudia", "agenda"]], ["Prospecção", ["mapeamento", "raiox", "regiao", "listas", "concorrencia", "ligacao", "guia", "pordentro"]], ["Carteira", ["adms", "clientes"]], ["Comercial", ["vendas", "oportunidades", "propostas", "termos"]], ["Análises", ["relatorios", "indicadores"]]];
+  const NAV_GRUPOS = [["Geral", ["inicio", "meudia", "agenda"]], ["Prospecção", ["brasil", "mapeamento", "raiox", "regiao", "listas", "concorrencia", "ligacao", "guia", "pordentro"]], ["Carteira", ["adms", "clientes"]], ["Comercial", ["vendas", "oportunidades", "propostas", "termos"]], ["Análises", ["relatorios", "indicadores"]]];
   const navIco = (k) => `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONE[k] || NAV_ICONE.inicio}</svg>`;
   function topo() {
     const nAg = S.ag?.carregado ? pendentesAgenda() : 0;
     if (!S.op.lista && !S.op.carregando && !S.op.erro && S.perfil?.aprovado) setTimeout(() => carregarOportunidades(true), 0);
     const nCc = S.cc.carregado ? S.cc.eventos.filter(brechaAtiva).length : 0;
     // [chave, nome, contador]
-    let nav = [["inicio", "Início"], ["agenda", "Agenda", nAg], ["mapeamento", "Mapeamento"], ["raiox", "Raio-X"], ["regiao", "Região"], ["listas", "Listas"], ["concorrencia", "Concorrência", nCc], ["ligacao", "Na ligação"], ["guia", "Guia do SDR"], ["pordentro", "Por dentro da Adm"], ["adms", "Administradoras"], ["vendas", "Vendas"], ["oportunidades", rotuloNavOp()], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
-    if (ehVendedor()) nav = nav.filter(([k]) => !["mapeamento", "regiao", "listas"].includes(k));
+    let nav = [["inicio", "Início"], ["agenda", "Agenda", nAg], ["brasil", "Mapeamento Brasil"], ["mapeamento", "Mapeamento"], ["raiox", "Raio-X"], ["regiao", "Região"], ["listas", "Listas"], ["concorrencia", "Concorrência", nCc], ["ligacao", "Na ligação"], ["guia", "Guia do SDR"], ["pordentro", "Por dentro da Adm"], ["adms", "Administradoras"], ["vendas", "Vendas"], ["oportunidades", rotuloNavOp()], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"]];
+    if (ehVendedor()) nav = nav.filter(([k]) => !["brasil", "mapeamento", "regiao", "listas"].includes(k));
     if (ehPos()) { nav.push(["clientes", "Clientes"], ["meudia", "Meu dia"]); nav = nav.filter(([k]) => ["inicio", "meudia", "agenda", "clientes", "vendas", "adms", "relatorios", "ligacao", "guia", "pordentro"].includes(k)); }
     if (ehGestor()) nav = [["inicio", "Início"], ["agenda", "Agenda do time", nAg], ["oportunidades", "Oportunidades"], ["propostas", "Propostas"], ["termos", "Termos de Adesão"], ["relatorios", "Relatórios"], ["indicadores", "Indicadores"], ["ligacao", "Na ligação"], ["guia", "Guia do SDR"], ["pordentro", "Por dentro da Adm"]];
     const item = ([k, l, n]) => `<button type="button" class="nav-item" data-acao="ir" data-view="${k}" data-nome="${esc(l)}" ${k === "agenda" ? 'id="nav-agenda"' : ""} ${S.view === k ? 'aria-current="page"' : ""}>${navIco(k)}<span class="nav-rot">${l}</span>${n ? `<span class="contador"${n > 99 ? ' data-mini="99+"' : ""}>${fmtN(n)}</span>` : ""}</button>`;
@@ -1020,6 +1023,34 @@
     html += `<p class="t12 fraco" style="margin:-8px 0 0">${R.carregando ? "Procurando empresas em volta…" : `${fmtN(lista.length)} ${lista.length === 1 ? "empresa" : "empresas"} até ${R.raio < 1 ? R.raio * 1000 + " m" : R.raio + " km"}. A posição vem do endereço da Receita: quando a rua é longa, o ponto pode ficar algumas quadras deslocado.`}</p>`;
     html += `<div class="linha-flex" style="justify-content:flex-end"><button type="button" class="btn btn-sec" data-acao="exportar-regiao" ${lista.length ? "" : "disabled"}>${ICONE.excel} Exportar Excel</button></div>`;
     return html + listaHtml(lista, R.dist) + (S.selRow ? gaveta(painelHtml(), "fechar-painel") : "");
+  }
+
+  /* ---- Mapeamento Brasil (brasil.js): o app só entrega a moldura e as funções; a página desenha o resto */
+  function telaBrasil() {
+    if (ehVendedor() || ehPos() || ehGestor()) { S.view = "inicio"; return telaInicio(); }
+    return `<div class="cabeca"><div class="pilha" style="gap:4px"><h1>Mapeamento Brasil</h1><p class="fraco" style="margin:0">Onde você já prospectou e o que falta, do Brasil até cada administradora. Conta só quem tem canal de contato.</p></div></div><div id="mb-raiz" class="mb-raiz"></div>`;
+  }
+  function mapaBaseEm(m) {
+    const reserva = () => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
+    mapaVetor().then((ok) => {
+      if (!m._container || !document.body.contains(m._container)) return;
+      if (!ok) return reserva();
+      try { L.maplibreGL({ style: "https://tiles.openfreemap.org/styles/liberty", attribution: MAPA_ATRIB }).addTo(m); }
+      catch (e) { console.warn(e); reserva(); }
+    });
+  }
+  function montarBrasil() {
+    const el = $("#mb-raiz"); if (!el || !window.MapaBrasil) return;
+    window.MapaBrasil.montar(el, {
+      sb, esc, fmtN, titulo, nomeEmp, toast, ufNome, sistemaDe, tudo,
+      statusPorCnpj: pxPorCnpj,
+      garantirLig: async () => { if (S.lg.dono && S.lg.dono !== S.user.id) { S.lg.dono = null; S.lg.carregado = false; } if (!S.lg.carregado) await carregarLig(); },
+      socios: (basicos) => carregarSocios(basicos.filter(Boolean)),
+      sociosDe: (b) => S.socios.get(b) || [],
+      abrirFicha: (r) => abrirFichaDaEmpresa(r),
+      exportar: (lista, nome) => exportar(lista, nome),
+      mapaBase: mapaBaseEm,
+    });
   }
 
   let mapa = null, camada = null;
@@ -10452,7 +10483,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     }, 250);
   });
 
-  const VIEWS = ["inicio", "meudia", "raiox", "ligacao", "guia", "pordentro", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "termos", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
+  const VIEWS = ["inicio", "meudia", "brasil", "raiox", "ligacao", "guia", "pordentro", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "termos", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
   const ROTA = {
     agenda: {
       aba: [() => (S.ae.aba && S.ae.aba !== aeAbaPadrao() ? S.ae.aba : null), (v) => { if (v === "minha" || v === "equipe") S.ae.aba = v; }],
