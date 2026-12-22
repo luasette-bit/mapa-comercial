@@ -898,3 +898,12 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Clicar na linha mostra por quem pedir (responsável da ficha ou sócio-administrador), plano B, sistema e como foi descoberto, um assunto e a frase de abertura. "Abrir ficha" e "Registrar contato" continuam.
 - Etapa "Indisponível" com registro conta como "Tentei, não falei", e não mais "Nunca tentei".
 - Cidades: nova ordem "Mais fortes" (padrão) e quantidade de fortes no cartão.
+
+## v234 · Todos os estados, mapear com um clique
+
+- Prospecções novas: botão **Todos os estados** abre os 27 em cartões. Os que têm administradoras mostram fortes e empresas (tabela `estados_forca`, atualizada quando alguém abre o estado). Nos outros, o clique já mapeia, começando pela capital (`UF_CAPITAL`).
+- O trabalho (`pxTrabalhar`): acha as empresas da cidade, busca CNPJ, donos e telefones na Receita, abre os sites para achar sistema e WhatsApp, e a lista se reordena sozinha. Barra de progresso com **Parar**. Dá para usar o sistema enquanto isso, sem fechar a aba.
+- Abaixo da lista: mapear outra cidade ou o estado inteiro (pede confirmação com o número de cidades).
+- Ordem da página: estados, cidades, lista das administradoras, mapear mais, resumo do estado e cartões das cidades.
+- A fonte ainda é a lista pública por atividade. Quando houver a chave do Google, só muda a origem dentro do mesmo clique.
+- `mapearCidade` não redesenha mais a tela inteira quando se está fora de Mapeamento.

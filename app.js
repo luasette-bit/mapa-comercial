@@ -1469,12 +1469,13 @@
     await sb.from("cidades_buscadas").upsert(linha, { onConflict: "uf,nome" });
   }
 
+  const desenharMapear = () => { if (S.view === "mapeamento") render(); else pxTrabTela(); };
   async function mapearCidade(cidade, lote = false) {
     cidade = cidade.trim().replace(/\s+/g, " ");
     if (cidade.length < 2) { toast("Digite o nome da cidade."); return; }
     if (!lote && S.mapeando) { toast("Espere o mapeamento atual terminar."); return; }
     const uf = S.uf;
-    S.mapeando = { etapa: `Procurando administradoras em ${cidade}/${uf}…`, feitas: 0, total: 0, detalhe: "", cidade }; S.msg = ""; S.erro = ""; render();
+    S.mapeando = { etapa: `Procurando administradoras em ${cidade}/${uf}…`, feitas: 0, total: 0, detalhe: "", cidade }; S.msg = ""; S.erro = ""; desenharMapear();
     try {
       const cnpjs = []; let pagina = 1;
       for (;;) {
@@ -1485,7 +1486,7 @@
         if (r.erro === "faca_login") throw new Error("Sua sessão expirou. Saia e entre de novo.");
         if (r.erro) throw new Error("A busca falhou agora. Tente de novo em alguns minutos.");
         cnpjs.push(...(r.empresas || []).map((e) => e.cnpj));
-        S.mapeando.detalhe = `${fmtN(cnpjs.length)} de ${fmtN(r.total)} empresas do ramo encontradas`; render();
+        S.mapeando.detalhe = `${fmtN(cnpjs.length)} de ${fmtN(r.total)} empresas do ramo encontradas`; desenharMapear();
         if (!r.proxima) break; pagina = r.proxima;
       }
       if (!cnpjs.length) { await registrarBusca(uf, cidade, 0); if (lote) return { gravadas: 0 }; throw new Error(`Nenhuma empresa do ramo registrada em ${cidade}/${uf}.`); }
@@ -1494,7 +1495,7 @@
       // levas de 15 empresas, duas ao mesmo tempo
       const fila = chunk([...new Set(cnpjs)], 15);
       S.mapeando.etapa = `Buscando CNPJ, sócios e contatos na Receita…`;
-      const mostrar = () => { S.mapeando.detalhe = `${fmtN(S.mapeando.feitas)} de ${fmtN(cnpjs.length)} empresas consultadas · ${fmtN(tot.gravadas)} guardadas no mapeamento`; render(); };
+      const mostrar = () => { S.mapeando.detalhe = `${fmtN(S.mapeando.feitas)} de ${fmtN(cnpjs.length)} empresas consultadas · ${fmtN(tot.gravadas)} guardadas no mapeamento`; desenharMapear(); };
       mostrar();
       await Promise.all([0, 1].map(async () => {
         while (fila.length) {
@@ -2493,14 +2494,10 @@
     const P = S.px, L = S.lg;
     if (!P.uf) P.uf = S.uf || "SP";
     if (P.ufCarregada !== P.uf && P.carregando !== P.uf && !P.erro) pxCarregar(P.uf);
-    const ufs = [...new Set([...(P.ufs || []), P.uf])].sort();
-    const topo = `<div class="px-estado">
-      <label class="px-busca-uf"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="px-uf" list="px-ufs" autocomplete="off" placeholder="Escreva o estado" value="${esc(ufNome(P.uf))}" aria-label="Estado"><datalist id="px-ufs">${UFS.map((u) => `<option value="${esc(u[1])}">`).join("")}</datalist></label>
-      <div class="px-ufs">${ufs.map((u) => `<button type="button" class="px-uf ${u === P.uf ? "on" : ""}" data-acao="px-uf" data-v="${u}">${u}${u === P.uf && P.rows && P.ufCarregada === u ? ` <small>${fmtN(P.rows.length)}</small>` : ""}</button>`).join("")}</div></div>`;
+    const topo = pxEstadosHtml() + `<div id="px-trab">${pxTrabHtml()}</div>`;
     if (P.erro) return topo + `<div class="cartao vazio">${esc(P.erro)} <button type="button" class="btn btn-sec" data-acao="px-recarregar">Tentar de novo</button></div>`;
     if (P.ufCarregada !== P.uf || !L.carregado) return topo + `<div class="cartao vazio">Carregando as administradoras de ${esc(ufNome(P.uf))}…</div>`;
-    if (!P.rows.length) return topo + `<div class="cartao vazio"><b>${esc(ufNome(P.uf))} ainda não foi mapeado.</b><br>Vá em Mapeamento, escolha ${esc(P.uf)} e clique em <b>Mapear o estado inteiro</b>. Depois as administradoras aparecem aqui, separadas por cidade. <button type="button" class="btn btn-primario" data-acao="px-ir-mapear">Ir para o Mapeamento</button></div>`;
+    if (!P.rows.length) return topo + (P.trab?.uf === P.uf ? `<div class="cartao vazio">As administradoras aparecem aqui assim que a primeira cidade terminar.</div>` : `<div class="cartao vazio pe-vazio"><b>${esc(ufNome(P.uf))} ainda não foi mapeado.</b><p>O sistema começa por ${esc(UF_CAPITAL[P.uf])}: acha as administradoras, traz CNPJ, donos, telefones e o sistema que usam, e já põe as fortes no topo.</p><button type="button" class="btn btn-primario" data-acao="px-mapear-uf" data-v="${P.uf}" ${S.mapeando ? "disabled" : ""}>Mapear ${esc(ufNome(P.uf))} agora</button></div>`);
     const D = pxDados();
     const falou = D.soma.falei + D.soma.demo + D.soma.nao, tent = falou + D.soma.tentei, comec = D.cidades.filter((c) => c.c.nunca < c.n).length;
     const visor = `<section class="px-visor" aria-label="Resumo da prospecção em ${esc(ufNome(P.uf))}">
@@ -2510,12 +2507,119 @@
       <div class="px-nums"><button type="button" class="${P.foco === "tentou" ? "on" : ""}" data-acao="px-foco" data-v="tentou" aria-pressed="${P.foco === "tentou"}" ${tent ? "" : "disabled"}><b>${fmtN(tent)}</b><span>já tentei contato</span></button><div><b>${fmtN(D.soma.nunca)}</b><span>nunca tentei</span></div><button type="button" class="${P.foco === "demo" ? "on" : ""}" data-acao="px-foco" data-v="demo" aria-pressed="${P.foco === "demo"}" ${D.soma.demo ? "" : "disabled"}><b>${fmtN(D.soma.demo)}</b><span>viraram demo</span></button><button type="button" class="${P.foco === "cidades" ? "on" : ""}" data-acao="px-foco" data-v="cidades" aria-pressed="${P.foco === "cidades"}" ${comec ? "" : "disabled"}><b>${fmtN(comec)} de ${fmtN(D.cidades.length)}</b><span>cidades começadas</span></button></div></section>`;
     if (P.cidade && !D.cidades.some((c) => c.k === P.cidade)) P.cidade = null;
     if (!P.cidade) P.cidade = [...D.cidades].sort((a, b) => b.g.f - a.g.f || b.n - a.n)[0]?.k || null;
-    return topo + visor + `<div class="px-sec"><h2>Cidades de ${esc(ufNome(P.uf))}</h2><span class="t13 fraco">${fmtN(D.cidades.length)} ${D.cidades.length === 1 ? "cidade" : "cidades"} com administradoras</span>
+    pxGuardarEstado(D);
+    return topo + `<div class="pe-cids" id="px-cidbar">${pxCidbarHtml(D)}</div>
+      <section class="cartao px-lista" id="px-lista" aria-label="Administradoras da cidade">${pxListaHtml(D)}</section>
+      ${pxMaisCidadesHtml(D)}
+      <div class="px-sec"><h2>Resumo do estado</h2></div>` + visor + `<div class="px-sec" id="px-sec-cid"><h2>Cidades de ${esc(ufNome(P.uf))}</h2><span class="t13 fraco">${fmtN(D.cidades.length)} ${D.cidades.length === 1 ? "cidade" : "cidades"} com administradoras</span>
         <input class="input px-cbusca" id="px-cbusca" type="search" placeholder="Buscar cidade" autocomplete="off" value="${esc(P.buscaCid)}">
         <div class="px-ord" role="group" aria-label="Ordenar cidades"><span>Ordenar:</span>${[["fortes", "Mais fortes"], ["mais", "Mais empresas"], ["menos", "Menos trabalhadas"], ["az", "A a Z"]].map(([v, t]) => `<button type="button" data-acao="px-ordem" data-v="${v}" aria-pressed="${P.ordem === v}">${t}</button>`).join("")}</div></div>
-      <div id="px-cidades">${pxCidadesHtml(D)}</div>
-      <section class="cartao px-lista" id="px-lista" aria-label="Administradoras da cidade">${pxListaHtml(D)}</section>`;
+      <div id="px-cidades">${pxCidadesHtml(D)}</div>`;
   }
+  /* ---- v234: escolher qualquer estado; sem administradoras, o clique já manda mapear */
+  const UF_CAPITAL = { AC: "Rio Branco", AL: "Maceió", AM: "Manaus", AP: "Macapá", BA: "Salvador", CE: "Fortaleza", DF: "Brasília", ES: "Vitória", GO: "Goiânia", MA: "São Luís", MG: "Belo Horizonte", MS: "Campo Grande", MT: "Cuiabá", PA: "Belém", PB: "João Pessoa", PE: "Recife", PI: "Teresina", PR: "Curitiba", RJ: "Rio de Janeiro", RN: "Natal", RO: "Porto Velho", RR: "Boa Vista", RS: "Porto Alegre", SC: "Florianópolis", SE: "Aracaju", SP: "São Paulo", TO: "Palmas" };
+  function pxCarregarEstados() {
+    const P = S.px; if (P.estados || P.estadosIndo) return; P.estadosIndo = true;
+    sb.from("estados_forca").select("uf,empresas,fortes,avaliar").then(({ data }) => { P.estados = new Map((data || []).map((x) => [x.uf, x])); if (S.view === "adms" && P.aba === "prosp") { const e = $("#px-estados"); if (e) e.outerHTML = pxEstadosHtml(); } }, () => {}).finally(() => { P.estadosIndo = false; });
+  }
+  // guarda o resumo do estado aberto (só quando mudou)
+  function pxGuardarEstado(D) {
+    const P = S.px; if (!P.estados || P.ufCarregada !== P.uf || !D.total) return;
+    const n = { uf: P.uf, empresas: D.total, fortes: D.cidades.reduce((t, c) => t + c.g.f, 0), avaliar: D.cidades.reduce((t, c) => t + c.g.o, 0) }, a = P.estados.get(P.uf);
+    if (a && a.empresas === n.empresas && a.fortes === n.fortes && a.avaliar === n.avaliar) return;
+    P.estados.set(P.uf, n); setTimeout(() => { const e = $("#px-estados"); if (e) e.outerHTML = pxEstadosHtml(); }, 0);
+    sb.from("estados_forca").upsert({ ...n, atualizado_em: new Date().toISOString() }, { onConflict: "uf" }).then(({ error }) => { if (error) console.warn(error); }, () => {});
+  }
+  function pxEstadosHtml() {
+    const P = S.px; pxCarregarEstados();
+    const E = P.estados || new Map(), com = [...E.values()].filter((x) => x.empresas).sort((a, b) => b.fortes - a.fortes || b.empresas - a.empresas);
+    const perto = com.slice(0, 6).map((x) => x.uf); if (!perto.includes(P.uf)) perto.unshift(P.uf);
+    const pilula = (u) => { const x = E.get(u); return `<button type="button" class="px-uf ${u === P.uf ? "on" : ""}" data-acao="px-uf" data-v="${u}" aria-pressed="${u === P.uf}">${esc(ufNome(u))}${x ? ` <small>${fmtN(x.fortes)} ${x.fortes === 1 ? "forte" : "fortes"}</small>` : ""}</button>`; };
+    const cartao = ([u, nome]) => { const x = E.get(u), tem = x && x.empresas, indo = P.trab?.uf === u; return `<button type="button" class="pe-uf ${tem ? "" : "novo"} ${u === P.uf ? "on" : ""}" data-acao="${tem || indo ? "px-uf" : "px-mapear-uf"}" data-v="${u}" ${!tem && !indo && S.mapeando ? "disabled" : ""}><b>${esc(nome)}</b><span>${indo ? "Mapeando agora…" : tem ? `${fmtN(x.fortes)} ${x.fortes === 1 ? "forte" : "fortes"} · ${fmtN(x.empresas)} ${x.empresas === 1 ? "empresa" : "empresas"}` : "Clique para mapear"}</span></button>`; };
+    const tem = UFS.filter(([u]) => E.get(u)?.empresas).sort((a, b) => E.get(b[0]).fortes - E.get(a[0]).fortes || E.get(b[0]).empresas - E.get(a[0]).empresas), sem = UFS.filter(([u]) => !E.get(u)?.empresas);
+    return `<div id="px-estados" class="pe"><div class="px-ufs"><button type="button" class="pe-todos" data-acao="px-ufmenu" aria-expanded="${!!P.ufMenu}" aria-controls="pe-menu">${ICONE.pin} ${P.ufMenu ? "Fechar estados" : "Todos os estados"}</button>${perto.map(pilula).join("")}</div>
+      ${P.ufMenu ? `<div class="cartao pe-menu" id="pe-menu">${P.estados ? `<h3>Já têm administradoras</h3><div class="pe-grade">${tem.map(cartao).join("")}</div>${sem.length ? `<h3>Ainda não mapeados</h3><p class="fraco t13">Clique e o sistema começa pela capital: acha as administradoras, os donos, os telefones e o sistema que usam.</p><div class="pe-grade">${sem.map(cartao).join("")}</div>` : ""}` : `<div class="vazio">Carregando os estados…</div>`}</div>` : ""}</div>`;
+  }
+  function pxCidbarHtml(D) {
+    const P = S.px, l = [...D.cidades].sort((a, b) => b.g.f - a.g.f || b.g.o - a.g.o || b.n - a.n), m = l.slice(0, 7), sel = D.cidades.find((c) => c.k === P.cidade);
+    if (sel && !m.includes(sel)) m[m.length - 1] = sel;
+    return `<span class="pe-rot">Cidade</span>${m.map((c) => `<button type="button" class="pe-cid ${c.k === P.cidade ? "on" : ""}" data-acao="px-cid" data-v="${esc(c.k)}" aria-pressed="${c.k === P.cidade}">${esc(c.nome)} <small>${fmtN(c.g.f)}</small></button>`).join("")}${l.length > m.length ? `<button type="button" class="pe-mais" data-acao="px-ver-cidades">Ver as ${fmtN(l.length)} cidades ↓</button>` : ""}`;
+  }
+  // mapear mais: uma cidade escolhida ou o estado inteiro
+  function pxMaisCidadesHtml() {
+    const P = S.px, feitas = P.feitas?.uf === P.uf ? P.feitas.set : null, todas = IBGE.get(P.uf) || [];
+    if (P.feitas?.uf !== P.uf && P.feitasIndo !== P.uf) { P.feitasIndo = P.uf; const u = P.uf; sb.from("cidades_buscadas").select("nome,qtd").eq("uf", u).order("nome").limit(1000).then(({ data }) => { P.feitasIndo = null; if (P.uf !== u) return; P.feitas = { uf: u, set: new Set((data || []).map((x) => norm(x.nome))) }; const e = $("#pe-mapear"); if (e && !e.contains(document.activeElement)) e.outerHTML = pxMaisCidadesHtml(); }, () => { P.feitasIndo = null; }); }
+    if (!todas.length || !feitas) return `<section class="cartao pe-mapear" id="pe-mapear"></section>`;
+    const faltam = todas.filter((c) => !feitas.has(norm(c.nome))); if (!faltam.length) return `<section class="cartao pe-mapear" id="pe-mapear"><p>Todas as cidades de ${esc(ufNome(P.uf))} já foram procuradas.</p></section>`;
+    const des = S.mapeando ? "disabled" : "";
+    return `<section class="cartao pe-mapear" id="pe-mapear"><div><h3>Quer mais administradoras deste estado?</h3><p>${faltam.length === 1 ? "Falta procurar em 1 cidade" : `Faltam ${fmtN(faltam.length)} cidades`} deste estado.</p></div>
+      <form data-acao="px-mapear-cidade"><input class="input" id="pe-cidade" list="pe-cidades" placeholder="Escreva a cidade" autocomplete="off" aria-label="Cidade para mapear" ${des}><datalist id="pe-cidades">${faltam.map((c) => `<option value="${esc(c.nome)}">`).join("")}</datalist><button type="submit" class="btn btn-primario" ${des}>Mapear cidade</button><button type="button" class="btn btn-sec" data-acao="px-mapear-tudo" ${des}>Mapear o estado inteiro</button></form></section>`;
+  }
+  /* o trabalho: procura cada cidade, grava, abre os sites para achar o sistema e atualiza a lista. Uma aba só, com botão de parar. */
+  async function pxTrabalhar(uf, cidades) {
+    const P = S.px; if (S.mapeando || P.trab) { toast("Espere o mapeamento atual terminar."); return; }
+    const T = P.trab = { uf, fase: "cidades", i: 0, n: cidades.length, cidade: cidades[0], empresas: 0, falhas: [], parar: false, sites: 0, sitesN: 0 };
+    P.fim = null; P.ufMenu = false; S.uf = uf; S.mapeando = { etapa: "", feitas: 0, total: 0, detalhe: "", cidade: cidades[0] };
+    if (P.uf !== uf) pxEscolherUf(uf); else render();
+    window.scrollTo(0, 0);
+    let erro = "";
+    try {
+      await cidadesIbge(uf);
+      for (const c of cidades) {
+        if (T.parar || !S.user) break;
+        T.i++; T.cidade = c; S.uf = uf;
+        const r = await mapearCidade(c, true); T.empresas += r?.gravadas || 0; if (r?.falhou) T.falhas.push(c); else if (P.feitas?.uf === uf) P.feitas.set.add(norm(c));
+        if (r?.gravadas && P.uf === uf) { if (T.i === 1 && !P.rows?.length) P.cidade = null; await pxRecarregarUf(uf); if (T.i === 1 && P.uf === uf) { P.cidade = norm(c); pxParcialCuidado(); } }
+      }
+      T.fase = "sites"; let voltas = 0;
+      while (!T.parar && S.user && voltas++ < 40) {
+        const { data: fila, error } = await sb.rpc("sem_sistema", { p_uf: uf, p_limite: 1000 }); if (error) throw error; if (!fila?.length) break;
+        T.sitesN = T.sites + fila.length; pxTrabTela();
+        const partes = chunk(fila.map((x) => x.cnpj), 8); let ok = 0, ult = Date.now();
+        await Promise.all([0, 1, 2].map(async () => { while (partes.length && !T.parar && S.user) {
+          const parte = partes.shift(), r = await chamar(FUNCAO, { acao: "sistema", cnpjs: parte }), por = new Map((r.resultados || []).map((x) => [x.cnpj, x])); ok += por.size; T.sites += parte.length;
+          if (P.uf === uf) for (const row of P.rows || []) { const x = por.get(row.cnpj); if (x) Object.assign(row, { site: x.site, site_situacao: x.site_situacao, sistema: x.sistema, sistema_prova: x.sistema_prova, whatsapp: x.whatsapp || row.whatsapp, sistema_pista: x.sistema_pista || null, sistema_pista_url: x.sistema_pista_url || null, sistema_em: new Date().toISOString() }); }
+          pxTrabTela(); if (Date.now() - ult > 8000) { ult = Date.now(); pxParcialCuidado(); }
+        } }));
+        if (!ok) break; // nenhuma resposta: não insiste para sempre
+      }
+    } catch (e) { console.error(e); erro = "A conexão caiu no meio. O que já foi achado está guardado; clique em mapear de novo para continuar."; }
+    P.fim = { uf, cidades: T.i, n: T.n, empresas: T.empresas, falhas: T.falhas, parou: T.parar, erro }; P.trab = null; S.mapeando = null; P.feitas = null;
+    if (P.uf === uf) await pxRecarregarUf(uf).catch(() => {});
+    if (S.view === "adms" && P.aba === "prosp") { if (S.lg.sel || app.contains(document.activeElement) && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) { pxTrabTela(); pxParcialCuidado(); } else render(); }
+    localizarPendentes(uf);
+  }
+  async function pxRecarregarUf(uf) {
+    const P = S.px, tinha = !!P.rows?.length;
+    const rows = await tudo(() => sb.from("mapa").select(COLS).eq("uf", uf).eq("removido", false).neq("referencia_receita", "exemplo").eq("situacao", "ATIVA").order("nota", { ascending: false }).order("cnpj"), "px-" + uf);
+    if (P.uf !== uf) return; P.rows = rows; P.ufCarregada = uf;
+    if (S.view !== "adms" || P.aba !== "prosp") return; if (tinha) pxParcialCuidado(); else if (!S.lg.sel) render();
+  }
+  // redesenha a lista sem tirar o cursor de quem está pesquisando
+  function pxParcialCuidado() {
+    if (S.view !== "adms" || S.px.aba !== "prosp" || !$("#px-lista")) return;
+    const el = document.activeElement, id = el?.id, pos = el?.selectionStart; pxParcial();
+    if (id === "px-abusca") { const n = $("#px-abusca"); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(pos, pos); } catch { /* */ } } }
+  }
+  function pxTrabHtml() {
+    const P = S.px, T = P.trab;
+    if (T) {
+      const m = S.mapeando || {}, sites = T.fase === "sites", f = sites ? (T.sitesN ? T.sites / T.sitesN : .02) : (T.i - 1 + (m.total ? Math.min(1, m.feitas / m.total) : .05)) / T.n;
+      return `<section class="pe-trab" aria-live="polite"><div class="pe-trab-l"><b>${sites ? `${esc(ufNome(T.uf))}: conferindo os sites e o sistema que usam` : `Mapeando ${esc(T.cidade)}${T.n > 1 ? ` · cidade ${fmtN(Math.max(1, T.i))} de ${fmtN(T.n)}` : ""}`}</b><button type="button" class="pe-parar" data-acao="px-parar" ${T.parar ? "disabled" : ""}>${T.parar ? "Parando…" : "Parar"}</button></div>
+        <div class="pe-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.min(1, Math.max(0, f)) * 100)}"><i style="width:${Math.max(2, Math.min(100, f * 100))}%"></i></div>
+        <p>${sites ? `${fmtN(Math.min(T.sites, T.sitesN))} de ${fmtN(T.sitesN)} empresas conferidas. As fortes vão subindo na lista.` : esc(m.detalhe || "Procurando as empresas da cidade…")} Pode usar o sistema, só não feche esta aba.</p></section>`;
+    }
+    const F = P.fim; if (!F || F.uf !== P.uf) return "";
+    return `<section class="pe-trab pe-fim"><div class="pe-trab-l"><b>${F.erro ? "O mapeamento parou" : F.parou ? "Mapeamento parado" : `${esc(ufNome(F.uf))} pronto`}</b><button type="button" class="pe-parar" data-acao="px-fim-ok">Fechar</button></div><p>${F.erro ? esc(F.erro) : `${fmtN(F.empresas)} empresas encontradas em ${F.cidades === 1 ? "1 cidade" : `${fmtN(F.cidades)} cidades`}, já em ordem de força.`}${F.falhas.length ? ` A busca não respondeu em: ${esc(F.falhas.slice(0, 6).join(", "))}${F.falhas.length > 6 ? ` e mais ${fmtN(F.falhas.length - 6)}` : ""}. Tente de novo mais tarde.` : ""}</p></section>`;
+  }
+  function pxTrabTela() { if (S.view !== "adms" || S.px.aba !== "prosp") return; const e = $("#px-trab"); if (e) e.innerHTML = pxTrabHtml(); }
+  window.addEventListener("beforeunload", (ev) => { if (S.px.trab) { ev.preventDefault(); ev.returnValue = ""; } });
+  app.addEventListener("submit", (ev) => {
+    if (ev.target.dataset.acao !== "px-mapear-cidade") return; ev.preventDefault();
+    const uf = S.px.uf, v = norm($("#pe-cidade").value), c = (IBGE.get(uf) || []).find((x) => norm(x.nome) === v);
+    if (!c) { toast(v ? "Não achei essa cidade no estado. Escolha uma da lista." : "Escreva o nome da cidade."); return; }
+    pxTrabalhar(uf, [c.nome]); window.scrollTo({ top: 0, behavior: "smooth" });
+  });
   function pxCidadesHtml(D) {
     const P = S.px; let l = [...D.cidades];
     if (P.buscaCid) { const q = norm(P.buscaCid); l = l.filter((c) => norm(c.nome).includes(q)); }
@@ -2670,6 +2774,7 @@
   // só redesenha o pedaço que mudou, para não perder o que está sendo digitado
   function pxParcial(qual) {
     const D = pxDados();
+    { const el = $("#px-cidbar"); if (el) el.innerHTML = pxCidbarHtml(D); }
     if (qual !== "lista") { const el = $("#px-cidades"); if (el) el.innerHTML = pxCidadesHtml(D); }
     if (qual !== "cidades") { const el = $("#px-lista"); if (el) el.innerHTML = pxListaHtml(D); }
   }
@@ -2683,7 +2788,18 @@
     const P = S.px, v = b.dataset.v;
     switch (b.dataset.acao) {
       case "px-aba": P.aba = v; pxGuardar(); render(); break;
-      case "px-uf": pxEscolherUf(v); break;
+      case "px-uf": P.ufMenu = false; if (v === P.uf) render(); else pxEscolherUf(v); break;
+      case "px-ufmenu": { P.ufMenu = !P.ufMenu; const e = $("#px-estados"); if (e) e.outerHTML = pxEstadosHtml(); $(".pe-todos")?.focus({ preventScroll: true }); break; }
+      case "px-mapear-uf": await pxTrabalhar(v, [UF_CAPITAL[v]]); break;
+      case "px-mapear-tudo": {
+        const uf = P.uf, cap = norm(UF_CAPITAL[uf]), feitas = P.feitas?.uf === uf ? P.feitas.set : new Set(), l = (IBGE.get(uf) || []).map((x) => x.nome).filter((x) => !feitas.has(norm(x))).sort((x, y) => (norm(y) === cap) - (norm(x) === cap));
+        if (!l.length) { toast("Todas as cidades deste estado já foram procuradas."); break; }
+        if (!b.dataset.certeza) { b.dataset.certeza = "1"; b.textContent = `Confirmar: ${fmtN(l.length)} ${l.length === 1 ? "cidade" : "cidades"}`; break; }
+        window.scrollTo({ top: 0, behavior: "smooth" }); await pxTrabalhar(uf, l); break;
+      }
+      case "px-parar": if (P.trab) { P.trab.parar = true; pxTrabTela(); } break;
+      case "px-fim-ok": P.fim = null; pxTrabTela(); break;
+      case "px-ver-cidades": $("#px-sec-cid")?.scrollIntoView({ behavior: "smooth", block: "start" }); break;
       case "px-recarregar": P.erro = ""; P.ufCarregada = null; render(); break;
       case "px-ir-mapear": S.uf = P.uf; S.cidade = null; S.cidadeId = null; S.sel = null; S.selRow = null; salvarPreferencias(); irPara("mapeamento"); carregarMapeamento(); break;
       case "px-foco": P.foco = P.foco === v ? null : v; P.busca = ""; render(); if (P.foco) (P.foco === "cidades" ? $("#px-cidades") : $("#px-lista"))?.scrollIntoView({ behavior: "smooth", block: "start" }); break;

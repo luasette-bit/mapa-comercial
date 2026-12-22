@@ -28,7 +28,7 @@
   }
   const cacheRow = new WeakMap();
   function base(r, lugar, api) {
-    const marca = `${r.sistema_status || ""}|${r.sistema_marcado || ""}|${r.tel_status || ""}`;
+    const marca = [r.sistema_status, r.sistema_marcado, r.tel_status, r.site, r.site_situacao, r.sistema, r.sistema_pista].join("|");
     const g = cacheRow.get(r); if (g && g.marca === marca) return g;
     const nm = na(`${r.nome_fantasia || ""} ${r.razao_social || ""}`), dela = siteDela(r, lugar);
     const sis = api.sistema(r);
