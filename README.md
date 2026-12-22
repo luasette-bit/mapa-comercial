@@ -887,3 +887,14 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Importar: você escolhe o arquivo e aparece um resumo (novas, já existentes e as que precisam de decisão) com o botão Importar. Antes do resumo, a conferência continua rodando por trás.
 - A lista mostra só as administradoras que vieram dos mapeamentos (`empresas.lote_id`, pela função `mapeadas()`), separadas por cidade: nome, bairro, CNPJ, situação, donos, telefones e botões de Ligar, WhatsApp, E-mail, Site e Abrir ficha. O mapeamento antigo do sistema não aparece nesta página (continua no resto do sistema).
 - Planejar mapeamento continua num botão, também só com o que foi mapeado.
+
+## v233 · Prospecções em ordem de força
+
+- Administradoras › Prospecções novas: a cidade aparece em três abas, **Fortes**, **Para avaliar** e **Fora da fila** (com o motivo). Vale para todas as cidades mapeadas. As contas ficam em `forca.js` e nada é gravado no banco.
+- Pontos: site próprio no ar 25, sistema conhecido 20, idade 8/15/20 (5, 10 e 20 anos), porte 10/15, telefone fixo 10, WhatsApp 5, mais de um CNPJ 5, carteira 5 (50 ou mais) ou 25 (100 ou mais). Forte: 55 pontos ou mais, com site, sistema, porte maior ou carteira de 100 ou mais. Modelo: Comsind (BH).
+- CNPJs do mesmo site ou da mesma raiz viram uma linha só. O site só conta se o endereço parecer com o nome da empresa (o e-mail da Receita muitas vezes é do contador).
+- Fora da fila: sem sinal de condomínio, recém-aberta sem site, só síndico profissional, sem contato ou já cliente da PRG.
+- Ficha sem CNPJ é ligada pelo nome, quando só existe uma empresa com aquele nome na cidade. Só na tela: o botão abre a ficha que já existe, sem criar outra.
+- Clicar na linha mostra por quem pedir (responsável da ficha ou sócio-administrador), plano B, sistema e como foi descoberto, um assunto e a frase de abertura. "Abrir ficha" e "Registrar contato" continuam.
+- Etapa "Indisponível" com registro conta como "Tentei, não falei", e não mais "Nunca tentei".
+- Cidades: nova ordem "Mais fortes" (padrão) e quantidade de fortes no cartão.
