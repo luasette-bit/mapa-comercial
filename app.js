@@ -1047,15 +1047,19 @@
     raizBrasil = el;
     window.MapaBrasil.montar(el, {
       sb, esc, fmtN, titulo, nomeEmp, toast, ufNome, sistemaDe, tudo,
-      statusPorCnpj: pxPorCnpj,
+      eu: S.user.id, versao: () => S.dv || 0,
+      // v235: null enquanto as fichas na memória forem as de outra pessoa
+      lig: () => (S.lg.carregado && (!S.lg.dono || S.lg.dono === S.user.id || S.lg.dono === "todos") ? { fichas: S.lg.fichas, porFicha: S.lg.porFicha } : null),
       garantirLig: async () => { if (S.lg.dono && S.lg.dono !== S.user.id) { S.lg.dono = null; S.lg.carregado = false; } if (!S.lg.carregado) await carregarLig(); },
-      socios: (basicos) => carregarSocios(basicos.filter(Boolean)),
-      sociosDe: (b) => S.socios.get(b) || [],
-      abrirFicha: (r) => abrirFichaDaEmpresa(r, { aqui: true }),
-      exportar: (lista, nome) => exportar(lista, nome),
-      mapaBase: mapaBaseEm,
-      receita: (cnpjs) => chamar("dados-cnpj", { acao: "gravar", cnpjs }),
-      usuario: () => S.perfil?.nome || "Equipe",
+      // a ficha desta conta abre por cima do mapa; a de um colega abre em Administradoras
+      abrirFichaDe: async (id, dono) => {
+        const L = S.lg; if (!L.fichaPorId?.has(id)) return abrirFicha(id, dono);
+        S.sel = null; S.selRow = null; L.sel = id; L.novo = false; L.dadosAberto = true; render();
+      },
+      abrirEmpresa: async (cnpj) => {
+        const { data, error } = await sb.from("mapa").select(COLS).eq("cnpj", cnpj).limit(1); if (error || !data?.length) throw error || new Error("sem cadastro");
+        await abrirFichaDaEmpresa(data[0], { aqui: true });
+      },
     });
   }
 

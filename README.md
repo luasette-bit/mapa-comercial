@@ -907,3 +907,13 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Ordem da página: estados, cidades, lista das administradoras, mapear mais, resumo do estado e cartões das cidades.
 - A fonte ainda é a lista pública por atividade. Quando houver a chave do Google, só muda a origem dentro do mesmo clique.
 - `mapearCidade` não redesenha mais a tela inteira quando se está fora de Mapeamento.
+
+## v235 · Brasil explorado
+
+- A página **Mapeamento Brasil** virou ilustrativa: mapa do Brasil em relevo que acende onde o comercial já chegou. Saíram Importar planilha e Planejar mapeamento (o código antigo está no histórico, v234; as tabelas `pedidos_mapeamento` e `lotes_mapeamento` continuam no banco).
+- **Mapeada**: temos administradoras ativas da cidade. **Explorada**: já houve tentativa de contato com pelo menos uma. Etapa "Indisponível" sem conversa registrada conta só como tentativa.
+- Caminho: Brasil → estado → cidade → administradora → ficha. Na cidade: Prospectadas, Tentei falar, Consegui falar e Faltam (cada número filtra a lista).
+- Só lê dados: fichas e registros da equipe que a conta enxerga + a visão `mapa`. Cada administradora conta uma vez (pelo CNPJ ou, sem CNPJ, pelo nome na cidade). Nada é inventado: sem data de contato, entra só em "Hoje"; sem cidade, conta no total mas não aparece no mapa.
+- Ficha da própria conta abre por cima do mapa. Administradora sem ficha: o clique cria a ficha, como em Prospecções.
+- Arrastar move, rolagem dá zoom no ponto do mouse, botão direito gira; no celular, dois dedos. Mapa todo afastado: a rolagem desce a página.
+- Arquivos: `brasil.js`, `brasil.css` (tudo dentro de `.bx`), `lib/three-0.158.0.min.js` (só carrega nesta página), `geo/explorado/` (estados, cidades e contornos por estado).
