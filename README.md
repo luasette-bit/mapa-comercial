@@ -975,3 +975,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Aba **Lição de casa** (SDR e gestor): tarefas que precisam de um resultado, por dia, com placar do mês e meses anteriores. A SDR conta o que aconteceu e marca o próximo passo; o contato entra na ficha e o retorno é atualizado. Contato ou retorno registrado direto na ficha também atualiza a lição.
 - O gestor acompanha e pode passar tarefa. Na ficha, botão **Pôr na lição de casa**.
 - Tabelas `licao_tarefas` e `licao_passos`; funções `licao_lista`, `licao_criar`, `licao_passo`, `licao_mexer`; gatilhos `registro_na_licao` e `retorno_na_licao`.
+
+## v248 · Lição de casa num quadro só
+
+- Sem separar por data: cartões numerados na ordem da lista, painel com o andamento, marca-texto (coluna `grifada`) e a pergunta "o que aconteceu" numa janela. A data virou etiqueta no cartão.

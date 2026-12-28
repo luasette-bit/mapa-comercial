@@ -5565,6 +5565,8 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   const LC_OP = [["mensagem", "Mandei mensagem"], ["falei", "Falei com a pessoa"], ["nao_falei", "Não consegui falar"], ["demo", "Marcou demo"], ["nao_quer", "Não quer agora"]], LC_OS = [["adiantei", "Adiantei"], ["resolvi", "Resolvi"]];
   const LC_FIM = new Set(["demo", "nao_quer", "resolvi"]), LC_MAX = 15;
   const LC_V = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  const lcSvg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const LC_TEL = lcSvg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'), LC_WA = lcSvg('<path d="M4 20l1.3-3.9A8.5 8.5 0 1 1 8.4 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5"/>'), LC_MK = lcSvg('<path d="M9 14l-3 3v2h3l2-2"/><path d="M9 14l8.5-9a2 2 0 0 1 3 3L12 17z"/>');
   const lcMinha = () => aeMinhaDeSdr();
   const lcSdrs = () => S.ae.pessoas.filter((p) => p.funcao === "sdr");
   const lcDe = () => (lcMinha() ? S.user.id : S.li.quem || lcSdrs()[0]?.id || null);
@@ -5572,31 +5574,31 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const N = S.li; if (N.carregando) return; N.carregando = true; N.erro = false;
     let r; try { r = await sb.rpc("licao_lista"); } catch (e) { r = { error: e }; }
     N.carregando = false; N.em = Date.now();
-    if (r.error) { console.error(r.error); N.erro = !N.lista; } else N.lista = r.data || [];
+    if (r.error) { console.error(r.error); N.erro = !N.lista; } else { N.lista = r.data || []; if (N.lista[0] && !("grifada" in N.lista[0])) N.lista.sort((a, b) => a.id - b.id); }
     if (S.view === "agenda" && aeAba() === "licao") render();
   }
   function lcForm(t) {
     const N = S.li, c = N.campos, fim = LC_FIM.has(N.op);
-    return `<form class="lc-fo" data-acao="lc-salvar" autocomplete="off"><p class="lc-rt">O que aconteceu?</p><div class="lc-op">${(t.pessoa || t.ficha_id ? LC_OP : LC_OS).map(([k, l]) => `<button type="button" id="lc-o-${k}" data-acao="lc-op" data-v="${k}" aria-pressed="${N.op === k}">${l}</button>`).join("")}</div>
+    return `<form class="lc-fo" data-acao="lc-salvar" autocomplete="off"><h2 id="lc-jt">O que aconteceu com ${esc(t.nome)}?</h2><p class="lc-js">${esc(t.tarefa)}</p><div class="lc-op">${(t.pessoa || t.ficha_id ? LC_OP : LC_OS).map(([k, l]) => `<button type="button" id="lc-o-${k}" data-acao="lc-op" data-v="${k}" aria-pressed="${N.op === k}">${l}</button>`).join("")}</div>
       <label>Quer anotar algo?<input id="lc-obs" name="obs" maxlength="250" value="${esc(c.obs || "")}" placeholder="Opcional"></label>
       ${N.op && !fim ? `<div class="lc-li"><label>Qual é o próximo passo?<input id="lc-prox" name="prox" maxlength="200" value="${esc(c.prox || "")}" placeholder="Ex.: ligar para saber o que achou"></label><label>Para quando?<input id="lc-dia" name="dia" type="date" min="${hojeISO()}" value="${esc(c.dia || "")}"></label></div>` : ""}
       ${N.op === "demo" && t.ficha_id ? '<p class="lc-dica">Ao guardar, a ficha abre para você marcar o dia e a hora da demo.</p>' : N.op === "nao_quer" && t.ficha_id ? '<p class="lc-dica">A ficha fica com um retorno marcado para daqui a 6 meses.</p>' : ""}
       ${N.aviso ? `<p class="lc-av" role="alert">${esc(N.aviso)}</p>` : ""}
       <div class="lc-ac"><button type="button" class="lc-tirar" data-acao="lc-tirar" data-id="${t.id}">Tirar da lição</button><button type="button" data-acao="lc-cancelar">Cancelar</button><button type="submit" class="lc-nv" ${N.salvando ? "disabled" : ""}>${N.salvando ? "Guardando…" : "Guardar"}</button></div></form>`;
   }
-  function lcLinha(t, comData) {
-    const eu = lcMinha(), r = t.situacao === "resolvida", hj = hojeISO(), n = eu && !r && (t.ficha_id || t.fone) ? neNumeros(t) : {}, ps = (t.passos || []).slice(0, eu ? 3 : 5);
-    const info = [t.cidade, t.qtd ? `${fmtN(t.qtd)} ${t.qtd === 1 ? "condomínio" : "condomínios"}` : "", t.sistema ? nomeSis(t.sistema) : ""].filter(Boolean).join(" · ");
-    const quando = r ? "" : [comData && t.data ? `${t.data > hj && diasEntre(hj, t.data) < 7 ? DIAS[isoData(t.data).getUTCDay()].split("-")[0] + ", " : ""}${ddmm(t.data)}` : "", t.hora ? `${+t.hora.slice(0, 2)}h${t.hora.slice(3) === "00" ? "" : t.hora.slice(3)}` : ""].filter(Boolean).join(", ");
-    return `<li class="lc-t ${r ? "lc-ds" : ""}">${eu && !r ? `<button type="button" class="lc-ck" data-acao="lc-abrir" data-id="${t.id}" aria-expanded="${S.li.aberta === t.id}" aria-label="Contar o que aconteceu com ${esc(t.nome)}"><i></i></button>` : `<span class="lc-ck ${r ? "lc-r" : t.situacao === "andamento" ? "lc-pt lc-an" : "lc-pt"}" aria-hidden="true"><i>${r ? LC_V : ""}</i></span>`}
-      <div class="lc-tx"><h3>${t.ficha_id ? `<button type="button" data-acao="lc-ficha" data-id="${t.ficha_id}" data-dono="${t.usuario_id}">${esc(t.nome)}</button>` : esc(t.nome)}${t.pessoa ? ` <span>${esc(t.pessoa)}</span>` : ""}</h3>${r ? "" : `<p class="lc-q">${quando ? `<b>${quando}</b> · ` : ""}${esc(t.tarefa)}</p>`}${info ? `<small>${esc(info)}</small>` : ""}
-        ${ps.length ? `<ul class="lc-hs">${ps.map((p) => `<li class="${p.n ? "lc-novo" : ""}"><b class="num">${ddmm(p.d)}</b><span>${esc(p.t)}</span></li>`).join("")}</ul>` : ""}</div>
-      ${n.lig ? `<div class="lc-bt"><a href="tel:+55${n.lig}" aria-label="Ligar para ${esc(t.pessoa || t.nome)}">Ligar</a>${n.wpp ? `<a href="${linkWpp(n.wpp)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(t.pessoa || t.nome)} (abre em nova aba)">WhatsApp</a>` : ""}</div>` : r && eu && t.resolvida_em && localSP(t.resolvida_em).slice(0, 7) === hj.slice(0, 7) ? `<div class="lc-bt"><button type="button" data-acao="lc-reabrir" data-id="${t.id}">Reabrir</button></div>` : ""}
-      ${S.li.aberta === t.id && eu && !r ? lcForm(t) : ""}</li>`;
+  function lcCartao(t, num) {
+    const eu = lcMinha(), r = t.situacao === "resolvida", hj = hojeISO(), n = eu && !r && (t.ficha_id || t.fone) ? neNumeros(t) : {}, u = (t.passos || [])[0];
+    const hora = t.hora ? `, ${+t.hora.slice(0, 2)}h${t.hora.slice(3) === "00" ? "" : t.hora.slice(3)}` : "";
+    const quando = !t.data ? "" : t.data < hj ? `Atrasada, ${ddmm(t.data)}` : (t.data === hj ? "Hoje" : t.data === somaDias(hj, 1) ? "Amanhã" : ddmm(t.data)) + hora;
+    return `<article class="lc-c ${r ? "lc-r" : ""} ${t.grifada ? "lc-gf" : ""}"><div class="lc-topo"><span class="lc-no num">${r ? LC_V : num}</span><div><h2>${t.ficha_id ? `<button type="button" data-acao="lc-ficha" data-id="${t.ficha_id}" data-dono="${t.usuario_id}" title="Abrir a ficha"><span>${esc(t.nome)}</span></button>` : `<span>${esc(t.nome)}</span>`}</h2>${t.pessoa || t.cidade ? `<p>${esc([t.pessoa, t.cidade].filter(Boolean).join(", "))}</p>` : ""}</div>${eu && "grifada" in t ? `<button type="button" class="lc-mk" data-acao="lc-grifar" data-id="${t.id}" aria-pressed="${!!t.grifada}" aria-label="Grifar ${esc(t.nome)}" title="${t.grifada ? "Tirar o grifo" : "Grifar"}">${LC_MK}</button>` : ""}</div>
+      <div class="lc-nu">${t.qtd ? `<b class="num">${fmtN(t.qtd)}</b> ${t.qtd === 1 ? "condomínio" : "condomínios"}` : ""}${t.sistema ? `<em>${esc(nomeSis(t.sistema))}</em>` : ""}</div>
+      <div class="lc-ps"><p>${esc(r ? t.desfecho || "Resolvida" : t.tarefa)}</p>${r || !quando ? "" : `<span class="lc-dt ${t.data < hj ? "lc-a" : t.data === hj ? "lc-h" : ""}">${quando}</span>`}</div>
+      ${u ? `<p class="lc-ul ${u.n ? "lc-n" : ""}"><b class="num">${ddmm(u.d)}</b> ${esc(u.t)}</p>` : ""}
+      ${eu && !r ? `<div class="lc-ft">${n.lig ? `<a href="tel:+55${n.lig}" aria-label="Ligar para ${esc(t.pessoa || t.nome)}" title="Ligar">${LC_TEL}</a>` : ""}${n.wpp ? `<a class="lc-w" href="${linkWpp(n.wpp)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(t.pessoa || t.nome)} (abre em nova aba)" title="WhatsApp">${LC_WA}</a>` : ""}<button type="button" data-acao="lc-abrir" data-id="${t.id}">Já fiz</button></div>` : r && eu && t.resolvida_em && localSP(t.resolvida_em).slice(0, 7) === hj.slice(0, 7) ? `<button type="button" class="lc-re" data-acao="lc-reabrir" data-id="${t.id}">Reabrir</button>` : ""}</article>`;
   }
   function lcNova() {
     const N = S.li, F = N.nova;
-    return `<form class="lc-fo lc-nova" data-acao="lc-criar" autocomplete="off"><div class="lc-li"><label class="lc-adm">Administradora ou assunto<input id="lc-nome" name="nome" required maxlength="200" value="${esc(F.nome || "")}" placeholder="Digite o nome"><span id="lc-sug" class="ne-sug"></span></label><label>Falar com quem?<input id="lc-pessoa" name="pessoa" maxlength="80" value="${esc(F.pessoa || "")}" placeholder="Opcional"></label>
+    return `<form class="lc-fo" data-acao="lc-criar" autocomplete="off"><h2 id="lc-jt">${lcMinha() ? "Nova tarefa" : "Passar tarefa"}</h2><p class="lc-js">Entra no fim da lista.</p><div class="lc-li"><label class="lc-adm">Administradora ou assunto<input id="lc-nome" name="nome" required maxlength="200" value="${esc(F.nome || "")}" placeholder="Digite o nome"><span id="lc-sug" class="ne-sug"></span></label><label>Falar com quem?<input id="lc-pessoa" name="pessoa" maxlength="80" value="${esc(F.pessoa || "")}" placeholder="Opcional"></label>
       <label>O que fazer?<input id="lc-tarefa" name="tarefa" required maxlength="200" value="${esc(F.tarefa || "")}" placeholder="Ex.: ligar e marcar a demo"></label><label>Para quando?<input id="lc-data" name="data" type="date" min="${hojeISO()}" value="${esc(F.data || "")}"></label></div>
       <div class="lc-ac"><button type="button" data-acao="lc-cancelar">Cancelar</button><button type="submit" class="lc-nv" ${N.salvando ? "disabled" : ""}>${N.salvando ? "Guardando…" : "Guardar"}</button></div></form>`;
   }
@@ -5604,21 +5606,19 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const N = S.li, eu = lcMinha(), hj = hojeISO(), mes = hj.slice(0, 7), nomeMes = MESES[+hj.slice(5, 7) - 1];
     if (!N.carregando && !N.erro && (!N.lista || (Date.now() - N.em > 60000 && !N.aberta && !N.nova))) carregarLicao();
     if (!eu && !S.ae.carregado && !S.ae.carregando && !S.ae.erro) carregarAE(true);
-    const de = lcDe(), sdrs = eu ? [] : lcSdrs(), dela = sdrs.find((p) => p.id === de)?.curto;
-    const cab = `<div class="lc-tp"><div><h1>${eu ? "Lição de casa" : `Lição de casa${dela ? ` da ${esc(dela)}` : ""}`}</h1><p>${eu ? "Passada pelo Matheus e pela Masé" : "O que ela já fez e o que falta"}</p></div>${N.nova || !de ? "" : `<button type="button" class="lc-nv" data-acao="lc-nova">${eu ? "Nova tarefa" : "Passar tarefa"}</button>`}</div>${aeAbas()}${sdrs.length > 1 ? `<div class="lc-op lc-quem">${sdrs.map((p) => `<button type="button" data-acao="lc-quem" data-id="${p.id}" aria-pressed="${p.id === de}">${esc(p.curto)}</button>`).join("")}</div>` : ""}${N.nova ? lcNova() : ""}`;
-    if (!N.lista || (!eu && !S.ae.carregado)) return `<div class="lc">${cab}<div class="cartao vazio">${N.erro ? 'Não deu para carregar. <button type="button" class="mini" data-acao="lc-recarregar">Tentar de novo</button>' : "Carregando…"}</div></div>`;
-    const todas = N.lista.filter((t) => t.usuario_id === de), abertas = todas.filter((t) => t.situacao !== "resolvida"), mesDe = (t) => localSP(t.resolvida_em).slice(0, 7);
-    const res = todas.filter((t) => t.situacao === "resolvida").sort((a, b) => (a.resolvida_em < b.resolvida_em ? 1 : -1)), doMes = res.filter((t) => mesDe(t) === mes), antes = res.filter((t) => mesDe(t) !== mes);
-    const total = abertas.length + doMes.length, an = abertas.filter((t) => t.situacao === "andamento").length, zero = abertas.length - an, sab = somaDias(segundaDe(hj), 6), am = somaDias(hj, 1);
-    const placar = total ? `<section class="lc-pg"><p>${doMes.length === total ? "Lição de casa toda feita!" : `${fmtN(doMes.length)} de ${fmtN(total)} ${total === 1 ? "resolvida" : "resolvidas"} em ${nomeMes}`}</p><div class="lc-bar" aria-hidden="true">${'<i class="lc-r"></i>'.repeat(doMes.length)}${'<i class="lc-a"></i>'.repeat(an)}${"<i></i>".repeat(zero)}</div>
-      <div class="lc-lg"><span><i class="lc-r"></i><b>${doMes.length}</b> ${doMes.length === 1 ? "resolvida" : "resolvidas"}</span><span><i class="lc-a"></i><b>${an}</b> com próximo passo marcado</span><span><i></i><b>${zero}</b> para começar</span></div>
-      ${abertas.length > LC_MAX ? `<p class="lc-cheia">São ${fmtN(abertas.length)} tarefas em aberto. Com mais de ${LC_MAX} fica difícil dar conta: veja se alguma já pode sair.</p>` : ""}</section>` : `<div class="lc-vz"><h2>Nenhuma lição por aqui</h2><p>${eu ? 'Quando pedirem algo que precisa de resultado, clique em "Nova tarefa".' : 'Clique em "Passar tarefa" para colocar a primeira.'}</p></div>`;
-    const grupo = (n, sub, l, comData, cls = "") => (l.length ? `<section class="lc-gp ${cls}"><h2>${n}${sub ? ` <small>${sub}</small>` : ""}</h2><ul class="lc-fl">${l.map((t) => lcLinha(t, comData)).join("")}</ul></section>` : "");
-    const g = grupo("Atrasadas", "", abertas.filter((t) => t.data && t.data < hj), true, "lc-at") + grupo("Hoje", ddmm(hj), abertas.filter((t) => t.data === hj)) + grupo("Amanhã", ddmm(am), abertas.filter((t) => t.data === am))
-      + grupo("Esta semana", "", abertas.filter((t) => t.data > am && t.data <= sab), true) + grupo("Mais para frente", "", abertas.filter((t) => t.data > am && t.data > sab), true) + grupo("Sem data", "", abertas.filter((t) => !t.data)) + grupo("Resolvidas", String(doMes.length), doMes);
-    const meses = [...new Set(antes.map(mesDe))];
-    const hist = antes.length ? `<button type="button" class="lc-ant" data-acao="lc-antes" aria-expanded="${N.antes}">${N.antes ? "Esconder meses anteriores" : `Ver meses anteriores (${fmtN(antes.length)})`}</button>${N.antes ? meses.map((m) => { const nm = MESES[+m.slice(5, 7) - 1]; return grupo(`${nm[0].toUpperCase()}${nm.slice(1)} de ${m.slice(0, 4)}`, String(antes.filter((t) => mesDe(t) === m).length), antes.filter((t) => mesDe(t) === m)); }).join("") : ""}` : "";
-    return `<div class="lc">${cab}${placar}${g}${hist}</div>`;
+    const de = lcDe(), sdrs = eu ? [] : lcSdrs(), dela = sdrs.find((p) => p.id === de)?.curto, t = N.aberta && N.lista?.find((x) => x.id === N.aberta);
+    const topo = `${aeAbas()}${sdrs.length > 1 ? `<div class="lc-op lc-quem">${sdrs.map((p) => `<button type="button" data-acao="lc-quem" data-id="${p.id}" aria-pressed="${p.id === de}">${esc(p.curto)}</button>`).join("")}</div>` : ""}`;
+    const janela = N.nova || t ? `<div class="lc-fundo" data-acao="lc-cancelar"></div><div class="lc-jan" role="dialog" aria-modal="true" aria-labelledby="lc-jt">${N.nova ? lcNova() : lcForm(t)}</div>` : "";
+    if (!N.lista || (!eu && !S.ae.carregado)) return `<div class="lc">${topo}<div class="cartao vazio">${N.erro ? 'Não deu para carregar. <button type="button" class="mini" data-acao="lc-recarregar">Tentar de novo</button>' : "Carregando…"}</div></div>`;
+    const todas = N.lista.filter((x) => x.usuario_id === de), mesDe = (x) => localSP(x.resolvida_em).slice(0, 7), fim = (x) => x.situacao === "resolvida";
+    const agora = todas.filter((x) => !fim(x) || mesDe(x) === mes), antes = todas.filter((x) => fim(x) && mesDe(x) !== mes).sort((a, b) => (a.resolvida_em < b.resolvida_em ? 1 : -1));
+    const total = agora.length, ok = agora.filter(fim).length, an = agora.filter((x) => x.situacao === "andamento").length, abertas = total - ok, C = 2 * Math.PI * 62;
+    const hoje = agora.filter((x) => !fim(x) && x.data && x.data <= hj).map((x) => x.nome), nomes = hoje.length > 4 ? `${hoje.slice(0, 3).join(", ")} e mais ${hoje.length - 3}` : hoje.length > 1 ? `${hoje.slice(0, -1).join(", ")} e ${hoje[hoje.length - 1]}` : hoje[0];
+    const arco = (n, cor) => (n ? `<circle class="lc-p" cx="74" cy="74" r="62" stroke="${cor}" stroke-dasharray="${(C * n) / total} ${C}"/>` : "");
+    const frase = !total ? (eu ? 'Quando pedirem algo que precisa de resultado, clique em "Nova tarefa".' : "Passe a primeira tarefa.") : ok === total ? `<b>Tudo feito em ${nomeMes}!</b>` : `${nomes ? `Para hoje: <b>${esc(nomes)}</b>.` : "Nada para hoje."}${an ? ` ${an} ${an === 1 ? "já tem" : "já têm"} próximo passo marcado.` : ""}${abertas > LC_MAX ? ` São ${fmtN(abertas)} em aberto: veja se alguma já pode sair.` : ""}`;
+    const painel = `<section class="lc-he"><div class="lc-rg"><svg viewBox="0 0 148 148" aria-hidden="true"><circle class="lc-b" cx="74" cy="74" r="62"/>${total ? arco(ok + an, "#7FB0F5") + arco(ok, "#5FE09A") : ""}</svg><div><b class="num">${ok}</b><small>de ${fmtN(total)}<br>${total === 1 ? "resolvida" : "resolvidas"}</small></div></div><div class="lc-ht"><h1>${eu ? "Lição de casa" : `Lição de casa${dela ? ` da ${esc(dela)}` : ""}`}</h1><p>${frase}</p>${de ? `<button type="button" data-acao="lc-nova">${eu ? "Nova tarefa" : "Passar tarefa"}</button>` : ""}</div></section>`;
+    const hist = antes.length ? `<button type="button" class="lc-ant" data-acao="lc-antes" aria-expanded="${N.antes}">${N.antes ? "Esconder meses anteriores" : `Ver meses anteriores (${fmtN(antes.length)})`}</button>${N.antes ? [...new Set(antes.map(mesDe))].map((m) => { const nm = MESES[+m.slice(5, 7) - 1], l = antes.filter((x) => mesDe(x) === m); return `<h2 class="lc-mes">${nm[0].toUpperCase()}${nm.slice(1)} de ${m.slice(0, 4)}</h2><div class="lc-gr">${l.map((x) => lcCartao(x, "")).join("")}</div>`; }).join("") : ""}` : "";
+    return `<div class="lc">${topo}<div class="lc-gr">${painel}${agora.map((x, k) => lcCartao(x, k + 1)).join("")}</div>${hist}</div>${janela}`;
   }
   const lcFoco = (id) => document.getElementById(id)?.focus();
   function lcLimpar() { Object.assign(S.li, { aberta: null, nova: null, op: "", campos: {}, aviso: "", salvando: false }); }
@@ -5648,6 +5648,8 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       case "lc-adm": ev.preventDefault(); Object.assign(N.nova, { nome: b.dataset.n, ficha_id: id }); if (!N.nova.pessoa && b.dataset.r) { N.nova.pessoa = b.dataset.r; document.getElementById("lc-pessoa").value = b.dataset.r; } document.getElementById("lc-nome").value = b.dataset.n; document.getElementById("lc-sug").innerHTML = ""; lcFoco("lc-tarefa"); break;
       case "lc-quem": lcLimpar(); N.quem = id; render(); break;
       case "lc-recarregar": N.erro = false; render(); break;
+      case "lc-grifar": { const t = N.lista.find((x) => x.id === +id); if (!t) break; t.grifada = !t.grifada; render();
+        const { error } = await sb.rpc("licao_mexer", { p_id: +id, p_acao: "grifar" }); if (error) { console.error(error); t.grifada = !t.grifada; render(); toast("Não deu para grifar agora."); } break; }
       case "lc-antes": N.antes = !N.antes; render(); break;
       case "lc-ficha": abrirFicha(id, b.dataset.dono); break;
       case "lc-reabrir": case "lc-tirar": {
@@ -5689,6 +5691,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     if (op === "demo" && t.ficha_id) { await abrirFicha(t.ficha_id, t.usuario_id); toast("Lição resolvida! Agora marque o dia e a hora da demo."); }
     else toast(LC_FIM.has(op) ? `${t.nome} resolvida!` : `Guardado. Próximo passo em ${ddmm(dia)}.`);
   });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && (S.li.aberta || S.li.nova) && document.querySelector(".lc-jan")) { lcLimpar(); render(); } });
   // a ficha mudou no banco: atualiza a cópia que está na memória (agenda, ficha e contatos)
   async function lcAtualizarFicha(id) {
     const L = S.lg; S.ae.em = 0; S.ne.em = 0;
