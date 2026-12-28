@@ -5480,3 +5480,39 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .cv-pn { margin: auto 0 0; border-top: 1px solid var(--linha); padding-top: 14px; font-size: 13px; color: var(--fraco); }
 .cv-pn b { color: var(--azul-escuro); }
 @media (max-width: 560px) { .cv-pg { padding: 20px 18px; } .cv-pp { grid-template-columns: repeat(7, 12px); } .cv-pp i { width: 12px; height: 12px; } .cv-pc { gap: 10px; } .cv-pr { font-size: 17px; } }
+
+/* ---- v238: Indicadores, aba Resultados */
+.rs-c { margin-bottom: 18px; }
+.rs-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.rs-cab h2 { margin: 0; font-size: 20px; color: var(--azul-escuro); } .rs-cab p { margin: 0; color: var(--fraco); font-size: 13px; }
+.rs-nav { display: flex; align-items: center; gap: 8px; }
+.rs-nav b { min-width: 165px; text-align: center; font-size: 15px; color: var(--azul-escuro); }
+.rs-nav button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--borda); background: var(--branco); font-size: 17px; color: var(--azul-escuro); }
+.rs-nav button:disabled { opacity: .35; }
+.rs-t { border: 1px solid var(--linha); border-radius: 16px; overflow: hidden; }
+.rs-r { display: grid; grid-template-columns: minmax(210px, 1.7fr) repeat(var(--n), minmax(0, 1fr)) minmax(0, 1.15fr); border-top: 1px solid var(--linha); }
+.rs-r > div { padding: 12px 10px; text-align: center; font-size: 16px; font-weight: 600; display: flex; flex-direction: column; justify-content: center; color: var(--azul-escuro); }
+.rs-r > div:first-child { text-align: left; padding-left: 18px; font-size: 14px; }
+.rs-r > div:last-child { background: var(--azul-selo); font-weight: 800; font-size: 18px; }
+.rs-r small { font-size: 11.5px; font-weight: 400; color: var(--fraco); }
+.rs-r:first-child { border-top: 0; background: var(--azul-escuro); } .rs-r:first-child > div { color: #fff; font-size: 13px; } .rs-r:first-child small { color: #B9CBEF; }
+.rs-r:first-child > div:last-child { background: var(--link); font-size: 13px; font-weight: 700; }
+.rs-calc { background: #F7F9FD; } .rs-ok > div { color: var(--verde); } .rs-ok > div:last-child { background: var(--verde-fundo); }
+.rs-r > div.rs-z, .rs-k > div.rs-z { color: #6E7A90; font-weight: 500; }
+.rs-k { display: grid; grid-template-columns: 1.1fr .8fr .7fr 1.7fr .8fr 1.7fr; align-items: center; gap: 12px; padding: 11px 18px; border-top: 1px solid var(--linha-clara); }
+.rs-k > div { text-align: center; } .rs-k > div:first-child { text-align: left; font-weight: 600; color: var(--azul-escuro); }
+.rs-k:first-child { border-top: 0; background: #F7F9FD; } .rs-k:first-child > div { font-size: 12px; font-weight: 700; color: var(--fraco); }
+.rs-k.rs-at { background: #EFF4FE; } .rs-k.rs-tot { background: var(--azul-escuro); } .rs-k.rs-tot > div { color: #fff; font-weight: 700; }
+.rs-p { display: flex; align-items: center; gap: 10px; }
+.rs-p i { flex: 1; height: 9px; border-radius: 9px; background: #E8EDF6; overflow: hidden; } .rs-p u { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #2C63DB, #39B3F0); }
+.rs-pv u { background: linear-gradient(90deg, #1E9E5A, #45C98A); } .rs-p b { min-width: 58px; text-align: right; font-size: 15px; color: var(--azul-escuro); }
+.rs-tot .rs-p b { color: #fff; } .rs-tot .rs-p i { background: rgba(255, 255, 255, .18); }
+.rs-nt { margin: 12px 0 0; font-size: 12.5px; color: var(--fraco); } .rs-nt b { color: var(--azul-escuro); }
+@media (max-width: 720px) {
+  .rs-c { padding: 18px 14px; } .rs-nav { width: 100%; justify-content: space-between; }
+  .rs-r { grid-template-columns: repeat(var(--n), minmax(0, 1fr)) minmax(0, 1.2fr); } .rs-r > div { padding: 8px 3px; font-size: 15px; }
+  .rs-r > div:first-child { grid-column: 1 / -1; padding: 10px 12px 0; } .rs-r:first-child > div:first-child { display: none; } .rs-r:first-child > div, .rs-r:first-child > div:last-child { font-size: 11.5px; }
+  .rs-k { grid-template-columns: .9fr 1fr 1fr; padding: 11px 12px; gap: 10px; } .rs-k .rs-h { display: none; }
+  .rs-p { flex-direction: column; align-items: stretch; gap: 4px; } .rs-p i { flex: none; } .rs-p b { text-align: center; min-width: 0; }
+}
+@media (max-width: 480px) { .cv-abas[aria-label="Indicadores"] { display: flex; width: 100%; } .cv-abas[aria-label="Indicadores"] button { flex: 1; padding: 0 6px; } }

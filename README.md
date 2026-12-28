@@ -926,3 +926,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 - Aba **Conversão** (Indicadores): no topo, "Para quantas administradoras preciso ligar para agendar uma demo?" (administradoras contatadas ÷ demos realizadas) e "De todas essas demos, quantas preciso para fechar um contrato?" (demos ÷ contratos), com a conta embaixo. Entraram no lugar dos dois cards antigos; o funil vem logo depois.
 - Os números saem de `conversao_dados` (dados reais) e são buscados de novo ao abrir a página e a cada 2 minutos com ela aberta. Contatada = ligação, WhatsApp ou e-mail; cada administradora conta uma vez.
+
+## v238 · Indicadores: aba Resultados
+
+- Terceira aba de **Indicadores** (só gestão): a planilha "Resultados comerciais" do Matheus, preenchida sozinha. Em cima, as linhas da planilha por semana, com o mês nas setas; embaixo, a conversão de leads em demos e de demos em contratos por mês.
+- Dados pela função `resultados_prospeccao()` (por dia, só gestão), buscados ao abrir e de novo enquanto a página está aberta. Ligação: uma por administradora por dia, sem WhatsApp. Demos que o vendedor ou o gestor marcaram ficam de fora. Pendentes = administradoras com demo feita, menos contratos, menos negadas.
+- As semanas são cortadas no dia 1 e no último dia: o total é sempre o do mês do calendário.

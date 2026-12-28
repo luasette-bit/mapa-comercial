@@ -1,0 +1,2 @@
+-- v238: números da aba Resultados por dia (função resultados_prospeccao(), só gestão).
+-- (texto completo aplicado pela migração "resultados_prospeccao" no Supabase)

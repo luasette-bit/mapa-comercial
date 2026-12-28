@@ -6301,6 +6301,55 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     if (cvRo) cvRo.disconnect(); cvRo = new ResizeObserver(draw); cvRo.observe(s); draw();
   }
   app.addEventListener("input", (ev) => { if (ev.target.id === "cv-meta") cvSim(); });
+  /* ------------------------------------------------- Indicadores: aba Resultados (v238) */
+  // A planilha "Resultados comerciais" do Matheus, preenchida sozinha. O banco (resultados_prospeccao, só gestão) manda os números por dia:
+  // [dia, ligações, contatos efetuados, ligações do Agendor (não dizem se atendeu), demos agendadas, administradoras com demo feita, contratos, negadas].
+  async function rsCarregar() {
+    const I = S.ind; if (I.resCarregando) return; I.resCarregando = true; I.resErro = false;
+    let r; try { r = await sb.rpc("resultados_prospeccao"); } catch (e) { r = { error: e }; }
+    I.resCarregando = false; I.resEm = Date.now();
+    if (r.error || !r.data) { console.error(r.error); I.resErro = !I.res; } else I.res = r.data; // com números já na tela, tenta de novo sozinho
+    if (S.view === "indicadores" && I.aba === "res") render();
+  }
+  const rsSoma = (l, i) => l.reduce((t, x) => t + (+x[i] || 0), 0);
+  // semanas do mês, de segunda a sexta, cortadas no dia 1 e no último dia; o fim de semana entra na semana seguinte (ou na última)
+  function rsSemanas(mes, hj) {
+    const fim = fimDoMes(mes + "-01"), out = [];
+    for (let d = mes + "-01"; d <= fim; d = somaDias(d, 1)) if (diaUtil(d)) { const u = out[out.length - 1]; if (!u || isoData(d).getUTCDay() === 1) out.push({ ini: d, ate: d }); else u.ate = d; }
+    const vistas = out.filter((w, i) => !i || w.ini <= hj), D = (S.ind.res || []).filter((x) => x[0].slice(0, 7) === mes);
+    vistas.forEach((w, i) => { const de = i ? somaDias(vistas[i - 1].ate, 1) : mes + "-01", a = i === vistas.length - 1 ? fim : w.ate; w.d = D.filter((x) => x[0] >= de && x[0] <= a); w.fim = a; });
+    return vistas;
+  }
+  function secResultados() {
+    const I = S.ind, hj = hojeISO();
+    if (!I.resCarregando && !I.resErro && (!I.res || Date.now() - I.resEm > 60000)) rsCarregar();
+    if (!I.res) return `<div class="cartao vazio">${I.resErro ? 'Não deu para carregar os resultados. <button type="button" class="mini" data-acao="rs-recarregar">Tentar de novo</button>' : "Carregando…"}</div>`;
+    const D = I.res, atual = hj.slice(0, 7), meses = [];
+    for (let m = D.length && D[0][0].slice(0, 7) < atual ? D[0][0].slice(0, 7) : atual; m <= atual; m = somaMeses(m + "-01", 1).slice(0, 7)) meses.push(m);
+    const mes = meses.includes(I.resMes) ? I.resMes : atual, k = meses.indexOf(mes), ws = rsSemanas(mes, hj), doMes = (m) => D.filter((x) => x[0].slice(0, 7) === m);
+    const nome = (m) => { const n = MESES[+m.slice(5, 7) - 1]; return n[0].toUpperCase() + n.slice(1); };
+    const saldo = (ate) => { const a = D.filter((x) => x[0] <= ate); return rsSoma(a, 5) - rsSoma(a, 6) - rsSoma(a, 7); };
+    const cont = ws.map((w) => (rsSoma(w.d, 3) ? null : rsSoma(w.d, 2))), sabe = cont.every((c) => c != null), T = doMes(mes);
+    const L = [["Ligações realizadas", "", ws.map((w) => rsSoma(w.d, 1)), rsSoma(T, 1)],
+      ["Contatos efetuados", "quando alguém atendeu e conversou", cont, sabe ? rsSoma(T, 2) : null],
+      ["Leads sem contato", "ligações − contatos efetuados", ws.map((w, i) => (cont[i] == null ? null : rsSoma(w.d, 1) - cont[i])), sabe ? rsSoma(T, 1) - rsSoma(T, 2) : null, "rs-calc"],
+      ["Demonstrações agendadas", "", ws.map((w) => rsSoma(w.d, 4)), rsSoma(T, 4)],
+      ["Contratos fechados", "", ws.map((w) => rsSoma(w.d, 6)), rsSoma(T, 6), "rs-ok"],
+      ["Propostas negadas", "", ws.map((w) => rsSoma(w.d, 7)), rsSoma(T, 7)],
+      ["Propostas pendentes", "demos feitas − contratos − negadas, até aquela semana", ws.map((w) => saldo(w.fim)), saldo(ws[ws.length - 1].fim), "rs-calc"]];
+    const cel = (v) => (v == null ? '<div class="rs-z" role="cell" aria-label="não dá para saber">—</div>' : `<div role="cell"${v === 0 ? ' class="rs-z"' : ""}>${fmtN(v)}</div>`), st = `style="--n:${ws.length}"`;
+    const tab = `<div class="rs-t num" role="table" aria-label="Informações de prospecção de ${nome(mes)}"><div class="rs-r" role="row" ${st}><div role="columnheader">Semana</div>${ws.map((w) => `<div role="columnheader"><small>até</small>${ddmm(w.ate)}</div>`).join("")}<div role="columnheader">Mês</div></div>${L.map(([l, s, c, t, cls]) => `<div class="rs-r ${cls || ""}" role="row" ${st}><div role="rowheader">${l}${s ? `<small>${s}</small>` : ""}</div>${c.map(cel).join("")}${cel(t)}</div>`).join("")}</div>`;
+    const R = meses.map((m) => { const x = doMes(m); return { l: nome(m) + (m.slice(0, 4) !== atual.slice(0, 4) ? ` ${m.slice(0, 4)}` : ""), a: rsSoma(x, 1), b: rsSoma(x, 4), c: rsSoma(x, 6), on: m === mes }; });
+    const tx = (a, b) => (b ? (a / b) * 100 : null), mx = [Math.max(1e-9, ...R.map((r) => tx(r.b, r.a) || 0)), Math.max(1e-9, ...R.map((r) => tx(r.c, r.b) || 0))];
+    const bar = (v, q) => (v == null ? '<div class="rs-z" role="cell">—</div>' : `<div class="rs-p ${q ? "rs-pv" : ""}" role="cell"><i aria-hidden="true"><u style="width:${Math.min(100, (v / mx[q]) * 100)}%"></u></i><b>${v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</b></div>`);
+    const lin = (r, cls) => `<div class="rs-k ${cls}" role="row"><div role="rowheader">${r.l}</div><div class="rs-h" role="cell">${fmtN(r.a)}</div><div class="rs-h" role="cell">${fmtN(r.b)}</div>${bar(tx(r.b, r.a), 0)}<div class="rs-h" role="cell">${fmtN(r.c)}</div>${bar(tx(r.c, r.b), 1)}</div>`;
+    return `<section class="cv-card rs-c"><div class="rs-cab"><div><h2>Informações de prospecção</h2><p>Preenchido sozinho pelos registros do sistema</p></div><div class="rs-nav"><button type="button" data-acao="rs-mes" data-v="${meses[k - 1] || ""}" aria-label="Mês anterior" ${k ? "" : "disabled"}>←</button><b>${nome(mes)} de ${mes.slice(0, 4)}</b><button type="button" data-acao="rs-mes" data-v="${meses[k + 1] || ""}" aria-label="Próximo mês" ${k < meses.length - 1 ? "" : "disabled"}>→</button></div></div>
+      ${tab}${sabe ? "" : '<p class="rs-nt"><b>Contatos efetuados:</b> o traço quer dizer que não dá para saber. Antes de 25/11/2026 as ligações não diziam se alguém atendeu.</p>'}</section>
+      <section class="cv-card rs-c"><div class="rs-cab"><div><h2>Conversão por mês</h2><p>Leads em demonstração = demos ÷ ligações. Demos em contratos = contratos ÷ demos.</p></div></div>
+      <div class="rs-t num" role="table" aria-label="Conversão por mês"><div class="rs-k" role="row"><div role="columnheader">Mês</div><div class="rs-h" role="columnheader">Ligações</div><div class="rs-h" role="columnheader">Demos</div><div role="columnheader">Leads em demonstração</div><div class="rs-h" role="columnheader">Contratos</div><div role="columnheader">Demos em contratos</div></div>${[...R].reverse().map((r) => lin(r, r.on ? "rs-at" : "")).join("")}${lin({ l: "Total", a: rsSoma(D, 1), b: rsSoma(D, 4), c: rsSoma(D, 6) }, "rs-tot")}</div>
+      <p class="rs-nt">Ligação: cada administradora conta uma vez por dia; WhatsApp e e-mail ficam de fora. Demo entra no mês em que foi agendada; as de antes de 25/11/2026, no mês em que aconteceram.</p></section>`;
+  }
+  app.addEventListener("click", (ev) => { const b = ev.target.closest('[data-acao="rs-mes"],[data-acao="rs-recarregar"]'); if (!b) return; if (b.dataset.acao === "rs-mes") S.ind.resMes = b.dataset.v; else S.ind.resErro = false; render(); });
   app.addEventListener("click", (ev) => { const b = ev.target.closest('[data-acao="in-aba"]'); if (!b) return; S.ind.aba = b.dataset.v; render(); });
 
     /* ------------------------------------------------- Meu dia do pós-vendas + relatórios de campo v2 (v164) */
@@ -9170,8 +9219,9 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const P = indPeriodo();
     const cab = `<div class="cabeca bi-cab"><div class="pilha" style="gap:4px"><h1>Indicadores Comerciais</h1><p class="fraco" style="margin:0">Calculados sozinhos a partir das ligações, demonstrações, propostas e contratos registrados. Só as metas são digitadas, pela gestão.</p></div>
       <div class="linha-flex in-tela">${ehGestao() ? '<button type="button" class="btn btn-sec" data-acao="in-metas">Metas e parâmetros</button>' : ""}<button type="button" class="btn btn-sec" data-acao="in-excel">Baixar Excel</button><button type="button" class="btn btn-primario" data-acao="in-pdf">Baixar PDF</button></div></div>`;
-    const abasInd = ehGestao() ? `<div class="cv-abas" role="tablist" aria-label="Indicadores">${[["geral", "Visão geral"], ["conv", "Conversão"]].map(([k, l]) => `<button type="button" role="tab" data-acao="in-aba" data-v="${k}" aria-selected="${(I.aba || "geral") === k}">${l}</button>`).join("")}</div>` : "";
+    const abasInd = ehGestao() ? `<div class="cv-abas" role="tablist" aria-label="Indicadores">${[["geral", "Visão geral"], ["conv", "Conversão"], ["res", "Resultados"]].map(([k, l]) => `<button type="button" role="tab" data-acao="in-aba" data-v="${k}" aria-selected="${(I.aba || "geral") === k}">${l}</button>`).join("")}</div>` : "";
     if (D && ehGestao() && I.aba === "conv") return cab.replace(/<div class="linha-flex in-tela">[\s\S]*?<\/div><\/div>$/, "</div>").replace('<p class="fraco" style="margin:0">Calculados sozinhos a partir das ligações, demonstrações, propostas e contratos registrados. Só as metas são digitadas, pela gestão.</p>', '<p class="fraco" style="margin:0">Quanto esforço vira uma demonstração, e quantas demonstrações viram um contrato.</p>') + abasInd + secConversao();
+    if (D && ehGestao() && I.aba === "res") return cab.replace(/<div class="linha-flex in-tela">[\s\S]*?<\/div><\/div>$/, "</div>").replace('<p class="fraco" style="margin:0">Calculados sozinhos a partir das ligações, demonstrações, propostas e contratos registrados. Só as metas são digitadas, pela gestão.</p>', '<p class="fraco" style="margin:0">Os resultados da prospecção, semana a semana e mês a mês.</p>') + abasInd + secResultados();
     if (!D) return cab + `<div class="cartao vazio">${I.erro ? 'Não deu para carregar. <button type="button" class="mini" data-acao="in-recarregar">Tentar de novo</button>' : "Carregando os indicadores…"}</div>`;
     const Q = indQuem();
     const filtros = `<section class="cartao in-filtros in-tela"><div class="abas" role="tablist">${[["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["ano", "Ano"], ["custom", "Personalizado"]].map(([k, l]) => `<button type="button" role="tab" class="aba" data-acao="in-per" data-v="${k}" aria-selected="${I.per === k}">${l}</button>`).join("")}</div>
