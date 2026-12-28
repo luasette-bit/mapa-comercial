@@ -6222,7 +6222,12 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const et = [[C.tentadas, `administradoras que ${eu}`, 0.1], [C.faladas, `administradoras com quem ${eu2}`, 0.14], [C.demos, vend ? "demonstrações que apresentou" : k ? "demonstrações que agendou e aconteceram" : "demonstrações realizadas", 0.2], [C.ctr, "contratos fechados", 1]];
     const pc = (a, b) => (b && a / b <= 1 ? a / b : NaN);
     const tx = [null, pc(C.faladas, C.tentadas), pc(C.demos, C.faladas), pc(C.ctr, C.demos)];
-    const pontos = (n, vd) => { const q = Math.max(1, Math.min(60, Math.round(n) || 1)); return `<div class="cv-pontos ${vd ? "cv-vd" : ""}" aria-hidden="true">${Array.from({ length: q }, (_, i) => `<i class="${i === q - 1 ? "cv-um" : ""}" style="animation-delay:${i * 18}ms"></i>`).join("")}</div>`; };
+    // v237: as duas perguntas do Matheus, no topo: a pergunta, o número e a conta
+    const pergunta = (cls, ic, svg, q, n, [um, varios], res, conta) => { const ok = isFinite(n), v = Math.round(n), bol = ok ? Math.max(1, Math.min(56, v)) : 0;
+      return `<section class="cv-card cv-pg ${cls}"><div class="cv-pq"><span class="cv-ic ${ic}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${svg}</svg></span><h2>${q}</h2></div>
+        <div class="cv-pr"><span class="cv-big ${cls ? "cv-bigvd" : ""} num">${f(v)}</span><span>${ok ? (v === 1 ? um : varios) : "ainda sem dados"}</span></div>
+        ${ok ? `<div class="cv-pc"><div class="cv-pp" aria-hidden="true">${"<i></i>".repeat(bol)}</div><span class="cv-ps" aria-hidden="true">→</span><span class="cv-pu">${res}</span></div>` : ""}
+        <p class="cv-pn num">${conta}</p></section>`; };
     // contatos do mês
     const ct = C.ct, mesAt = hojeISO().slice(0, 7), tot = (m) => (+m.lig || 0) + (+m.msg || 0);
     const atual = ct.find((m) => m.mes === mesAt) || { lig: 0, msg: 0, novas: 0 }, antM = ct.filter((m) => m.mes < mesAt), ant = antM[antM.length - 1];
@@ -6237,19 +6242,13 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const metaIni = S.ind.cvMeta || C.meta;
     requestAnimationFrame(() => { cvSim(); cvGrafico(); cvGrafico2(); });
     return sel + `<div class="cv">
-      <section class="cv-hero" aria-label="Funil de conversão"><div class="cv-ht"><div><small>O caminho até o contrato</small><h2>${vend ? `${esc(quemNome)} apresentou <em>${f(C.demos)} ${C.demos === 1 ? "demonstração" : "demonstrações"}</em> e fechou <em>${f(C.ctr)} ${C.ctr === 1 ? "contrato" : "contratos"}</em>: <em>1 a cada ${f(Math.round(demCtr))}</em> demos.` : `Hoje, <em>1 contrato</em> vem de cerca de <em>${f(Math.round(admCtr))} administradoras</em> com quem ${k ? "falei" : "falamos"} e <em>${f(Math.round(demCtr))} demonstrações</em>.`}</h2></div><span class="cv-hper">Acumulado de ${desde} até hoje</span></div>
+      <div class="cv-duas ${vend ? "cv-uma" : ""}">
+        ${vend ? "" : pergunta("", "cv-az", '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>', "Para quantas administradoras preciso ligar para agendar uma demo?", tentDemo, ["administradora", "administradoras"], "1 demo", `<b>${f(C.tentadas)}</b> administradoras contatadas ÷ <b>${f(C.demos)}</b> ${C.demos === 1 ? "demo" : "demos"}`)}
+        ${pergunta("cv-pvd", "cv-vdi", '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15l2 2 4-4"/>', vend ? "Quantas demos preciso para fechar um contrato?" : "De todas essas demos, quantas preciso para fechar um contrato?", demCtr, ["demo", "demos"], "1 contrato", `<b>${f(C.demos)}</b> ${C.demos === 1 ? "demo" : "demos"} ÷ <b>${f(C.ctr)}</b> ${C.ctr === 1 ? "contrato fechado" : "contratos fechados"}`)}
+      </div>
+      <section class="cv-hero" aria-label="Funil de conversão"><div class="cv-ht"><div><small>O caminho até o contrato</small><h2>De onde saem esses números</h2></div><span class="cv-hper">Acumulado de ${desde} até hoje</span></div>
         <div class="cv-funil">${et.map(([v, l, a]) => `<div class="cv-et" style="--a:${a}"><b class="num">${f(v)}</b><span>${l}</span></div>`).join("")}</div>
         <div class="cv-taxas">${tx.map((t) => `<div class="cv-tx">${t == null || !isFinite(t) ? "" : `<b>${f(t * 100, 1)}%</b> passam`}</div>`).join("")}</div></section>
-      <div class="cv-duas ${vend ? "cv-uma" : ""}">
-        ${vend ? "" : `<section class="cv-card cv-rz" aria-label="Administradoras por demonstração"><div class="cv-rzt"><span class="cv-ic cv-az"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><div><small>Prospecção</small><b>Administradoras para agendar uma demonstração</b></div></div>
-          <p class="cv-frase">A cada <span class="cv-big num">${f(Math.round(admDemo))}</span> administradoras <br>com quem falo, sai <span style="color:var(--link)">1 demonstração</span>.</p>${pontos(admDemo)}
-          <div class="cv-leg"><span><i style="background:#DCE4F2"></i>administradora com quem falei</span><span><i style="background:#2C63DB"></i>demonstração</span></div>
-          <div class="cv-mini"><div><b class="num">${f(C.faladas ? (C.demos / C.faladas) * 100 : NaN, 1)}%</b><span>das administradoras viram demo</span></div><div><b class="num">${f(C.ctDemo, 1)}</b><span>contatos, em média, até agendar a demo</span></div><div><b class="num">${f(C.diasDemo)}</b><span>dias, em média, do 1º contato à demo</span></div></div></section>`}
-        <section class="cv-card cv-rz" aria-label="Demonstrações por contrato"><div class="cv-rzt"><span class="cv-ic cv-vdi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15l2 2 4-4"/></svg></span><div><small>Fechamento</small><b>Demonstrações para fechar um contrato</b></div></div>
-          <p class="cv-frase">A cada <span class="cv-big cv-bigvd num">${f(Math.round(demCtr))}</span> demonstrações, <br>sai <span style="color:#1E9E5A">1 contrato</span>.</p>${pontos(demCtr, true)}
-          <div class="cv-leg"><span><i style="background:#DCE4F2"></i>demonstração</span><span><i style="background:#1E9E5A"></i>contrato</span></div>
-          <div class="cv-mini"><div><b class="num">${f(C.demos ? (C.ctr / C.demos) * 100 : NaN, 1)}%</b><span>das demos viram contrato</span></div><div><b class="num">${isFinite(media) ? `${f(Math.round(media))} dias` : "—"}</b><span>em média da demo ao contrato</span></div><div><b class="num">${C.dias.length ? `${Math.min(...C.dias)} a ${Math.max(...C.dias)}` : "—"}</b><span>dias: o mais rápido e o mais longo</span></div></div></section>
-      </div>
       ${vend ? "" : `<section class="cv-card cv-sim" aria-label="Simulador da meta de demonstrações"><div>
           <h2>Quanto precisa para bater a meta?</h2><p>A meta é de <b>${f(C.meta)} demonstrações realizadas por mês</b>. Mexa no número de demos e veja com quantas administradoras isso pede para falar, pelas proporções de hoje.</p>
           <div class="cv-ctl"><label for="cv-meta">Demos no mês <b class="num" id="cv-mv">${metaIni}</b></label><input id="cv-meta" type="range" min="1" max="20" value="${metaIni}"><div class="cv-marcas"><span>1</span><span>meta ${f(C.meta)}</span><span>20</span></div></div></div>
