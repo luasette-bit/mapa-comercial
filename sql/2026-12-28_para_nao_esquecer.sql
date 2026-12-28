@@ -1,0 +1,2 @@
+-- v242: lista pessoal "Para não esquecer" (tabela para_nao_esquecer e função minha_lista_nao_esquecer()).
+-- (texto completo aplicado pela migração "para_nao_esquecer" no Supabase)

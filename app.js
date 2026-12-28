@@ -5422,7 +5422,108 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const atr = i.tipo === "retorno" && i.dia < hojeISO();
     return `<button type="button" class="ag-it ${i.tipo === "demo" ? "ag-it-demo" : atr ? "ag-it-atr" : ""}" data-acao="ag-abrir" data-id="${i.f.id}" ${i.tipo === "retorno" ? 'draggable="true" data-arrastar="1"' : ""} title="${esc(`${i.hora} · ${i.f.nome}${i.tipo === "demo" ? " (demonstração)" : i.f.retorno_nota ? " · " + i.f.retorno_nota : ""}`)}"><span class="num">${i.hora}</span> ${esc(i.f.nome)}</button>`;
   }
+  /* ---- Agenda, aba "Para não esquecer" (v242): a listinha pessoal da SDR, como no papel. Só a própria pessoa vê (regra no banco).
+     Nada entra nem sai sozinho; o sistema só acrescenta a última conversa e o retorno marcado na ficha. */
+  S.ne = { lista: null, carregando: false, erro: false, em: 0, filtro: "", form: null, salvando: false, foco: null };
+  const NE_ETQ = [["chance", "Tem chance"], ["aberto", "Foi aberto"], ["voltar", "Pediu para voltar"]];
+  const neRot = (k) => NE_ETQ.find((e) => e[0] === k)?.[1] || "";
+  const neVendo = () => S.view === "agenda" && aeAba() === "lembrar";
+  async function carregarNE() {
+    const N = S.ne; if (N.carregando) return; N.carregando = true; N.erro = false;
+    let r; try { r = await sb.rpc("minha_lista_nao_esquecer"); } catch (e) { r = { error: e }; }
+    N.carregando = false; N.em = Date.now();
+    if (r.error) { console.error(r.error); N.erro = !N.lista; } else N.lista = r.data || [];
+    if (neVendo()) render();
+  }
+  function neNumeros(p) {
+    const l = [p.fone, p.numero_responsavel, p.whatsapp, ...String(p.telefones || "").split(/\s*[|/,;]\s*|\s+e\s+/)].map(nacional).filter(Boolean);
+    return { lig: l[0], wpp: l.find((n) => ehCelular(n) || (n.length === 10 && n[2] >= "6")) || l[0] };
+  }
+  function neCartao(p) {
+    const hj = hojeISO(), dias = p.ultima ? diasEntre(p.ultima, hj) : null, ret = p.retorno_em ? localSP(p.retorno_em).slice(0, 10) : null, n = neNumeros(p);
+    const quando = dias == null ? `Anotada em ${ddmm(localSP(p.criado_em).slice(0, 10))}` : dias <= 0 ? "Vocês se falaram hoje" : dias >= 20 ? `<b>Vocês não se falam há ${fmtN(dias)} dias</b>` : `Última conversa há ${dias} ${dias === 1 ? "dia" : "dias"}`;
+    const volta = !ret || ret < hj ? "" : ret === hj ? "<br><strong>Voltar hoje</strong>" : `<br><strong>Voltar em ${ddmm(ret)}</strong>`;
+    return `<article class="ne-n ${p.etiqueta === "chance" ? "ne-t" : ""}"><header><h2>${esc(p.quem)}</h2>${p.etiqueta ? `<span class="ne-eq">${neRot(p.etiqueta)}</span>` : ""}</header>
+      <p class="ne-on">${p.ficha_id ? `<button type="button" data-acao="ne-ficha" data-id="${p.ficha_id}">${esc(p.onde)}</button>` : esc(p.onde)}${p.cidade ? `, ${esc(p.cidade)}` : ""}</p>
+      <p class="ne-no">${esc(p.nota)}</p><p class="ne-un">${quando}${volta}</p>
+      <footer>${n.lig ? `<a href="tel:+55${n.lig}" aria-label="Ligar para ${esc(p.quem)}">Ligar</a>` : ""}${n.wpp ? `<a href="${linkWpp(n.wpp)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(p.quem)} (abre em nova aba)">WhatsApp</a>` : ""}<span></span><button type="button" data-acao="ne-tirar" data-id="${p.id}" aria-label="Tirar ${esc(p.quem)} da lista">Tirar</button></footer></article>`;
+  }
+  function neForm() {
+    const N = S.ne, F = N.form;
+    return `<form class="ne-fo" data-acao="ne-salvar" autocomplete="off"><div class="ne-li"><label>Quem?<input id="ne-quem" name="quem" required maxlength="80" value="${esc(F.quem || "")}" placeholder="Ex.: Gilberto"></label>
+      <label class="ne-adm">De qual administradora?<input id="ne-onde" name="onde" required maxlength="200" value="${esc(F.onde || "")}" placeholder="Digite o nome"><span id="ne-sug" class="ne-sug"></span></label></div>
+      <label>O que você quer lembrar?<input id="ne-nota" name="nota" required maxlength="300" value="${esc(F.nota || "")}" placeholder="Ex.: super aberto, voltar depois do Carnaval"></label>
+      <p class="ne-rot">Etiqueta, se quiser</p><div class="ne-op">${NE_ETQ.map(([k, l]) => `<button type="button" data-acao="ne-etq" data-v="${k}" aria-pressed="${F.etiqueta === k}">${l}</button>`).join("")}</div>
+      <div class="ne-ac"><button type="button" class="ne-ca" data-acao="ne-fechar">Cancelar</button><button type="submit" class="ne-nv" ${N.salvando ? "disabled" : ""}>${N.salvando ? "Guardando…" : "Guardar"}</button></div></form>`;
+  }
+  function telaNaoEsquecer() {
+    const N = S.ne, l = N.lista;
+    if (!N.carregando && !N.erro && (!l || Date.now() - N.em > 60000)) carregarNE();
+    if (N.form && N.foco) queueMicrotask(() => { const e = document.getElementById(N.foco[0]); if (e && document.activeElement !== e && (document.activeElement === document.body || !document.activeElement)) { e.focus(); try { e.setSelectionRange(N.foco[1], N.foco[1]); } catch { /* */ } } });
+    const cab = `<div class="ne-tp"><div><h1>Para não esquecer</h1><p>${!l ? "Pessoas que valem a pena procurar de novo" : l.length ? `${fmtN(l.length)} ${l.length === 1 ? "pessoa que vale" : "pessoas que valem"} a pena procurar de novo` : "Pessoas que valem a pena procurar de novo"}</p></div>${N.form ? "" : '<button type="button" class="ne-nv" data-acao="ne-novo">Anotar alguém</button>'}</div>`;
+    const corpo = !l ? `<div class="cartao vazio">${N.erro ? 'Não deu para carregar a lista. <button type="button" class="mini" data-acao="ne-recarregar">Tentar de novo</button>' : "Carregando…"}</div>`
+      : !l.length ? '<div class="ne-vz"><h2>Sua lista está vazia</h2><p>Falou com alguém que vale a pena procurar de novo? Clique em "Anotar alguém" e escreva o que quer lembrar.</p></div>'
+      : `<div class="ne-op ne-fl">${[["", "Todas"], ...NE_ETQ].map(([k, t]) => `<button type="button" data-acao="ne-filtro" data-v="${k}" aria-pressed="${N.filtro === k}">${t}<em>${fmtN(l.filter((p) => !k || p.etiqueta === k).length)}</em></button>`).join("")}</div>
+        <div class="ne-gr">${l.filter((p) => !N.filtro || p.etiqueta === N.filtro).map(neCartao).join("") || '<p class="fraco">Ninguém com essa etiqueta.</p>'}</div>`;
+    return `<div class="ne">${cab}${aeAbas()}${N.form ? neForm() : ""}${corpo}</div>`;
+  }
+  let neT, neAvT;
+  function neDesfazer(p) {
+    document.getElementById("ne-av")?.remove(); clearTimeout(neAvT);
+    const d = document.createElement("div"); d.id = "ne-av"; d.className = "ne-av"; d.setAttribute("role", "status");
+    d.innerHTML = `<span>${esc(p.quem)} saiu da lista.</span><button type="button">Desfazer</button>`; document.body.append(d);
+    d.querySelector("button").onclick = async () => {
+      d.remove(); const { error } = await sb.from("para_nao_esquecer").insert({ id: p.id, ficha_id: p.ficha_id, quem: p.quem, onde: p.onde, nota: p.nota, etiqueta: p.etiqueta, fone: p.fone, criado_em: p.criado_em });
+      if (error) { console.error(error); toast("Não deu para desfazer. Anote de novo, por favor."); } carregarNE();
+    };
+    neAvT = setTimeout(() => d.remove(), 8000);
+  }
+  app.addEventListener("input", (ev) => {
+    const t = ev.target, F = S.ne.form; if (!F || !t.closest?.(".ne-fo") || !t.name) return;
+    F[t.name] = t.value; S.ne.foco = [t.id, t.selectionStart];
+    if (t.name !== "onde") return;
+    F.ficha_id = null; clearTimeout(neT); const q = t.value.trim(), alvo = () => document.getElementById("ne-sug");
+    if (q.length < 2) { if (alvo()) alvo().innerHTML = ""; return; }
+    neT = setTimeout(async () => {
+      const { data } = await sb.from("fichas").select("id,nome,cidade").eq("usuario_id", S.user.id).ilike("nome", `%${q.replace(/[%_\\]/g, "\\$&")}%`).order("nome").limit(5);
+      if (S.ne.form !== F || F.onde.trim() !== q || !alvo()) return;
+      alvo().innerHTML = (data || []).map((f) => `<button type="button" data-acao="ne-adm" data-id="${f.id}" data-n="${esc(f.nome)}"><b>${esc(f.nome)}</b>${f.cidade ? ` ${esc(f.cidade)}` : ""}</button>`).join("");
+    }, 250);
+  });
+  app.addEventListener("focusin", (ev) => { if (ev.target.closest?.(".ne-fo") && ev.target.id) S.ne.foco = [ev.target.id, ev.target.value?.length || 0]; });
+  app.addEventListener("click", async (ev) => {
+    const b = ev.target.closest('[data-acao^="ne-"]'); if (!b || b.tagName === "FORM") return;
+    const N = S.ne, id = b.dataset.id, abre = (f) => { N.form = f; N.foco = null; render(); document.getElementById("ne-quem")?.focus(); };
+    switch (b.dataset.acao) {
+      case "ne-novo": abre({}); break;
+      case "ne-fechar": N.form = null; N.foco = null; render(); break;
+      case "ne-filtro": N.filtro = b.dataset.v; render(); break;
+      case "ne-recarregar": N.erro = false; render(); break;
+      case "ne-etq": N.form.etiqueta = N.form.etiqueta === b.dataset.v ? null : b.dataset.v; N.foco = null; document.querySelectorAll('[data-acao="ne-etq"]').forEach((x) => x.setAttribute("aria-pressed", x.dataset.v === N.form.etiqueta)); break;
+      case "ne-adm": ev.preventDefault(); N.form.onde = b.dataset.n; N.form.ficha_id = id; document.getElementById("ne-onde").value = b.dataset.n; document.getElementById("ne-sug").innerHTML = ""; document.getElementById("ne-nota").focus(); break;
+      case "ne-ficha": abrirFicha(id); break;
+      case "ne-tirar": {
+        const p = N.lista.find((x) => x.id === id); if (!p) break; b.disabled = true;
+        const { error } = await sb.from("para_nao_esquecer").delete().eq("id", id);
+        if (error) { console.error(error); b.disabled = false; toast("Não deu para tirar agora. Tente de novo."); break; }
+        N.lista = N.lista.filter((x) => x.id !== id); render(); neDesfazer(p); break;
+      }
+    }
+  });
+  app.addEventListener("submit", async (ev) => {
+    if (ev.target.dataset?.acao !== "ne-salvar") return; ev.preventDefault();
+    const N = S.ne, F = N.form; if (!F || N.salvando) return;
+    const v = { quem: (F.quem || "").trim(), onde: (F.onde || "").trim(), nota: (F.nota || "").trim(), etiqueta: F.etiqueta || null, ficha_id: F.ficha_id || null };
+    if (!v.quem || !v.onde || !v.nota) { toast("Preencha quem é, a administradora e o que quer lembrar."); return; }
+    N.salvando = true; render();
+    const r = await sb.from("para_nao_esquecer").insert(v);
+    N.salvando = false;
+    if (r.error) { console.error(r.error); render(); toast("Não foi possível guardar. Tente de novo."); return; }
+    N.form = null; N.foco = null; N.filtro = ""; toast(`${v.quem} está na sua lista.`); await carregarNE(); render();
+  });
+
   function telaAgenda() {
+    if (aeAba() === "lembrar") return telaNaoEsquecer();
     if (!(aeAba() === "minha" && aeMinhaDeSdr())) return aeTelaToda();
     if (!S.ae.carregado && !S.ae.carregando && !S.ae.erro) carregarAE(true);
     const A = S.ag, hj = hojeISO();
@@ -5516,7 +5617,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   const AE_ORDEM = { vendedor: 1, pos_vendas: 2, sdr: 3, gestor: 4 };
   const aeSouGestor = () => S.perfil?.funcao === "gestor" && !!S.perfil?.aprovado;
   const aeAbaPadrao = () => (aeSouGestor() ? "equipe" : "minha");
-  const aeAba = () => S.ae.aba || aeAbaPadrao();
+  const aeAba = () => (S.ae.aba === "lembrar" && !aeMinhaDeSdr() ? null : S.ae.aba) || aeAbaPadrao();
   // a agenda de SDR (retornos e ligações) continua igual; as outras funções usam a lista nova em "Minha agenda"
   const aeMinhaDeSdr = () => !ehVendedor() && !ehPos() && !aeSouGestor();
   const aePessoa = (id) => S.ae.pessoas.find((p) => p.id === id);
@@ -5588,7 +5689,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   function aeAbas() {
     const a = aeAba(), E = S.ae;
     const modos = a === "equipe" ? `<div class="ae-seg" role="tablist" aria-label="Ver por">${[["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"]].map(([k, l]) => `<button type="button" role="tab" data-acao="ae-modo" data-v="${k}" aria-selected="${E.modo === k}">${l}</button>`).join("")}</div>` : "";
-    return `<div class="ae-barra"><div class="ae-seg" role="tablist" aria-label="Agenda">${[["minha", "Minha agenda"], ["equipe", "Equipe"]].map(([k, l]) => `<button type="button" role="tab" data-acao="ae-aba" data-v="${k}" aria-selected="${a === k}">${l}</button>`).join("")}</div>${modos}</div>`;
+    return `<div class="ae-barra"><div class="ae-seg" role="tablist" aria-label="Agenda">${[["minha", "Minha agenda"], ...(aeMinhaDeSdr() ? [["lembrar", "Para não esquecer"]] : []), ["equipe", "Equipe"]].map(([k, l]) => `<button type="button" role="tab" data-acao="ae-aba" data-v="${k}" aria-selected="${a === k}">${l}</button>`).join("")}</div>${modos}</div>`;
   }
   // a página inteira quando não é a agenda de SDR (Equipe para todos; Minha agenda do vendedor, pós-vendas e gestor)
   function aeTelaToda() {
@@ -10762,7 +10863,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   const VIEWS = ["inicio", "meudia", "brasil", "raiox", "ligacao", "guia", "pordentro", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "termos", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
   const ROTA = {
     agenda: {
-      aba: [() => (S.ae.aba && S.ae.aba !== aeAbaPadrao() ? S.ae.aba : null), (v) => { if (v === "minha" || v === "equipe") S.ae.aba = v; }],
+      aba: [() => (S.ae.aba && S.ae.aba !== aeAbaPadrao() ? S.ae.aba : null), (v) => { if (v === "minha" || v === "equipe" || v === "lembrar") S.ae.aba = v; }],
       modo: [() => (aeAba() === "equipe" && S.ae.modo !== "semana" ? S.ae.modo : null), (v) => { if (["dia", "semana", "mes"].includes(v)) S.ae.modo = v; }],
     },
     mapeamento: { emp: [() => S.sel, (v) => { S.rotaEmp = v; }] },
