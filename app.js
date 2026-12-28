@@ -5106,8 +5106,15 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   }
   // ---- conteúdo de cada evento: textos que o time edita e anotações das ligações
   const TEXTOS_EV = { resumo: ["Resumo", "Escreva em poucas palavras o que a notícia diz."], roteiro: ["Como usar na ligação", "Ex.: perguntar se tiveram problema para emitir boleto, sem falar mal do concorrente, e oferecer demonstração."], para_vendas: ["Para vendas", "O que o vendedor deve saber ou falar na demonstração."], para_posvenda: ["Para o pós-venda", "Tem risco para os nossos clientes? O que acompanhar."] };
+  // links do aviso: as reclamações que ele reúne, ou os outros sites que deram a mesma notícia
+  function fontesEvento(e) {
+    const vis = new Set([e.url]), ra = e.tipo === "reclamacoes", l = (e.fontes || []).filter((f) => ra || !vis.has(f.u) && vis.add(f.u)); if (!l.length) return "";
+    const link = (f, t) => (/^https?:\/\//.test(f.u || "") ? `<a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t));
+    return ra ? `<div class="cc-texto"><p class="cc-rot">${l.length === 1 ? "A reclamação" : `As ${fmtN(l.length)} reclamações`}</p><ul class="cc-fontes">${l.map((f) => `<li><b class="num">${ddmm(String(f.d || ""))}</b><span>${esc(f.t || "")}<br>${link(f, "Ver no Reclame Aqui")}</span></li>`).join("")}</ul></div>`
+      : `<p class="t12 fraco cc-tambem">Também saiu em ${l.map((f) => link(f, f.n || "outro site")).join(", ")}</p>`;
+  }
   function blocoTexto(e, campo, opts = {}) {
-    const [rot, dica] = TEXTOS_EV[campo], C = S.cc, ed = C.editando && C.editando.id === e.id && C.editando.campo === campo, v = e[campo] || "";
+    const [rotP, dica] = TEXTOS_EV[campo], rot = opts.rot || rotP, C = S.cc, ed = C.editando && C.editando.id === e.id && C.editando.campo === campo, v = e[campo] || "";
     const quem = e.editado_por && v ? ` · <span class="t11 fraco">editado por ${esc(nomeCC(e.editado_por))}</span>` : "";
     if (ed) return `<form class="cc-texto ${opts.cls || ""}" data-acao="cc-texto" data-id="${e.id}" data-campo="${campo}"><p class="cc-rot">${rot}</p>
       <textarea name="texto" class="input" rows="${campo === "roteiro" ? 4 : 3}" maxlength="2000" placeholder="${esc(dica)}">${esc(v)}</textarea>
@@ -5189,11 +5196,11 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       <div class="cc-cab"><div class="pilha" style="gap:6px;min-width:0">
           <span class="linha-flex" style="gap:6px">${agora ? '<span class="selo s-errado">Agora</span>' : ""}<span class="selo ${tc}">${tl}</span><span class="selo s-sis">${esc(nomeSis(e.sistema))}</span></span>
           <h2 class="cc-h">${esc(e.titulo)}</h2>
-          <span class="t12 fraco">${esc(sub)}${link && e.tipo !== "queda" ? ` · <a href="${esc(link)}" target="_blank" rel="noopener">abrir a matéria original</a>` : ""}</span></div>
+          <span class="t12 fraco">${esc(sub)}${link && e.tipo !== "queda" && !(e.tipo === "reclamacoes" && e.fontes?.length) ? ` · <a href="${esc(link)}" target="_blank" rel="noopener">abrir a matéria original</a>` : ""}</span></div>
         <span class="t12 fraco cc-prazo">${ativa ? (e.valido_ate ? `Vale até ${ddmm(localSP(e.valido_ate).slice(0, 10))}` : "Em andamento · vale até 14 dias depois de voltar") : "Encerrada"}</span></div>
       <div class="cc-corpo"><div class="cc-esq">
-          ${e.tipo === "queda" ? `<div class="cc-texto"><p class="cc-rot">Histórico do portal</p>${tabelaQuedas(e.sistema)}</div>` : blocoTexto(e, "resumo", { vazio: e.url ? "Sem resumo ainda. Abra a matéria e escreva em poucas palavras o que ela diz." : "Sem resumo ainda." })}
-          ${fatosEvento(e)}
+          ${e.tipo === "queda" ? `<div class="cc-texto"><p class="cc-rot">Histórico do portal</p>${tabelaQuedas(e.sistema)}</div>` : blocoTexto(e, "resumo", { rot: e.tipo === "reclamacoes" ? "O que não está funcionando" : "", vazio: e.url ? "Sem resumo ainda. Abra a matéria e escreva em poucas palavras o que ela diz." : "Sem resumo ainda." })}
+          ${e.tipo === "queda" ? "" : fontesEvento(e)}${fatosEvento(e)}
           ${blocoTexto(e, "roteiro", { cls: "cc-roteiro", vazio: "Escreva como abordar quem usa este sistema. Fica para todo o time." })}
           ${notasEvento(e)}
         </div>
@@ -5211,7 +5218,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       <div class="pilha" style="gap:10px;min-width:0">
         <div class="pilha" style="gap:4px"><span class="linha-flex" style="gap:6px"><span class="selo ${tc}">${tl}</span><span class="selo s-sis">${esc(nomeSis(e.sistema))}</span></span>
           <h3 class="cc-h3">${esc(e.titulo)}</h3><span class="t12 fraco">${esc(e.fonte || "")}${link ? ` · <a href="${esc(link)}" target="_blank" rel="noopener">abrir a matéria original</a>` : ""}</span></div>
-        ${blocoTexto(e, "resumo", { vazio: "Sem resumo ainda." })}
+        ${fontesEvento(e)}${blocoTexto(e, "resumo", { vazio: "Sem resumo ainda." })}
         <div class="cc-para">${blocoTexto(e, "para_vendas", { vazio: "O que muda na demonstração?" })}${blocoTexto(e, "para_posvenda", { vazio: "Tem risco para os nossos clientes?" })}</div>
       </div>
       <button type="button" class="mini" style="align-self:flex-start" data-acao="cc-descartar" data-id="${e.id}">Descartar</button></article>`;
@@ -5341,7 +5348,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     if (!C.abertura) { C.abertura = true; Abertura.abrir(); } // F5 ou Voltar do navegador direto na página: cobre antes de a tela aparecer
     if (!C.carregado) carregarConcorrencia();
     if (!L.carregado && !L.carregando) carregarLig();
-    const cab = `<div class="cabeca"><div class="pilha" style="gap:4px"><h1>Concorrência</h1><p class="fraco" style="margin:0">O sistema testa os portais dos concorrentes a cada 15 minutos e procura notícias a cada 2 horas. Brecha é hora de ligar para quem usa aquele sistema; movimento é para o time ficar sabendo.</p></div>
+    const cab = `<div class="cabeca"><div class="pilha" style="gap:4px"><h1>Concorrência</h1><p class="fraco" style="margin:0">O sistema testa os portais dos concorrentes a cada 15 minutos, procura notícias a cada 2 horas e reclamações no Reclame Aqui de segunda a sexta. Brecha é hora de ligar para quem usa aquele sistema; movimento é para o time ficar sabendo.</p></div>
       <div class="linha-flex"><button type="button" class="btn ${C.form ? "btn-sec" : "btn-primario"}" data-acao="cc-form">${C.form ? "Fechar" : "+ Registrar à mão"}</button></div></div>`;
     if (!C.carregado || !L.carregado) return cab + `<div class="cartao vazio">Carregando…</div>`;
     const brechas = C.eventos.filter((e) => e.categoria === "brecha"), ativas = brechas.filter(brechaAtiva), velhas = brechas.filter((e) => !brechaAtiva(e));

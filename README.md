@@ -964,3 +964,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 - Tabela **Quando / O que aconteceu / O que parece** em cada queda e em Por concorrente. O sistema classifica: provável manutenção, fora do horário de trabalho, problema de verdade, a confirmar, fora do ar agora.
 - Queda até 2h, toda entre 0h e 6h, não vira brecha (categoria `manutencao`). Queda de novo em menos de 6h continua no mesmo aviso (`quedas`, `fora_min`, `trechos`). Regras nos gatilhos `queda_ao_abrir`, `queda_ao_fechar` e em `conferir_quedas()` (pg_cron, a cada 15 min).
+
+## v246 · Concorrência: Reclame Aqui e nada repetido
+
+- Reclamações do Reclame Aqui viram aviso (tipo `reclamacoes`), reunidas por problema, com o que não funciona, datas, links e sugestão para a ligação. Entram por `registrar_reclamacao()`, chamada pela tarefa agendada do Claude (segunda a sexta, 8h). A mesma reclamação nunca entra duas vezes.
+- Notícia repetida vira link em "Também saiu em" (gatilho `noticia_ao_entrar`, função `juntar_eventos()`). Notícia cujo título não cita o concorrente nem condomínio não entra.

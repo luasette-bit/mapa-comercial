@@ -1,0 +1,1 @@
+-- v246: migrações "noticias_so_do_concorrente" e "concorrencia_sem_repetir_e_reclamacoes" no Supabase.
