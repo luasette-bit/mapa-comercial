@@ -917,3 +917,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Ficha da própria conta abre por cima do mapa. Administradora sem ficha: o clique cria a ficha, como em Prospecções.
 - Arrastar move, rolagem dá zoom no ponto do mouse, botão direito gira; no celular, dois dedos. Mapa todo afastado: a rolagem desce a página.
 - Arquivos: `brasil.js`, `brasil.css` (tudo dentro de `.bx`), `lib/three-0.158.0.min.js` (só carrega nesta página), `geo/explorado/` (estados, cidades e contornos por estado).
+
+## v236 · Indicadores sem a Análise de Performance Comercial
+
+- Saiu da página **Indicadores** (tela e PDF, para todos os papéis) o bloco "Análise de Performance Comercial", com os cards de destaques, atenção, gargalos, oportunidades de melhoria e projeções. O código antigo está no histórico, v235. Nenhum dado mudou.

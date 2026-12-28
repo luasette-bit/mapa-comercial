@@ -9183,7 +9183,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const M = indCalcular(P.ini, P.fim, P.ate), A = indCalcular(P.cmpIni, P.cmpFim, P.cmpFim);
     const quem = Q.todos ? "Equipe comercial" : `${Q.curto} · ${rotuloFuncao(indPapelFuncao(Q))}`;
     const capa = `<div class="in-print-cab"><b>Indicadores Comerciais</b><span>${esc(P.nome)} · ${esc(quem)}</span><span>Comparado com ${ddmmaaaa(P.cmpIni)}${P.cmpIni !== P.cmpFim ? " a " + ddmmaaaa(P.cmpFim) : ""} · Gerado em ${ddmmaaaa(hojeISO())} às ${localSP(new Date().toISOString()).slice(11, 16)} por ${esc(S.perfil?.nome || "")}</span></div>`;
-    const html = cab + abasInd + filtros + `<div class="in-corpo">${capa}${secKpis(M, A)}${secMetas(M, P)}${secFunil(M)}${secGraficos(M, A, P)}${secPartes(M, P)}${secAnalise(M, A, P)}${secTabelas(M, P)}
+    const html = cab + abasInd + filtros + `<div class="in-corpo">${capa}${secKpis(M, A)}${secMetas(M, P)}${secFunil(M)}${secGraficos(M, A, P)}${secPartes(M, P)}${secTabelas(M, P)}
       <p class="t12 fraco in-nota">Como os números são contados: tentativas de contato = registros de Sem contato, Contato realizado, Negativa e Demo agendada (ligação, WhatsApp ou e-mail), contados desde que os contatos passaram a ser registrados no sistema (25/11/2026). Contato efetivado = tentativas menos as de Sem contato. Demo agendada conta uma vez por agendamento; reagendar não conta de novo. Demo realizada conta para quem apresentou. Contrato = registro de Contrato fechado. Propostas vêm das etapas do funil SCC (datas anteriores a 26/11/2026 são as do Agendor). As demos de antes da página existir entram como realizadas, sem data de agendamento.</p></div>`
       + (I.drill ? gaveta(painelDrill(M), "in-fechar") : "") + (I.metas ? gaveta(painelMetas(), "in-fechar") : "");
     requestAnimationFrame(animarIndicadores);
@@ -9325,34 +9325,6 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     ]);
     return `<section class="in-sec in-duas"><div class="cartao bi-cartao"><h3>Cada um na sua parte</h3><p class="in-leg">Meta × realizado de cada função · o traço escuro é a meta</p><div class="in-partes">${blocos.join('<hr class="in-sep">') || '<p class="fraco t13">Sem dados.</p>'}</div></div>
       <div class="cartao bi-cartao"><h3>Indicadores de eficiência</h3><p class="in-leg">Fórmulas abertas, para qualquer um conferir</p><table class="in-efic"><tbody>${linhas.map(([n, v, f]) => `<tr><td>${n}<span>${f}</span></td><td class="num">${v}</td></tr>`).join("")}</tbody></table></div></section>`;
-  }
-
-  // análise: só frases que os números sustentam, sempre com o número
-  function secAnalise(M, A, P) {
-    const pos = [], att = [], gar = [], mel = [], proj = [], Q = M.Q, hj = hojeISO();
-    const varr = (a, b) => (b ? ((a - b) / b) * 100 : NaN), cmp = `${ddmm(P.cmpIni)}${P.cmpIni !== P.cmpFim ? "–" + ddmm(P.cmpFim) : ""}`;
-    const vend = Q.papel === "vendedor" || Q.papel === "gestor";
-    if (!vend) {
-      const v = varr(M.tent.length, A.tent.length); if (isFinite(v) && Math.abs(v) >= 5 && A.tent.length >= 10) (v > 0 ? pos : att).push(`Tentativas de contato ${v > 0 ? "subiram" : "caíram"} <b>${fP(Math.abs(v))}</b> em relação a ${cmp} (${fmtN(A.tent.length)} → ${fmtN(M.tent.length)}).`);
-      const ta = pct(M.agendadas.length, M.tent.length), tp = pct(A.agendadas.length, A.tent.length);
-      if (isFinite(ta) && isFinite(tp) && M.tent.length >= 20 && A.tent.length >= 20 && Math.abs(ta - tp) >= 0.3) { if (ta < tp && M.tent.length > A.tent.length) att.push(`A conversão tentativa → demo caiu de <b>${fP(tp)}</b> para <b>${fP(ta)}</b>, apesar de mais tentativas.`); else (ta > tp ? pos : att).push(`Conversão tentativa → demo ${ta > tp ? "melhorou" : "piorou"}: <b>${fP(tp)}</b> → <b>${fP(ta)}</b>.`); }
-      const tc = pct(M.cont.length, M.tent.length); if (M.tent.length >= 20 && tc < 30) mel.push(`Só <b>${fP(tc)}</b> das tentativas viraram conversa. Vale testar outros horários e canais (WhatsApp, e-mail).`);
-    }
-    if (M.funil && M.piorFunil > 0) { const e = M.funil, i = M.piorFunil; if (e[i - 1].n >= 3) gar.push(`Maior perda entre <b>${e[i - 1].l.toLowerCase()}</b> e <b>${e[i].l.toLowerCase()}</b>: só <b>${fP(pct(e[i].n, e[i - 1].n))}</b> avançam (${fmtN(e[i].n)} de ${fmtN(e[i - 1].n)}).`); }
-    if (M.semResultado.length) att.push(`<b>${M.semResultado.length}</b> demo(s) já passaram da data e ainda não têm resultado registrado.`);
-    if (M.naoFeitas.length >= 2) { gar.push(`<b>${M.naoFeitas.length}</b> demo(s) marcadas não aconteceram no período.`); mel.push("Confirmar as demos por WhatsApp na véspera ajuda a reduzir as que não acontecem."); }
-    if (!Q.todos ? false : M.agendadas.length) { const fe = M.agendadas.filter((d) => situacaoDemo(S.ind.d, d) === "Realizada").length; const dec = M.agendadas.filter((d) => ["Realizada", "Não aconteceu"].includes(situacaoDemo(S.ind.d, d))).length; if (dec >= 2) (pct(fe, dec) >= 80 ? pos : att).push(`Das demos agendadas no período que já tinham data, <b>${fe} de ${dec}</b> (${fP(pct(fe, dec))}) foram realizadas.`); }
-    const abertas = M.propostas.filter((p) => p.situacao === "aberta").length; if (Q.papel !== "sdr" && M.propostas.length >= 3 && pct(abertas, M.propostas.length) >= 50) { att.push(`<b>${abertas}</b> de ${M.propostas.length} propostas enviadas no período (${fP(pct(abertas, M.propostas.length))}) ainda estão em aberto.`); mel.push(`Fazer follow-up das <b>${abertas}</b> propostas em aberto.`); }
-    if (Q.todos) { const mat = M.realizadas.filter((d) => primeiroNome(d.apresentador).toLowerCase() === "matheus").length; if (mat) pos.push(`O Matheus apresentou <b>${mat}</b> demo(s) cobrindo as férias do Leonardo.`); }
-    // projeções: só no período em andamento e com pelo menos 3 dias úteis de histórico
-    const totU = uteisEntre(P.ini, P.fim), passou = uteisEntre(P.ini, hj);
-    if (P.corre && passou >= 3 && passou < totU) {
-      const lin = (rot, r, m) => { if (m == null) return; const pj = (r / passou) * totU; proj.push(`${rot}: mantido o ritmo (${f1(r / passou)} por dia útil), o período fecha com <b>${fmtN(pj)}</b>, <b>${fP(pct(pj, m))}</b> da meta de ${f1(m)}.`); if (pj < m) att.push(`${rot} abaixo do ritmo da meta: faltam <b>${f1(m - r)}</b> em ${totU - passou} dia(s) útil(eis).`); };
-      if (!vend) { lin("Tentativas de contato", M.tent.length, metaDoPeriodo("ligacoes_mes", "ligacoes_semana", "ligacoes_dia")); lin("Demos agendadas", M.agendadas.length, metaDoPeriodo("demos_agendadas_mes", "demos_agendadas_semana")); }
-      if (Q.papel !== "sdr") lin("Contratos", M.contratos.length, metaDoPeriodo("contratos_mes"));
-    }
-    const B = [["Destaques positivos", "#1E9E5A", pos], ["Pontos de atenção", "#E8A13A", att], ["Gargalos comerciais", "#C2473D", gar], ["Oportunidades de melhoria", "#087CF0", mel], ["Projeções", "#0D2854", proj]];
-    return `<section class="in-sec"><div class="in-tit"><h2>Análise de Performance Comercial</h2><span class="t13 fraco">Só aparece o que os números sustentam</span></div><div class="in-analise">${B.map(([t, c, l]) => `<div class="cartao in-an"><h3><i style="background:${c}"></i>${t}</h3>${l.length ? `<ul>${l.map((x) => `<li>${x}</li>`).join("")}</ul>` : '<p class="fraco t13">Nada que os números sustentem neste período.</p>'}</div>`).join("")}</div></section>`;
   }
 
   function linhasPorResp(P) {
