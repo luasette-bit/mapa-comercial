@@ -1,0 +1,1 @@
+-- v249: migrações "licao_completa_ordem_e_grifo" e "licao_busca_telefone_e_sistema" no Supabase.

@@ -979,3 +979,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v248 · Lição de casa num quadro só
 
 - Sem separar por data: cartões numerados na ordem da lista, painel com o andamento, marca-texto (coluna `grifada`) e a pergunta "o que aconteceu" numa janela. A data virou etiqueta no cartão.
+
+## v249 · Lição de casa sempre completa
+
+- **Nova tarefa** procura a administradora nas fichas e no Mapeamento e preenche telefone, cidade, sistema, condomínios e contato. Se não existir, cadastra na hora e a ficha nasce junto (`licao_busca`, `licao_anotar`). "Só um assunto" não cria ficha.
+- O cartão avisa o que falta e abre para completar. Marca-texto e ordem da folha ligados (`licao_quadro`).
