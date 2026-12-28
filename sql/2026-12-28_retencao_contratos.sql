@@ -1,0 +1,3 @@
+-- v239: desistência de contrato e taxa de retenção.
+-- Tabela contratos_encerrados (só por função) e funções retencao_contratos(), encerrar_contrato(...) e fechar_oportunidade(...).
+-- (texto completo aplicado pela migração "retencao_contratos" no Supabase)

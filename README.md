@@ -932,3 +932,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Terceira aba de **Indicadores** (só gestão): a planilha "Resultados comerciais" do Matheus, preenchida sozinha. Em cima, as linhas da planilha por semana, com o mês nas setas; embaixo, a conversão de leads em demos e de demos em contratos por mês.
 - Dados pela função `resultados_prospeccao()` (por dia, só gestão), buscados ao abrir e de novo enquanto a página está aberta. Ligação: uma por administradora por dia, sem WhatsApp. Demos que o vendedor ou o gestor marcaram ficam de fora. Pendentes = administradoras com demo feita, menos contratos, menos negadas.
 - As semanas são cortadas no dia 1 e no último dia: o total é sempre o do mês do calendário.
+
+## v239 · Taxa de retenção junto dos contratos
+
+- Onde aparece contratos fechados, aparece a retenção (contratos que ficaram ÷ contratos fechados, desde o começo): Início (Matheus, Léo e SDR), Indicadores (Visão geral, Conversão e Excel), Relatórios (tela e PDF, contando até o fim do período) e Oportunidades > Fecharam. A aba Resultados fica só com a planilha.
+- Botão **Desistiu do contrato** na ficha de Oportunidades de quem fechou: data, motivo e se vale tentar de novo. O contrato continua contando como fechado; a administradora deixa de ser cliente e vai para "Retomar depois" ou "Negaram". Fechou de novo: a desistência deixa de valer.
+- Tabela `contratos_encerrados`; funções `retencao_contratos()` e `encerrar_contrato()`.

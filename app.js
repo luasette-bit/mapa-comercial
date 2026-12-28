@@ -2421,7 +2421,7 @@
     const regs = (S.lg.porFicha.get(f.id) || []).filter((r) => r.tipo !== "anotacao");
     const ult = regs[regs.length - 1], dia = ult ? ult.data : null, tem = (t) => regs.some((r) => r.tipo === t);
     const ret = f.retorno_em ? ` · retorno ${ddmm(pxDia(f.retorno_em))}` : "";
-    if (f.contrato_em || f.etapa === "contrato" || f.funil === "contrato" || tem("contrato")) return { s: "demo", txt: "Contrato fechado", dia };
+    if (f.contrato_em || f.etapa === "contrato" || f.funil === "contrato" || (tem("contrato") && !retSaiu(f.id))) return { s: "demo", txt: "Contrato fechado", dia };
     if (f.demo_em || f.etapa === "demo_agendada" || f.etapa === "demo_realizada" || f.funil === "demonstracao" || tem("demo_agendada") || tem("demo_realizada"))
       return { s: "demo", txt: f.demo_em ? `Demo em ${ddmm(pxDia(f.demo_em))}` : "Demo", dia };
     if (f.funil === "sem_interesse" || f.etapa === "negativa" || ult?.tipo === "negativa")
@@ -3248,7 +3248,7 @@
       </section>
       <section class="in-cartao" data-pedaco="adms"><div class="in-cab"><h2>Suas administradoras</h2><button type="button" class="in-link" data-acao="ir" data-view="vendas">Ver funil →</button></div>
         ${pronto ? `<div class="pilha" style="gap:9px">${porEtapa.map(([k, l, v]) => `<span class="in-etapa"><span class="fraco">${l}</span><span class="in-trilho"><i style="width:${v ? Math.max(3, Math.round((v / maxE) * 100)) : 0}%;background:${corE[k]}"></i></span><b class="num">${fmtN(v)}</b></span>`).join("")}</div>
-        <div class="in-acum"><b>${fmtN(Ac.demos.length)} ${Ac.demos.length === 1 ? "demonstração" : "demonstrações"}</b> e <b>${fmtN(Ac.contratos.length)} ${Ac.contratos.length === 1 ? "contrato" : "contratos"}</b> no acumulado. ${periodo === "noite" ? "Amanhã tem mais." : "Falta pouco para a próxima."}</div>` : '<span class="t13 fraco">Carregando…</span>'}
+        <div class="in-acum"><b>${fmtN(Ac.demos.length)} ${Ac.demos.length === 1 ? "demonstração" : "demonstrações"}</b> e <b>${fmtN(Ac.contratos.length)} ${Ac.contratos.length === 1 ? "contrato" : "contratos"}</b>${retPct() ? ` (${retPct()})` : ""} no acumulado. ${periodo === "noite" ? "Amanhã tem mais." : "Falta pouco para a próxima."}</div>` : '<span class="t13 fraco">Carregando…</span>'}
       </section>
     </div>`;
   }
@@ -6219,7 +6219,8 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const mesNome = (m) => MESES[+m.slice(5, 7) - 1].slice(0, 3);
     const desde = `${mesNome(C.desde)}/${C.desde.slice(0, 4)}`;
     const eu = k && !vend ? "tentei contatar" : k ? "tentou contatar" : "tentamos contatar", eu2 = k && !vend ? "falei" : k ? "falou" : "falamos";
-    const et = [[C.tentadas, `administradoras que ${eu}`, 0.1], [C.faladas, `administradoras com quem ${eu2}`, 0.14], [C.demos, vend ? "demonstrações que apresentou" : k ? "demonstrações que agendou e aconteceram" : "demonstrações realizadas", 0.2], [C.ctr, "contratos fechados", 1]];
+    const rIds = new Set((I.conv.contratos || []).map((x) => x.ficha_id)), rt = retTxt(null, rIds);
+    const et = [[C.tentadas, `administradoras que ${eu}`, 0.1], [C.faladas, `administradoras com quem ${eu2}`, 0.14], [C.demos, vend ? "demonstrações que apresentou" : k ? "demonstrações que agendou e aconteceram" : "demonstrações realizadas", 0.2], [C.ctr, `contratos fechados${rt ? `</span><span class="cv-ret">${rt}` : ""}`, 1]];
     const pc = (a, b) => (b && a / b <= 1 ? a / b : NaN);
     const tx = [null, pc(C.faladas, C.tentadas), pc(C.demos, C.faladas), pc(C.ctr, C.demos)];
     // v237: as duas perguntas do Matheus, no topo: a pergunta, o número e a conta
@@ -6244,7 +6245,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     return sel + `<div class="cv">
       <div class="cv-duas ${vend ? "cv-uma" : ""}">
         ${vend ? "" : pergunta("", "cv-az", '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>', "Para quantas administradoras preciso ligar para agendar uma demo?", tentDemo, ["administradora", "administradoras"], "1 demo", `<b>${f(C.tentadas)}</b> administradoras contatadas ÷ <b>${f(C.demos)}</b> ${C.demos === 1 ? "demo" : "demos"}`)}
-        ${pergunta("cv-pvd", "cv-vdi", '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15l2 2 4-4"/>', vend ? "Quantas demos preciso para fechar um contrato?" : "De todas essas demos, quantas preciso para fechar um contrato?", demCtr, ["demo", "demos"], "1 contrato", `<b>${f(C.demos)}</b> ${C.demos === 1 ? "demo" : "demos"} ÷ <b>${f(C.ctr)}</b> ${C.ctr === 1 ? "contrato fechado" : "contratos fechados"}`)}
+        ${pergunta("cv-pvd", "cv-vdi", '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15l2 2 4-4"/>', vend ? "Quantas demos preciso para fechar um contrato?" : "De todas essas demos, quantas preciso para fechar um contrato?", demCtr, ["demo", "demos"], "1 contrato", `<b>${f(C.demos)}</b> ${C.demos === 1 ? "demo" : "demos"} ÷ <b>${f(C.ctr)}</b> ${C.ctr === 1 ? "contrato fechado" : "contratos fechados"}${rt ? `<span class="ret-tag">${rt}</span>` : ""}`)}
       </div>
       <section class="cv-hero" aria-label="Funil de conversão"><div class="cv-ht"><div><small>O caminho até o contrato</small><h2>De onde saem esses números</h2></div><span class="cv-hper">Acumulado de ${desde} até hoje</span></div>
         <div class="cv-funil">${et.map(([v, l, a]) => `<div class="cv-et" style="--a:${a}"><b class="num">${f(v)}</b><span>${l}</span></div>`).join("")}</div>
@@ -6603,7 +6604,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const nome = (alvo.nome || "").split(/\s+/)[0], meta = +(S.ind?.d?.metas?.demos_realizadas_mes ?? 6) || 6;
     const frase = `${r3Periodo(periodo)}, ${esc(nome)} fez <em>${r3Pl(D.real.length, "demonstração", "demonstrações")}</em>${D.outros.length ? ` e <em>${r3Pl(D.outros.length, "outro compromisso", "outros compromissos")}</em>` : ""}${D.props.length ? `, saíram <em>${r3Pl(D.props.length, "proposta", "propostas")}</em>` : ""}${D.ctr.length ? ` e <em>fechou ${r3Pl(D.ctr.length, "contrato", "contratos")}</em>` : ""}. ${periodo === "mes" ? `Meta de ${meta} demos: <em>${D.demosMes >= meta ? "batida" : `${D.demosMes} de ${meta}`}</em>.` : `No mês já são <em>${D.demosMes} de ${meta}</em> demos da meta.`}`;
     const kp = [[fmtN(D.real.length), "demonstrações realizadas", `<div class="r3-kp-bar"><s style="width:${Math.min(100, (D.demosMes / meta) * 100)}%"></s></div><i class="${D.demosMes >= meta ? "up" : ""}">${D.demosMes >= meta ? `meta de ${meta} batida (${D.demosMes})` : `${D.demosMes} de ${meta} da meta do mês`}</i>`],
-      [fmtN(D.outros.length), "visitas e reuniões", r3Comp(D.outros.length, A.outros.length, antN)], [fmtN(D.props.length), "propostas das demos dele", r3Comp(D.props.length, A.props.length, antN)], [fmtN(D.ctr.length), "contratos fechados", r3Comp(D.ctr.length, A.ctr.length, antN)]];
+      [fmtN(D.outros.length), "visitas e reuniões", r3Comp(D.outros.length, A.outros.length, antN)], [fmtN(D.props.length), "propostas das demos dele", r3Comp(D.props.length, A.props.length, antN)], [fmtN(D.ctr.length), "contratos fechados", r3Comp(D.ctr.length, A.ctr.length, antN) + (retPct(P.fim) ? `<i>${retPct(P.fim)} no total</i>` : "")]];
     const at = [
       ...D.semRes.map((i) => ({ t: `${ehDemoI(i) ? "Demo" : "Compromisso"} sem "como foi": ${i.titulo}`, s: `${ddmm(i.dia)} às ${i.ini} · ${i.tipos.join(" + ")}`, e: r3Dias(i.dia, hojeISO()) ? `Há ${r3Pl(r3Dias(i.dia, hojeISO()), "dia", "dias")}` : "Hoje" })),
       ...D.urg.filter((i) => i.status !== "realizada" && !i.pend).map((i) => ({ t: `Pedido urgente: ${i.titulo}`, s: `${ddmm(i.dia)} às ${i.ini}`, e: "Ainda vai acontecer", am: true })),
@@ -6970,12 +6971,12 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       const ordDemo = (fs) => fs.map((f) => { const r = (L.porFicha.get(f.id) || []).find((x) => x.tipo === "demo_realizada" && x.data <= P.fim); return { f, r }; }).sort((a, b) => (a.r.data < b.r.data ? -1 : 1));
       R._pdfAcum = { A, listaUf, top, fimTxt, ordDemo };
       resto = `<section class="rel-pg"><h2 class="rel-h">Acumulado até ${ddmm(fimTxt)}</h2><div class="rel-acum">${barrasSvg([["Tentativas", A.tentativas], ["Administradoras", A.prospectadas], ["Demonstrações", A.demos.length], ["Contratos", A.contratos.length]])}
-        <div class="pilha" style="gap:12px"><b class="rel-sub2">Destaques do período</b><p style="margin:0">Com <b>${fmtN(A.tentativas)} tentativas de contato</b> e <b>${fmtN(A.prospectadas)} administradoras prospectadas</b>, o período acumulado resultou em <b>${fmtN(A.demos.length)} demonstrações realizadas</b> e <b>${fmtN(A.contratos.length)} ${A.contratos.length === 1 ? "contrato fechado" : "contratos fechados"}</b>.${listaUf ? ` Os atendimentos abrangeram administradoras em <b>${esc(listaUf)}</b>, com diferentes sistemas de gestão em uso.` : ""}</p>
+        <div class="pilha" style="gap:12px"><b class="rel-sub2">Destaques do período</b><p style="margin:0">Com <b>${fmtN(A.tentativas)} tentativas de contato</b> e <b>${fmtN(A.prospectadas)} administradoras prospectadas</b>, o período acumulado resultou em <b>${fmtN(A.demos.length)} demonstrações realizadas</b> e <b>${fmtN(A.contratos.length)} ${A.contratos.length === 1 ? "contrato fechado" : "contratos fechados"}</b>${retPct(P.fim) ? `, com <b>${retPct(P.fim)}</b>` : ""}.${listaUf ? ` Os atendimentos abrangeram administradoras em <b>${esc(listaUf)}</b>, com diferentes sistemas de gestão em uso.` : ""}</p>
         ${top.length ? `<div class="rel-info">As demonstrações contemplaram administradoras com rotinas e plataformas variadas, incluindo ${esc(top.join(", "))} e outros sistemas de administração.</div>` : ""}</div></div></section>
         <section class="rel-pg rel-painel-demos"><div class="rel-painel-cab"><h2 class="rel-h">Painel de Demonstrações Realizadas</h2><b class="t13">TOTAL: ${fmtN(A.demos.length)} ${A.demos.length === 1 ? "Demonstração" : "Demonstrações"}</b></div>
           ${A.demos.length ? `<div class="rel-cards">${ordDemo(A.demos).map(({ f, r }) => cartaoDemo(f, `Demonstração ${f.demo_formato === "presencial" ? "presencial" : "virtual"} realizada: ${extenso(r.data, horaDe(r, f))}`)).join("")}</div>` : '<p class="fraco">Nenhuma demonstração ainda.</p>'}</section>
-        <section class="rel-pg"><div class="rel-painel-cab"><h2 class="rel-h">Painel de Contratos Fechados</h2><b class="t13">TOTAL: ${fmtN(A.contratos.length)} ${A.contratos.length === 1 ? "Contrato" : "Contratos"}</b></div>
-          ${A.contratos.length ? `<div class="rel-cards">${A.contratos.map((f) => { const d = (L.porFicha.get(f.id) || []).find((x) => x.tipo === "demo_realizada"); return cartaoDemo(f, d ? `Demonstração ${f.demo_formato === "presencial" ? "presencial" : "virtual"} realizada: ${extenso(d.data, horaDe(d, f))}` : "", `<b class="t12">Contrato fechado dia ${ddmmaaaa(f.contrato_em || (L.porFicha.get(f.id) || []).find((x) => x.tipo === "contrato")?.data || "")}</b>`); }).join("")}</div>` : '<p class="fraco">Nenhum contrato fechado ainda.</p>'}</section>`;
+        <section class="rel-pg"><div class="rel-painel-cab"><h2 class="rel-h">Painel de Contratos Fechados</h2><b class="t13">TOTAL: ${fmtN(A.contratos.length)} ${A.contratos.length === 1 ? "Contrato" : "Contratos"}${retTxt(P.fim) ? ` · ${retTxt(P.fim)}` : ""}</b></div>
+          ${A.contratos.length ? `<div class="rel-cards">${A.contratos.map((f) => { const d = (L.porFicha.get(f.id) || []).find((x) => x.tipo === "demo_realizada"); return cartaoDemo(f, d ? `Demonstração ${f.demo_formato === "presencial" ? "presencial" : "virtual"} realizada: ${extenso(d.data, horaDe(d, f))}` : "", `<b class="t12">Contrato fechado dia ${ddmmaaaa(f.contrato_em || (L.porFicha.get(f.id) || []).find((x) => x.tipo === "contrato")?.data || "")}</b>${retSaiu(f.id, P.fim) ? `<b class="t12 ret-saiu">Desistiu em ${ddmmaaaa(retSaiu(f.id, P.fim))}</b>` : ""}`); }).join("")}</div>` : '<p class="fraco">Nenhum contrato fechado ainda.</p>'}</section>`;
     }
     R._pdf = { P, m, val, ajustado, obs, quem, ag, re, ordenados };
     const regEd = R.editReg && L.regs.find((x) => x.id === R.editReg);
@@ -7094,7 +7095,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       const { A, listaUf, top, fimTxt, ordDemo } = X;
       add(`<h2 class="rp-t rp-h">Acumulado até ${ddmm(fimTxt)}</h2>`, 9, true);
       add(`<div class="rp-acum"><div class="rp-graf">${barrasSvg([["Tentativas", A.tentativas], ["Administradoras", A.prospectadas], ["Demonstrações", A.demos.length], ["Contratos", A.contratos.length]]).replace('class="rel-grafico"', 'class="rp-svg"')}</div>
-        <div class="rp-dest"><h3>Destaques do período</h3><p>Com <b>${fmtN(A.tentativas)} tentativas de contato</b> e <b>${fmtN(A.prospectadas)} administradoras prospectadas</b>, o período acumulado resultou em <b>${fmtN(A.demos.length)} demonstrações realizadas</b> e <b>${fmtN(A.contratos.length)} ${A.contratos.length === 1 ? "contrato fechado" : "contratos fechados"}</b>${listaUf ? `, com administradoras em <b>${esc(listaUf)}</b>` : ""}.</p>
+        <div class="rp-dest"><h3>Destaques do período</h3><p>Com <b>${fmtN(A.tentativas)} tentativas de contato</b> e <b>${fmtN(A.prospectadas)} administradoras prospectadas</b>, o período acumulado resultou em <b>${fmtN(A.demos.length)} demonstrações realizadas</b> e <b>${fmtN(A.contratos.length)} ${A.contratos.length === 1 ? "contrato fechado" : "contratos fechados"}</b>${retPct(P.fim) ? ` (${retPct(P.fim)})` : ""}${listaUf ? `, com administradoras em <b>${esc(listaUf)}</b>` : ""}.</p>
         ${top.length ? `<div class="rp-info"><i>i</i><span>As demonstrações contemplaram plataformas variadas, incluindo ${esc(top.join(", "))} e outros sistemas.</span></div>` : ""}</div></div>`, 0);
       const grade = (cards, titulo, total, info) => {
         add(`<div class="rp-topo"><div><h2 class="rp-t rp-h">${titulo}</h2><p class="rp-tot">TOTAL: ${total}</p></div><div class="rp-info"><i>i</i><span>${info}</span></div></div>`, 9, true);
@@ -7102,8 +7103,8 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
         for (let i = 0; i < cards.length; i += 3) add(`<div class="rp-demos">${cards.slice(i, i + 3).join("")}</div>`, i ? 4 : 5);
       };
       grade(A.contratos.map((f) => { const d = (L.porFicha.get(f.id) || []).find((x) => x.tipo === "demo_realizada"); const em = f.contrato_em || (L.porFicha.get(f.id) || []).find((x) => x.tipo === "contrato")?.data || "";
-        return pdfCartao(f, d ? fmtD(f, d, "re") : "", em ? `<span class="rp-ok">Contrato fechado em ${ddmmaaaa(em)}</span>` : ""); }),
-        "Contratos Fechados", `${fmtN(A.contratos.length)} ${A.contratos.length === 1 ? "contrato" : "contratos"}`, "Administradoras que fecharam contrato com a PRG.");
+        return pdfCartao(f, d ? fmtD(f, d, "re") : "", em ? `<span class="rp-ok">Contrato fechado em ${ddmmaaaa(em)}</span>${retSaiu(f.id, P.fim) ? `<span class="rp-ok rp-saiu">Desistiu em ${ddmmaaaa(retSaiu(f.id, P.fim))}</span>` : ""}` : ""); }),
+        "Contratos Fechados", `${fmtN(A.contratos.length)} ${A.contratos.length === 1 ? "contrato" : "contratos"}${retTxt(P.fim) ? ` · ${retTxt(P.fim)}` : ""}`, "Administradoras que fecharam contrato com a PRG.");
       grade(ordDemo(A.demos).map(({ f, r }) => pdfCartao(f, fmtD(f, r, "re"))), "Painel de Demonstrações Realizadas", `${fmtN(A.demos.length)} ${A.demos.length === 1 ? "demonstração" : "demonstrações"}`, "Painel de acompanhamento com as demonstrações registradas.");
     }
     return { B, P, quem };
@@ -7883,7 +7884,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       ${retomar.length ? retomar.slice(0, 6).map((o) => `<button type="button" class="vn-rt" data-acao="vn-op" data-id="${o.ficha_id}"><span><b>${esc(o.nome)}</b><small>${esc(o.ultimo?.texto ? (o.ultimo.texto.length > 70 ? o.ultimo.texto.slice(0, 70) + "…" : o.ultimo.texto) : o.sistema || "")}</small></span><span class="selo ${o.retomar_em < hj ? "s-errado" : "s-nao"}">${o.retomar_em < hj ? "Atrasado" : "Hoje"}</span></button>`).join("") : '<p class="agn-vazio">Ninguém para retomar hoje.</p>'}</section>`;
     const mes = hj.slice(0, 8) + "01", eu = nome.toLowerCase();
     const feitasMes = V.demos.filter((d) => d.status === "realizada" && d.realizada_em >= mes && String(d.apresentador || "").toLowerCase() === eu).length;
-    const nums = `<section class="cartao vn-cartao"><h2>Seu mês</h2><p class="vn-leg">${MESES[+hj.slice(5, 7) - 1][0].toUpperCase() + MESES[+hj.slice(5, 7) - 1].slice(1)}, até hoje</p><div class="vn-nums"><div><b class="num">${fmtN(feitasMes)}</b><span>demos feitas</span></div><div><b class="num">${fmtN(ops.filter((o) => o.aba === "negociando").length)}</b><span>em negociação</span></div><div><b class="num">${fmtN(ops.filter((o) => o.contrato && o.contrato >= mes).length)}</b><span>contratos</span></div></div></section>`;
+    const nums = `<section class="cartao vn-cartao"><h2>Seu mês</h2><p class="vn-leg">${MESES[+hj.slice(5, 7) - 1][0].toUpperCase() + MESES[+hj.slice(5, 7) - 1].slice(1)}, até hoje</p><div class="vn-nums"><div><b class="num">${fmtN(feitasMes)}</b><span>demos feitas</span></div><div><b class="num">${fmtN(ops.filter((o) => o.aba === "negociando").length)}</b><span>em negociação</span></div><div><b class="num">${fmtN(ops.filter((o) => o.contrato && o.contrato >= mes).length)}</b><span>contratos</span></div></div>${retTxt() ? `<p class="ret-tag">Contratos desde o começo: ${retTxt()}</p>` : ""}</section>`;
     const d = V.res ? V.demos.find((x) => x.demo_id === V.res) : null;
     return `<div class="vn pedaco" data-pedaco="vend">${hero}<div class="vn-duas"><div class="vn-col">${secDemos}${semana}</div><div class="vn-col">${conc}${ret}${nums}</div></div></div>` + (d ? gaveta(painelResultadoDemo(d), "vn-fechar") : "");
   }
@@ -8133,6 +8134,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
         sb.from("oportunidade_contatos").select("id,ficha_id,usuario_id,data,canal,texto,situacao,motivo,retomar_em,criado_em").order("data", { ascending: false }).order("id", { ascending: false }).limit(5000),
         sb.from("perfis").select("id,nome,funcao").eq("aprovado", true),
         sb.from("demos").select("id,ficha_id,agendada_por,reagendada_de,demo_em,status,realizada_em").order("id").limit(5000),
+        carregarRet(),
       ]);
       for (const r of [lista, contatos, pessoas]) if (r.error) throw r.error;
       O.lista = lista.data || []; O.contatos = contatos.data || []; O.pessoas = pessoas.data || []; O.demos = dms && !dms.error ? dms.data || [] : []; O.em = Date.now();
@@ -8140,6 +8142,28 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     finally { O.carregando = false; if (S.view === "propostas") { prDetectar(); renderDados(); } else if (S.view === "oportunidades" || (S.view === "inicio" && ehGestor())) renderDados(); else if (S.user) atualizarContadorOp(); }
   }
   function atualizarContadorOp() { const b = app.querySelector('.topo .nav-item[data-view="oportunidades"] .nav-rot'); if (b) b.innerHTML = rotuloNavOp(); }
+  /* ---- Retenção (v239): das que fecharam contrato, quantas ficaram. Aparece junto onde o sistema mostra contratos.
+     O contrato continua contando como fechado; a desistência (data e motivo) fica em contratos_encerrados. */
+  S.ret = { lista: null, porFicha: new Map(), carregando: false, em: 0 };
+  async function carregarRet() {
+    const T = S.ret; if (T.carregando) return; T.carregando = true;
+    let r; try { r = await sb.rpc("retencao_contratos"); } catch (e) { r = { error: e }; }
+    T.carregando = false; T.em = Date.now();
+    if (r.error) { console.error(r.error); return; }
+    const antes = JSON.stringify(T.lista); T.lista = r.data || []; T.porFicha = new Map(T.lista.map((x) => [x.ficha_id, x]));
+    return antes !== JSON.stringify(T.lista);
+  }
+  // ate: conta só o que já tinha acontecido até aquele dia (relatórios antigos não mudam); ids: só estas administradoras
+  function retDados(ate, ids) {
+    const T = S.ret;
+    if (S.user && !T.carregando && Date.now() - T.em > 60000) carregarRet().then((mudou) => { if (mudou) renderDados(); });
+    if (!T.lista) return null;
+    const l = T.lista.filter((x) => (!ate || x.contrato <= ate) && (!ids || ids.has(x.ficha_id))), s = l.filter((x) => x.saiu && (!ate || x.saiu <= ate)).length;
+    return { f: l.length, s, fic: l.length - s, taxa: l.length ? ((l.length - s) / l.length) * 100 : NaN };
+  }
+  const retPct = (ate, ids) => { const d = retDados(ate, ids); return d && d.f ? `${d.taxa.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% de retenção` : ""; };
+  const retTxt = (ate, ids) => { const p = retPct(ate, ids), d = p && retDados(ate, ids); return p ? `${p} · ${fmtN(d.fic)} ${d.fic === 1 ? "ficou" : "ficaram"}, ${fmtN(d.s)} ${d.s === 1 ? "desistiu" : "desistiram"}` : ""; };
+  const retSaiu = (id, ate) => { const x = S.ret.porFicha.get(id); return x?.saiu && (!ate || x.saiu <= ate) ? x.saiu : null; };
   function opItens() {
     const O = S.op, porFicha = new Map();
     for (const c of O.contatos) { if (!porFicha.has(c.ficha_id)) porFicha.set(c.ficha_id, []); porFicha.get(c.ficha_id).push(c); }
@@ -8150,7 +8174,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       const origem = p && (p.funcao === "vendedor" || p.funcao === "gestor") ? "direta" : "prospeccao";
       const real = O.demos.filter((x) => x.ficha_id === o.ficha_id && x.status === "realizada" && x.realizada_em === o.demo).pop();
       const hora = real?.demo_em ? new Date(real.demo_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "";
-      return { ...o, hora, demo_em: real?.demo_em || null, aba: o.contrato ? "fechou" : o.situacao === "fechou" ? "fechou" : o.situacao, contatos: cs, ultimo: cs[0] || null, origem, agendou: p ? `${primeiroNome(p.nome)} · ${rotuloFuncao(p.funcao)}` : "" };
+      return { ...o, hora, demo_em: real?.demo_em || null, saiu: retSaiu(o.ficha_id), aba: retSaiu(o.ficha_id) ? (o.situacao === "fechou" ? "negou" : o.situacao) : o.contrato ? "fechou" : o.situacao, contatos: cs, ultimo: cs[0] || null, origem, agendou: p ? `${primeiroNome(p.nome)} · ${rotuloFuncao(p.funcao)}` : "" };
     });
   }
   const opVence = (o) => o.aba === "depois" && o.retomar_em && o.retomar_em <= hojeISO();
@@ -8185,18 +8209,18 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
         <input type="search" id="op-busca" class="input op-busca" placeholder="Procurar administradora, cidade ou sistema" value="${esc(O.busca)}" aria-label="Procurar"></section>`;
     const linha = (o) => {
       const prox = opProximo(o), st = (cls, t) => `<span class="op-et ${cls}">${t}</span>`;
-      const resp = o.aba === "fechou" ? st("op-et-ok", "Fechou") : o.aba === "negou" ? st("op-et-neg", "Negou") : o.aba === "depois" ? st("op-et-dep", "Para depois") : st("", "Resposta");
+      const resp = o.aba === "fechou" ? st("op-et-ok", "Fechou") : o.aba === "negou" ? st("op-et-neg", "Negou") : o.aba === "depois" ? st("op-et-dep", "Para depois") : st("", "Resposta"), des = o.saiu ? `${st("op-et-ok", "Fechou")}<span class="op-seta" aria-hidden="true">›</span>${st("op-et-neg", "Desistiu")}<span class="op-seta" aria-hidden="true">›</span>` : "";
       return `<button type="button" class="op-linha${O.sel === o.ficha_id ? " op-sel" : ""}" data-acao="op-abrir" data-id="${o.ficha_id}" aria-pressed="${O.sel === o.ficha_id}">
         <span class="op-nome"><b>${esc(o.nome)}</b><span class="t12 fraco">${esc([o.cidade, o.uf].filter(Boolean).join(" - "))}${o.sistema ? " · " + esc(o.sistema) : ""}</span></span>
         <span><span class="op-origem op-o-${o.origem}">${OP_ORIGEM[o.origem]}</span></span>
-        <span class="op-and">${st("op-et-ok", "Demo")}<span class="op-seta" aria-hidden="true">›</span>${st(o.contatos.length ? "op-et-ok" : "", "Contato")}<span class="op-seta" aria-hidden="true">›</span>${resp}</span>
+        <span class="op-and">${st("op-et-ok", "Demo")}<span class="op-seta" aria-hidden="true">›</span>${st(o.contatos.length ? "op-et-ok" : "", "Contato")}<span class="op-seta" aria-hidden="true">›</span>${des}${resp}</span>
         <span class="op-prox ${prox.cls}">${prox.t}</span></button>`;
     };
     const nDemo = new Map([...todos].sort((a, b) => (quando(a) < quando(b) ? -1 : 1)).map((o, i) => [o.ficha_id, i + 1]));
     const cartao = (o) => {
       const prox = opProximo(o), cor = OP_COR[o.aba] || OP_COR.negociando, d = o.demo ? isoData(o.demo) : null;
       return `<button type="button" class="opc" data-acao="op-abrir" data-id="${o.ficha_id}" style="--c:${cor.c};--f:${cor.f}"><span class="opc-anel" aria-hidden="true"></span>
-        <span class="opc-t"><span class="opc-n num">Demo nº ${nDemo.get(o.ficha_id) || "—"}</span><span class="opc-s">${cor.rot === "Negaram" ? "Negou" : cor.rot === "Fecharam" ? "Fechou contrato" : cor.rot}</span></span>
+        <span class="opc-t"><span class="opc-n num">Demo nº ${nDemo.get(o.ficha_id) || "—"}</span><span class="opc-s">${cor.rot === "Negaram" ? "Negou" : cor.rot === "Fecharam" ? "Fechou contrato" : cor.rot}${o.saiu ? " · desistiu do contrato" : ""}</span></span>
         ${o.retorno_em && o.aba !== "fechou" ? (() => { const q = opRetQuando(o.retorno_em); return q.k === "prox" ? "" : `<span class="opc-r" style="--rc:${q.c};--rf:${q.f}">Retorno ${q.t.toLowerCase()} · ${q.h}</span>`; })() : ""}
         <b class="opc-nome">${esc(o.nome)}</b>
         <span class="opc-d">${d ? `Demonstração realizada: ${d.getDate()} de ${MESES[d.getMonth()]}${d.getFullYear() !== isoData(hojeISO()).getFullYear() ? " de " + d.getFullYear() : ""}${o.hora ? " às " + o.hora : ""}` : "Demonstração sem data"}</span>
@@ -8209,7 +8233,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const verTodas = O.aba !== "todas" ? `<button type="button" class="op-todas" data-acao="op-aba" data-v="todas">Ver todas as situações</button>` : "";
     const legenda = cartoes ? "Da primeira demonstração para a última" : O.aba === "negociando" ? "Quem está há mais tempo sem contato aparece primeiro" : O.aba === "depois" ? "A data de retomar mais próxima aparece primeiro" : "As mais recentes primeiro";
     const semNada = `<div class="vazio">${q ? "Nada encontrado com essa busca." : O.origem === "direta" ? "Nenhuma oportunidade de captação direta nesta situação." : vazio}</div>`;
-    const cabLista = `<div class="op-lista-topo"><div class="op-lista-tit">${passo(3, `${esc(nomeAba)} · ${lista.length}`)}<span class="t12 fraco">${legenda}</span>${verTodas}</div>${modos}</div>`;
+    const cabLista = `<div class="op-lista-topo"><div class="op-lista-tit">${passo(3, `${esc(nomeAba)} · ${lista.length}`)}<span class="t12 fraco">${legenda}</span>${O.aba === "fechou" && retTxt() ? `<span class="ret-tag">${retTxt()}</span>` : ""}${verTodas}</div>${modos}</div>`;
     const corpo = cartoes ? `<section class="op-sec" aria-label="Demonstrações">${cabLista}${lista.length ? `<div class="opc-grade">${lista.map(cartao).join("")}</div>` : `<div class="cartao">${semNada}</div>`}</section>`
       : `<section class="op-sec" aria-label="Lista">${cabLista}<div class="cartao lista op-lista">
       <div class="rolagem"><div class="op-tab">
@@ -8230,6 +8254,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   function opProximo(o) {
     const u = o.ultimo;
     if (o.aba === "fechou") return { t: `Contrato ${o.contrato ? ddmmaaaa(o.contrato) : "fechado"}`, cls: "op-p-ok" };
+    if (o.aba === "negou" && o.saiu) return { t: `Desistiu do contrato em ${ddmmaaaa(o.saiu)}`, cls: "op-p-neutro" };
     if (o.aba === "negou") return { t: o.motivo ? esc(OP_MOTIVO[o.motivo] || "Motivo não anotado") : "Motivo não anotado", cls: "op-p-neutro" };
     if (o.aba === "depois") return o.retomar_em ? (opVence(o) ? { t: `Hora de retomar · ${ddmm(o.retomar_em)}`, cls: "op-p-alerta" } : { t: `Retomar em ${ddmm(o.retomar_em)}`, cls: "op-p-marcado" }) : { t: "Sem data para retomar", cls: "op-p-alerta" };
     if (!u) return { t: "Fazer o primeiro contato depois da demo", cls: "op-p-alerta" };
@@ -8372,11 +8397,36 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   const opRasc = (id) => (S.op.rasc[id] ||= {});
   const opMaisMeses = (n) => { const d = isoData(hojeISO()); d.setMonth(d.getMonth() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
+  // "Desistiu do contrato": abre dentro da ficha de quem fechou; o rascunho fica em R.des
+  function formDesistiu(o, R, hj) {
+    const d = R.des;
+    if (!d) return `<button type="button" class="opf-des-abrir" data-des="abrir">Desistiu do contrato</button>`;
+    return `<form class="opf-des" data-des-id="${o.ficha_id}"><div class="opf-des-l"><label>Quando desistiu?<input type="date" id="des-data" name="des_data" min="${esc(o.contrato || "")}" max="${hj}" value="${esc(d.data ?? hj)}" required></label>
+      <label class="opf-des-ret">Retomar em (se já souber)<input type="date" id="des-ret" name="des_ret" min="${hj}" value="${esc(d.ret || "")}"></label></div>
+      <label>Por que desistiu?<textarea id="des-motivo" name="des_motivo" rows="2" maxlength="500" placeholder="Pode deixar em branco se não souber">${esc(d.motivo || "")}</textarea></label>
+      <div class="opf-des-s" role="radiogroup" aria-label="E agora?"><label><input type="radio" name="des_sit" value="depois" ${d.sit !== "negou" ? "checked" : ""}><span>Tentar de novo depois</span></label><label><input type="radio" name="des_sit" value="negou" ${d.sit === "negou" ? "checked" : ""}><span>Não volta mais</span></label></div>
+      <p>O contrato continua contando como fechado; a desistência entra na taxa de retenção.</p>
+      <div class="opf-des-b"><button type="button" class="mini" data-des="cancelar">Cancelar</button><button type="submit" class="opf-btp" ${S.op.salvando ? "disabled" : ""}>${S.op.salvando ? "Salvando…" : "Salvar desistência"}</button></div></form>`;
+  }
+  app.addEventListener("click", (ev) => { const b = ev.target.closest("[data-des]"); if (!b || !S.op.sel) return; const R = opRasc(S.op.sel); if (b.dataset.des === "abrir") R.des = {}; else delete R.des; opGuardarRol(); render(); });
+  app.addEventListener("input", (ev) => { const t = ev.target; if (!t.closest?.(".opf-des") || !S.op.sel) return; const d = opRasc(S.op.sel).des; if (d) d[{ des_data: "data", des_ret: "ret", des_motivo: "motivo", des_sit: "sit" }[t.name]] = t.value; });
+  app.addEventListener("submit", async (ev) => {
+    const fm = ev.target.closest?.(".opf-des"); if (!fm) return; ev.preventDefault(); ev.stopPropagation();
+    const O = S.op, id = fm.dataset.desId, fd = new FormData(fm), sit = String(fd.get("des_sit") || "depois"); if (O.salvando) return;
+    O.salvando = true; render();
+    try {
+      const r = await sb.rpc("encerrar_contrato", { p_ficha: id, p_data: String(fd.get("des_data")), p_motivo: String(fd.get("des_motivo") || ""), p_situacao: sit, p_retomar: sit === "depois" ? String(fd.get("des_ret") || "") || null : null });
+      if (r.error) throw r.error;
+      delete opRasc(id).des; O.como = sit; S.lg.carregado = false; if (S.ind) S.ind.em = 0;
+      await carregarOportunidades(true); toast("Desistência registrada.");
+    } catch (e) { console.error(e); toast(/data invalida/.test(e?.message || "") ? "A data precisa ser depois do contrato e até hoje." : "Não foi possível salvar. Tente de novo."); }
+    finally { O.salvando = false; render(); }
+  });
   function painelOp(o) {
     const O = S.op, hj = hojeISO(), R = opRasc(o.ficha_id), cor = OP_COR[o.aba] || OP_COR.negociando, prox = opProximo(o);
     const como = O.como, canal = R.canal || "ligacao";
-    const form = o.aba === "fechou" ? `<section class="opf-card opf-fechou"><h3>Contrato fechado</h3><p>Esta administradora virou cliente${o.contrato ? ` em ${ddmmaaaa(o.contrato)}` : ""}. O histórico da negociação fica guardado abaixo.</p></section>`
-      : `<form class="opf-card" data-acao="op-salvar" data-id="${o.ficha_id}"><h3><span class="opf-ic" style="--c:#2C63DB;--f:#E7EEFD">${OP_IC.lapis}</span>Registrar contato</h3>
+    const form = o.aba === "fechou" ? `<section class="opf-card opf-fechou"><h3>Contrato fechado</h3><p>Esta administradora virou cliente${o.contrato ? ` em ${ddmmaaaa(o.contrato)}` : ""}. O histórico da negociação fica guardado abaixo.</p>${formDesistiu(o, R, hj)}</section>`
+      : `${o.saiu ? `<section class="opf-card opf-saiu"><h3>Fechou e desistiu</h3><p>Contrato fechado em ${ddmmaaaa(S.ret.porFicha.get(o.ficha_id).contrato)}, desistiu em ${ddmmaaaa(o.saiu)}.${S.ret.porFicha.get(o.ficha_id).motivo ? ` Motivo: ${esc(S.ret.porFicha.get(o.ficha_id).motivo)}` : ""} Se fechar de novo, é só registrar abaixo como "Fechou contrato".</p></section>` : ""}<form class="opf-card" data-acao="op-salvar" data-id="${o.ficha_id}"><h3><span class="opf-ic" style="--c:#2C63DB;--f:#E7EEFD">${OP_IC.lapis}</span>Registrar contato</h3>
       <div class="opf-canais" role="radiogroup" aria-label="Por onde">${OP_CANAIS.map(([k, l]) => `<label class="opf-chip" style="--c:${OP_CANAL_COR[k][0]};--f:${OP_CANAL_COR[k][1]}"><input type="radio" name="canal" value="${k}" ${canal === k ? "checked" : ""}><span>${l}</span></label>`).join("")}
         <input type="date" name="data" class="opf-dia" value="${esc(R.data || hj)}" max="${hj}" aria-label="Dia do contato"></div>
       <textarea name="texto" id="opf-texto" class="opf-papel" rows="5" maxlength="2000" placeholder="O que conversaram? Escreva à vontade…">${esc(R.texto || "")}</textarea>
@@ -9244,6 +9294,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     return `<button type="button" class="in-kpi ${opts.taxa ? "in-taxa" : ""}" data-acao="in-drill" data-tipo="${k}"><span class="in-kpi-top"><span>${rotulo}</span>${variacao(v, ant, opts.inverso)}</span>
       <b class="in-kpi-v num in-conta" data-k="${k}" data-v="${isFinite(v) ? v : ""}" data-taxa="${opts.taxa ? 1 : ""}">${opts.taxa ? fP(v) : fmtN(v)}</b><span class="in-kpi-sub">${sub}</span></button>`;
   }
+  const retKpi = () => (retTxt() ? `<span class="ret-tag">Desde o começo: ${retTxt()}</span>` : "");
   function secKpis(M, A) {
     const Q = M.Q, mDem = metaDoPeriodo("demos_agendadas_mes", "demos_agendadas_semana"), mTen = metaDoPeriodo("ligacoes_mes", "ligacoes_semana", "ligacoes_dia"), mCtr = metaDoPeriodo("contratos_mes");
     const comp = (r) => r.realizadas.length + r.naoFeitas.length;
@@ -9252,7 +9303,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       kpiCard("real", "Demos realizadas", M.realizadas.length, A.realizadas.length, comp(M) ? `${fP(pct(M.realizadas.length, comp(M)))} de comparecimento` : "nenhuma demo prevista no período"),
       kpiCard("ag", "Demos marcadas para ele", M.agendadas.length, A.agendadas.length, "agendadas pela SDR no período"),
       kpiCard("prop", "Propostas enviadas", M.propostas.length, A.propostas.length, M.propostas.length ? `${M.propostas.filter((p) => p.situacao === "aberta").length} em aberto · ${M.propostas.filter((p) => p.situacao === "recusada").length} recusada(s)` : "nenhuma no período"),
-      kpiCard("ctr", "Contratos fechados", M.contratos.length, A.contratos.length, mCtr != null && Q.papel === "vendedor" ? `meta ${f1(mCtr)} · ${fP(pct(M.contratos.length, mCtr))}` : "contrato registrado na ficha"),
+      kpiCard("ctr", "Contratos fechados", M.contratos.length, A.contratos.length, (mCtr != null && Q.papel === "vendedor" ? `meta ${f1(mCtr)} · ${fP(pct(M.contratos.length, mCtr))}` : "contrato registrado na ficha") + retKpi()),
       kpiCard("conv", "Conversão demo → contrato", pct(M.contratos.length, M.realizadas.length), pct(A.contratos.length, A.realizadas.length), "contratos ÷ demos realizadas", { taxa: true }),
     ];
     else {
@@ -9266,7 +9317,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
         kpiCard("conv", "Conversão tentativa → demo", pct(M.agendadas.length, M.tent.length), pct(A.agendadas.length, A.tent.length), "demos agendadas ÷ tentativas", { taxa: true }));
       else cards.push(
         kpiCard("real", "Demos realizadas", M.realizadas.length, A.realizadas.length, comp(M) ? `${fP(pct(M.realizadas.length, comp(M)))} de comparecimento` : "nenhuma demo prevista no período"),
-        kpiCard("ctr", "Contratos fechados", M.contratos.length, A.contratos.length, M.realizadas.length ? `${fP(pct(M.contratos.length, M.realizadas.length))} das demos realizadas` : "contrato registrado na ficha"));
+        kpiCard("ctr", "Contratos fechados", M.contratos.length, A.contratos.length, (M.realizadas.length ? `${fP(pct(M.contratos.length, M.realizadas.length))} das demos realizadas` : "contrato registrado na ficha") + retKpi()));
     }
     return `<section class="in-sec"><div class="in-tit"><h2>Visão geral</h2><span class="t13 fraco in-tela">Clique num número para ver os registros que formam ele</span></div><div class="in-kpis">${cards.join("")}</div></section>`;
   }
@@ -9470,7 +9521,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       ...[["Tentativas de contato", M.tent.length, A.tent.length, metaDoPeriodo("ligacoes_mes", "ligacoes_semana", "ligacoes_dia")], ["Contatos efetivados", M.cont.length, A.cont.length, metaDoPeriodo("contatos_mes")], ["Demos agendadas", M.agendadas.length, A.agendadas.length, metaDoPeriodo("demos_agendadas_mes", "demos_agendadas_semana")], ["Reagendamentos", M.reag.length, A.reag.length, null], ["Demos realizadas", M.realizadas.length, A.realizadas.length, metaDoPeriodo("demos_realizadas_mes")], ["Demos que não aconteceram", M.naoFeitas.length, A.naoFeitas.length, null], ["Propostas enviadas", M.propostas.length, A.propostas.length, null], ["Contratos fechados", M.contratos.length, A.contratos.length, metaDoPeriodo("contratos_mes")]]
         .map(([n, a, b, m]) => [n, a, b, m ?? "", m ? Math.round((a / m) * 1000) / 10 : ""]),
       [], ["Taxa", "Período (%)", "Período anterior (%)", "Fórmula"],
-      ...[["Contato efetivo", pct(M.cont.length, M.tent.length), pct(A.cont.length, A.tent.length), "contatos ÷ tentativas"], ["Tentativa → demo", pct(M.agendadas.length, M.tent.length), pct(A.agendadas.length, A.tent.length), "demos agendadas ÷ tentativas"], ["Comparecimento", pct(M.realizadas.length, M.realizadas.length + M.naoFeitas.length), pct(A.realizadas.length, A.realizadas.length + A.naoFeitas.length), "realizadas ÷ (realizadas + não aconteceram)"], ["Demo → contrato", pct(M.contratos.length, M.realizadas.length), pct(A.contratos.length, A.realizadas.length), "contratos ÷ demos realizadas"]]
+      ...[["Retenção de contratos (desde o começo)", retDados(P.fim)?.taxa ?? NaN, retDados(P.cmpFim)?.taxa ?? NaN, "contratos que ficaram ÷ contratos fechados"], ["Contato efetivo", pct(M.cont.length, M.tent.length), pct(A.cont.length, A.tent.length), "contatos ÷ tentativas"], ["Tentativa → demo", pct(M.agendadas.length, M.tent.length), pct(A.agendadas.length, A.tent.length), "demos agendadas ÷ tentativas"], ["Comparecimento", pct(M.realizadas.length, M.realizadas.length + M.naoFeitas.length), pct(A.realizadas.length, A.realizadas.length + A.naoFeitas.length), "realizadas ÷ (realizadas + não aconteceram)"], ["Demo → contrato", pct(M.contratos.length, M.realizadas.length), pct(A.contratos.length, A.realizadas.length), "contratos ÷ demos realizadas"]]
         .map(([n, a, b, f]) => [n, isFinite(a) ? Math.round(a * 10) / 10 : "", isFinite(b) ? Math.round(b * 10) / 10 : "", f])];
     const funil = [["Etapa", "Empresas", "% da etapa anterior"], ...indFunil(M).map((e, i, E) => [e.l, e.n, i && E[i - 1].n ? Math.round((e.n / E[i - 1].n) * 1000) / 10 : ""])];
     const resp = [["Responsável", "Função", "Tentativas", "Contatos", "Demos agendadas", "Demos realizadas", "Propostas", "Contratos"], ...linhasPorResp(P).map((l) => [l.nome, l.funcao, l.tent ?? "", l.cont ?? "", l.ag, l.real, l.prop ?? "", l.ctr ?? ""])];
@@ -10883,8 +10934,8 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const comp = (a, b, pctMode) => { if (a === b) return `<em class="gs-eq">= ${mesA}</em>`; const up = a > b, d = pctMode && b ? `${Math.round(Math.abs(a - b) / b * 100)}%` : fmtN(Math.abs(a - b)); return `<em class="${up ? "gs-up" : "gs-dn"}">${up ? "↑" : "↓"} ${d} vs ${mesA}</em>`; };
     const adicM = S.gs.adic ? S.gs.adic.filter((n) => n.conclusao_em >= iniM && n.conclusao_em <= fimM).length : null;
     const adicA = S.gs.adic ? S.gs.adic.filter((n) => n.conclusao_em >= iniA && n.conclusao_em <= fimA).length : null;
-    const kpi = (l, a, b, pm) => `<div class="gs-kpi"><span>${l}</span><b class="num">${a == null ? "…" : fmtN(a)}</b>${a == null ? "" : comp(a, b, pm)}</div>`;
-    const kpis = `<section class="gs-kpis">${kpi("Contatos no mês", M.cont.length, A.cont.length, true)}${kpi("Demos realizadas", M.realizadas.length, A.realizadas.length)}${kpi("Contratos fechados", M.contratos.length, A.contratos.length)}${kpi("Propostas enviadas", M.propostas.length, A.propostas.length)}</section>`;
+    const kpi = (l, a, b, pm, mais) => `<div class="gs-kpi"><span>${l}</span><b class="num">${a == null ? "…" : fmtN(a)}</b>${a == null ? "" : comp(a, b, pm)}${mais ? `<small class="ret-tag">${mais}</small>` : ""}</div>`;
+    const kpis = `<section class="gs-kpis">${kpi("Contatos no mês", M.cont.length, A.cont.length, true)}${kpi("Demos realizadas", M.realizadas.length, A.realizadas.length)}${kpi("Contratos fechados", M.contratos.length, A.contratos.length, false, retTxt() && `Desde o começo: ${retTxt()}`)}${kpi("Propostas enviadas", M.propostas.length, A.propostas.length)}</section>`;
     // o time agora
     const seg = segundaDe(hj), sex = somaDias(seg, 4), dom = somaDias(seg, 6), naSemana = (d) => d && d >= seg && d <= dom;
     const linha = (l, v) => `<li>${l} <b class="num">${v}</b></li>`;
