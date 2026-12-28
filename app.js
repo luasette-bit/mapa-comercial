@@ -4757,7 +4757,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
           <div class="fa-id"><p class="fa-olho">Ficha da administradora${ro ? ` · ${esc(nomePessoa(f.usuario_id))}` : ""}</p>
             <h2 class="fa-nome">${esc(f.nome)}</h2>
             ${tags.length ? `<div class="fa-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
-            <div class="fa-busca">${local ? `<span class="fa-vidro fa-local"><i class="fa-local-ic" aria-hidden="true">${FA_IC.local}</i>${esc(local)}</span>` : ""}<a class="fa-orbita" href="https://www.google.com/search?q=${encodeURIComponent(nomeComCidade(f))}" target="_blank" rel="noopener">Pesquisar no Google<i class="fa-orbita-ic" aria-hidden="true">${FA_IC.seta}</i></a><button type="button" class="fa-vidro" data-acao="fc-copiar-nome" data-txt="${esc(nomeComCidade(f))}">${FA_IC.copiar}Copiar nome</button></div>
+            <div class="fa-busca">${local ? `<span class="fa-vidro fa-local"><i class="fa-local-ic" aria-hidden="true">${FA_IC.local}</i>${esc(local)}</span>` : ""}<a class="fa-orbita" href="https://www.google.com/search?q=${encodeURIComponent(nomeComCidade(f))}" target="_blank" rel="noopener">Pesquisar no Google<i class="fa-orbita-ic" aria-hidden="true">${FA_IC.seta}</i></a><button type="button" class="fa-vidro" data-acao="fc-copiar-nome" data-txt="${esc(nomeComCidade(f))}">${FA_IC.copiar}Copiar nome</button>${!ro && aeMinhaDeSdr() && f.usuario_id === S.user.id ? `<button type="button" class="fa-vidro" data-acao="lc-da-ficha" data-id="${f.id}">Pôr na lição de casa</button>` : ""}</div>
           </div>
           ${proxHtml}
         </div>
@@ -5505,16 +5505,16 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     return `<div class="ne">${cab}${aeAbas()}${N.form ? neForm() : ""}${corpo}</div>`;
   }
   let neT, neAvT;
-  function neDesfazer(p) {
+  function avisoDesfazer(txt, desfazer) {
     document.getElementById("ne-av")?.remove(); clearTimeout(neAvT);
     const d = document.createElement("div"); d.id = "ne-av"; d.className = "ne-av"; d.setAttribute("role", "status");
-    d.innerHTML = `<span>${esc(p.quem)} saiu da lista.</span><button type="button">Desfazer</button>`; document.body.append(d);
-    d.querySelector("button").onclick = async () => {
-      d.remove(); const { error } = await sb.from("para_nao_esquecer").insert({ id: p.id, ficha_id: p.ficha_id, quem: p.quem, onde: p.onde, nota: p.nota, etiqueta: p.etiqueta, fone: p.fone, criado_em: p.criado_em });
-      if (error) { console.error(error); toast("Não deu para desfazer. Anote de novo, por favor."); } carregarNE();
-    };
-    neAvT = setTimeout(() => d.remove(), 8000);
+    d.innerHTML = `<span>${esc(txt)}</span><button type="button">Desfazer</button>`; document.body.append(d);
+    d.querySelector("button").onclick = () => { d.remove(); desfazer(); }; neAvT = setTimeout(() => d.remove(), 8000);
   }
+  const neDesfazer = (p) => avisoDesfazer(`${p.quem} saiu da lista.`, async () => {
+    const { error } = await sb.from("para_nao_esquecer").insert({ id: p.id, ficha_id: p.ficha_id, quem: p.quem, onde: p.onde, nota: p.nota, etiqueta: p.etiqueta, fone: p.fone, criado_em: p.criado_em });
+    if (error) { console.error(error); toast("Não deu para desfazer. Anote de novo, por favor."); } carregarNE();
+  });
   app.addEventListener("input", (ev) => {
     const t = ev.target, F = S.ne.form; if (!F || !t.closest?.(".ne-fo") || !t.name) return;
     F[t.name] = t.value; S.ne.foco = [t.id, t.selectionStart];
@@ -5559,8 +5559,151 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     N.form = null; N.foco = null; N.filtro = ""; toast(`${v.quem} está na sua lista.`); await carregarNE(); render();
   });
 
+  /* ---- Agenda, aba "Lição de casa" (v247): tarefas que precisam de um resultado. A SDR cuida; a gestão acompanha e pode passar tarefa.
+     Regras no banco: licao_criar, licao_passo (grava o contato na ficha e o próximo retorno) e licao_mexer. */
+  S.li = { lista: null, carregando: false, erro: false, em: 0, aberta: null, op: "", campos: {}, aviso: "", nova: null, salvando: false, quem: null, antes: false };
+  const LC_OP = [["mensagem", "Mandei mensagem"], ["falei", "Falei com a pessoa"], ["nao_falei", "Não consegui falar"], ["demo", "Marcou demo"], ["nao_quer", "Não quer agora"]], LC_OS = [["adiantei", "Adiantei"], ["resolvi", "Resolvi"]];
+  const LC_FIM = new Set(["demo", "nao_quer", "resolvi"]), LC_MAX = 15;
+  const LC_V = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  const lcMinha = () => aeMinhaDeSdr();
+  const lcSdrs = () => S.ae.pessoas.filter((p) => p.funcao === "sdr");
+  const lcDe = () => (lcMinha() ? S.user.id : S.li.quem || lcSdrs()[0]?.id || null);
+  async function carregarLicao() {
+    const N = S.li; if (N.carregando) return; N.carregando = true; N.erro = false;
+    let r; try { r = await sb.rpc("licao_lista"); } catch (e) { r = { error: e }; }
+    N.carregando = false; N.em = Date.now();
+    if (r.error) { console.error(r.error); N.erro = !N.lista; } else N.lista = r.data || [];
+    if (S.view === "agenda" && aeAba() === "licao") render();
+  }
+  function lcForm(t) {
+    const N = S.li, c = N.campos, fim = LC_FIM.has(N.op);
+    return `<form class="lc-fo" data-acao="lc-salvar" autocomplete="off"><p class="lc-rt">O que aconteceu?</p><div class="lc-op">${(t.pessoa || t.ficha_id ? LC_OP : LC_OS).map(([k, l]) => `<button type="button" id="lc-o-${k}" data-acao="lc-op" data-v="${k}" aria-pressed="${N.op === k}">${l}</button>`).join("")}</div>
+      <label>Quer anotar algo?<input id="lc-obs" name="obs" maxlength="250" value="${esc(c.obs || "")}" placeholder="Opcional"></label>
+      ${N.op && !fim ? `<div class="lc-li"><label>Qual é o próximo passo?<input id="lc-prox" name="prox" maxlength="200" value="${esc(c.prox || "")}" placeholder="Ex.: ligar para saber o que achou"></label><label>Para quando?<input id="lc-dia" name="dia" type="date" min="${hojeISO()}" value="${esc(c.dia || "")}"></label></div>` : ""}
+      ${N.op === "demo" && t.ficha_id ? '<p class="lc-dica">Ao guardar, a ficha abre para você marcar o dia e a hora da demo.</p>' : N.op === "nao_quer" && t.ficha_id ? '<p class="lc-dica">A ficha fica com um retorno marcado para daqui a 6 meses.</p>' : ""}
+      ${N.aviso ? `<p class="lc-av" role="alert">${esc(N.aviso)}</p>` : ""}
+      <div class="lc-ac"><button type="button" class="lc-tirar" data-acao="lc-tirar" data-id="${t.id}">Tirar da lição</button><button type="button" data-acao="lc-cancelar">Cancelar</button><button type="submit" class="lc-nv" ${N.salvando ? "disabled" : ""}>${N.salvando ? "Guardando…" : "Guardar"}</button></div></form>`;
+  }
+  function lcLinha(t, comData) {
+    const eu = lcMinha(), r = t.situacao === "resolvida", hj = hojeISO(), n = eu && !r && (t.ficha_id || t.fone) ? neNumeros(t) : {}, ps = (t.passos || []).slice(0, eu ? 3 : 5);
+    const info = [t.cidade, t.qtd ? `${fmtN(t.qtd)} ${t.qtd === 1 ? "condomínio" : "condomínios"}` : "", t.sistema ? nomeSis(t.sistema) : ""].filter(Boolean).join(" · ");
+    const quando = r ? "" : [comData && t.data ? `${t.data > hj && diasEntre(hj, t.data) < 7 ? DIAS[isoData(t.data).getUTCDay()].split("-")[0] + ", " : ""}${ddmm(t.data)}` : "", t.hora ? `${+t.hora.slice(0, 2)}h${t.hora.slice(3) === "00" ? "" : t.hora.slice(3)}` : ""].filter(Boolean).join(", ");
+    return `<li class="lc-t ${r ? "lc-ds" : ""}">${eu && !r ? `<button type="button" class="lc-ck" data-acao="lc-abrir" data-id="${t.id}" aria-expanded="${S.li.aberta === t.id}" aria-label="Contar o que aconteceu com ${esc(t.nome)}"><i></i></button>` : `<span class="lc-ck ${r ? "lc-r" : t.situacao === "andamento" ? "lc-pt lc-an" : "lc-pt"}" aria-hidden="true"><i>${r ? LC_V : ""}</i></span>`}
+      <div class="lc-tx"><h3>${t.ficha_id ? `<button type="button" data-acao="lc-ficha" data-id="${t.ficha_id}" data-dono="${t.usuario_id}">${esc(t.nome)}</button>` : esc(t.nome)}${t.pessoa ? ` <span>${esc(t.pessoa)}</span>` : ""}</h3>${r ? "" : `<p class="lc-q">${quando ? `<b>${quando}</b> · ` : ""}${esc(t.tarefa)}</p>`}${info ? `<small>${esc(info)}</small>` : ""}
+        ${ps.length ? `<ul class="lc-hs">${ps.map((p) => `<li class="${p.n ? "lc-novo" : ""}"><b class="num">${ddmm(p.d)}</b><span>${esc(p.t)}</span></li>`).join("")}</ul>` : ""}</div>
+      ${n.lig ? `<div class="lc-bt"><a href="tel:+55${n.lig}" aria-label="Ligar para ${esc(t.pessoa || t.nome)}">Ligar</a>${n.wpp ? `<a href="${linkWpp(n.wpp)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(t.pessoa || t.nome)} (abre em nova aba)">WhatsApp</a>` : ""}</div>` : r && eu && t.resolvida_em && localSP(t.resolvida_em).slice(0, 7) === hj.slice(0, 7) ? `<div class="lc-bt"><button type="button" data-acao="lc-reabrir" data-id="${t.id}">Reabrir</button></div>` : ""}
+      ${S.li.aberta === t.id && eu && !r ? lcForm(t) : ""}</li>`;
+  }
+  function lcNova() {
+    const N = S.li, F = N.nova;
+    return `<form class="lc-fo lc-nova" data-acao="lc-criar" autocomplete="off"><div class="lc-li"><label class="lc-adm">Administradora ou assunto<input id="lc-nome" name="nome" required maxlength="200" value="${esc(F.nome || "")}" placeholder="Digite o nome"><span id="lc-sug" class="ne-sug"></span></label><label>Falar com quem?<input id="lc-pessoa" name="pessoa" maxlength="80" value="${esc(F.pessoa || "")}" placeholder="Opcional"></label>
+      <label>O que fazer?<input id="lc-tarefa" name="tarefa" required maxlength="200" value="${esc(F.tarefa || "")}" placeholder="Ex.: ligar e marcar a demo"></label><label>Para quando?<input id="lc-data" name="data" type="date" min="${hojeISO()}" value="${esc(F.data || "")}"></label></div>
+      <div class="lc-ac"><button type="button" data-acao="lc-cancelar">Cancelar</button><button type="submit" class="lc-nv" ${N.salvando ? "disabled" : ""}>${N.salvando ? "Guardando…" : "Guardar"}</button></div></form>`;
+  }
+  function telaLicao() {
+    const N = S.li, eu = lcMinha(), hj = hojeISO(), mes = hj.slice(0, 7), nomeMes = MESES[+hj.slice(5, 7) - 1];
+    if (!N.carregando && !N.erro && (!N.lista || (Date.now() - N.em > 60000 && !N.aberta && !N.nova))) carregarLicao();
+    if (!eu && !S.ae.carregado && !S.ae.carregando && !S.ae.erro) carregarAE(true);
+    const de = lcDe(), sdrs = eu ? [] : lcSdrs(), dela = sdrs.find((p) => p.id === de)?.curto;
+    const cab = `<div class="lc-tp"><div><h1>${eu ? "Lição de casa" : `Lição de casa${dela ? ` da ${esc(dela)}` : ""}`}</h1><p>${eu ? "Passada pelo Matheus e pela Masé" : "O que ela já fez e o que falta"}</p></div>${N.nova || !de ? "" : `<button type="button" class="lc-nv" data-acao="lc-nova">${eu ? "Nova tarefa" : "Passar tarefa"}</button>`}</div>${aeAbas()}${sdrs.length > 1 ? `<div class="lc-op lc-quem">${sdrs.map((p) => `<button type="button" data-acao="lc-quem" data-id="${p.id}" aria-pressed="${p.id === de}">${esc(p.curto)}</button>`).join("")}</div>` : ""}${N.nova ? lcNova() : ""}`;
+    if (!N.lista || (!eu && !S.ae.carregado)) return `<div class="lc">${cab}<div class="cartao vazio">${N.erro ? 'Não deu para carregar. <button type="button" class="mini" data-acao="lc-recarregar">Tentar de novo</button>' : "Carregando…"}</div></div>`;
+    const todas = N.lista.filter((t) => t.usuario_id === de), abertas = todas.filter((t) => t.situacao !== "resolvida"), mesDe = (t) => localSP(t.resolvida_em).slice(0, 7);
+    const res = todas.filter((t) => t.situacao === "resolvida").sort((a, b) => (a.resolvida_em < b.resolvida_em ? 1 : -1)), doMes = res.filter((t) => mesDe(t) === mes), antes = res.filter((t) => mesDe(t) !== mes);
+    const total = abertas.length + doMes.length, an = abertas.filter((t) => t.situacao === "andamento").length, zero = abertas.length - an, sab = somaDias(segundaDe(hj), 6), am = somaDias(hj, 1);
+    const placar = total ? `<section class="lc-pg"><p>${doMes.length === total ? "Lição de casa toda feita!" : `${fmtN(doMes.length)} de ${fmtN(total)} ${total === 1 ? "resolvida" : "resolvidas"} em ${nomeMes}`}</p><div class="lc-bar" aria-hidden="true">${'<i class="lc-r"></i>'.repeat(doMes.length)}${'<i class="lc-a"></i>'.repeat(an)}${"<i></i>".repeat(zero)}</div>
+      <div class="lc-lg"><span><i class="lc-r"></i><b>${doMes.length}</b> ${doMes.length === 1 ? "resolvida" : "resolvidas"}</span><span><i class="lc-a"></i><b>${an}</b> com próximo passo marcado</span><span><i></i><b>${zero}</b> para começar</span></div>
+      ${abertas.length > LC_MAX ? `<p class="lc-cheia">São ${fmtN(abertas.length)} tarefas em aberto. Com mais de ${LC_MAX} fica difícil dar conta: veja se alguma já pode sair.</p>` : ""}</section>` : `<div class="lc-vz"><h2>Nenhuma lição por aqui</h2><p>${eu ? 'Quando pedirem algo que precisa de resultado, clique em "Nova tarefa".' : 'Clique em "Passar tarefa" para colocar a primeira.'}</p></div>`;
+    const grupo = (n, sub, l, comData, cls = "") => (l.length ? `<section class="lc-gp ${cls}"><h2>${n}${sub ? ` <small>${sub}</small>` : ""}</h2><ul class="lc-fl">${l.map((t) => lcLinha(t, comData)).join("")}</ul></section>` : "");
+    const g = grupo("Atrasadas", "", abertas.filter((t) => t.data && t.data < hj), true, "lc-at") + grupo("Hoje", ddmm(hj), abertas.filter((t) => t.data === hj)) + grupo("Amanhã", ddmm(am), abertas.filter((t) => t.data === am))
+      + grupo("Esta semana", "", abertas.filter((t) => t.data > am && t.data <= sab), true) + grupo("Mais para frente", "", abertas.filter((t) => t.data > am && t.data > sab), true) + grupo("Sem data", "", abertas.filter((t) => !t.data)) + grupo("Resolvidas", String(doMes.length), doMes);
+    const meses = [...new Set(antes.map(mesDe))];
+    const hist = antes.length ? `<button type="button" class="lc-ant" data-acao="lc-antes" aria-expanded="${N.antes}">${N.antes ? "Esconder meses anteriores" : `Ver meses anteriores (${fmtN(antes.length)})`}</button>${N.antes ? meses.map((m) => { const nm = MESES[+m.slice(5, 7) - 1]; return grupo(`${nm[0].toUpperCase()}${nm.slice(1)} de ${m.slice(0, 4)}`, String(antes.filter((t) => mesDe(t) === m).length), antes.filter((t) => mesDe(t) === m)); }).join("") : ""}` : "";
+    return `<div class="lc">${cab}${placar}${g}${hist}</div>`;
+  }
+  const lcFoco = (id) => document.getElementById(id)?.focus();
+  function lcLimpar() { Object.assign(S.li, { aberta: null, nova: null, op: "", campos: {}, aviso: "", salvando: false }); }
+  let lcT;
+  app.addEventListener("input", (ev) => {
+    const t = ev.target, N = S.li; if (!t.closest?.(".lc-fo") || !t.name) return;
+    if (!N.nova) { N.campos[t.name] = t.value; return; }
+    const F = N.nova; F[t.name] = t.value; if (t.name !== "nome") return;
+    F.ficha_id = null; clearTimeout(lcT); const q = t.value.trim(), alvo = () => document.getElementById("lc-sug"), de = lcDe();
+    if (q.length < 2) { if (alvo()) alvo().innerHTML = ""; return; }
+    lcT = setTimeout(async () => {
+      const { data } = await sb.from("fichas").select("id,nome,cidade,responsavel").eq("usuario_id", de).ilike("nome", `%${q.replace(/[%_\\]/g, "\\$&")}%`).order("nome").limit(5);
+      if (S.li.nova !== F || (F.nome || "").trim() !== q || !alvo()) return;
+      alvo().innerHTML = (data || []).map((f) => `<button type="button" data-acao="lc-adm" data-id="${f.id}" data-n="${esc(f.nome)}" data-r="${esc(f.responsavel || "")}"><b>${esc(f.nome)}</b>${f.cidade ? ` ${esc(f.cidade)}` : ""}</button>`).join("");
+    }, 250);
+  });
+  app.addEventListener("click", async (ev) => {
+    const b = ev.target.closest('[data-acao^="lc-"]'); if (!b || b.tagName === "FORM") return;
+    const N = S.li, id = b.dataset.id;
+    switch (b.dataset.acao) {
+      case "lc-abrir": { const era = N.aberta === +id; lcLimpar(); if (!era) N.aberta = +id; render(); if (!era) document.querySelector(".lc-op button")?.focus({ preventScroll: true }); break; }
+      case "lc-op": { const t = N.lista.find((x) => x.id === N.aberta); N.op = b.dataset.v; N.aviso = "";
+        if (N.op === "nao_falei") { N.campos.prox ||= t.tarefa; N.campos.dia ||= (() => { let d = somaDias(hojeISO(), 1); while ([0, 6].includes(isoData(d).getUTCDay())) d = somaDias(d, 1); return d; })(); }
+        render(); lcFoco(`lc-o-${N.op}`); break; }
+      case "lc-cancelar": lcLimpar(); render(); break;
+      case "lc-nova": lcLimpar(); N.nova = {}; render(); lcFoco("lc-nome"); break;
+      case "lc-adm": ev.preventDefault(); Object.assign(N.nova, { nome: b.dataset.n, ficha_id: id }); if (!N.nova.pessoa && b.dataset.r) { N.nova.pessoa = b.dataset.r; document.getElementById("lc-pessoa").value = b.dataset.r; } document.getElementById("lc-nome").value = b.dataset.n; document.getElementById("lc-sug").innerHTML = ""; lcFoco("lc-tarefa"); break;
+      case "lc-quem": lcLimpar(); N.quem = id; render(); break;
+      case "lc-recarregar": N.erro = false; render(); break;
+      case "lc-antes": N.antes = !N.antes; render(); break;
+      case "lc-ficha": abrirFicha(id, b.dataset.dono); break;
+      case "lc-reabrir": case "lc-tirar": {
+        const tirar = b.dataset.acao === "lc-tirar", t = N.lista.find((x) => x.id === +id); b.disabled = true;
+        const { error } = await sb.rpc("licao_mexer", { p_id: +id, p_acao: tirar ? "tirar" : "reabrir" });
+        if (error) { console.error(error); b.disabled = false; toast("Não deu certo agora. Tente de novo."); break; }
+        lcLimpar(); await carregarLicao();
+        if (tirar) avisoDesfazer(`${t.nome} saiu da lição de casa.`, async () => { const { error: e2 } = await sb.rpc("licao_mexer", { p_id: +id, p_acao: "desfazer" }); if (e2) toast("Não deu para desfazer."); carregarLicao(); });
+        break;
+      }
+      case "lc-da-ficha": {
+        const f = S.lg.fichaPorId?.get(id) || S.lg.fichas.find((x) => x.id === id); if (!f) break;
+        if (!N.lista) await carregarLicao();
+        const ja = (N.lista || []).find((t) => t.ficha_id === id && t.situacao !== "resolvida"); lcLimpar(); S.ae.aba = "licao"; S.view = "agenda"; S.lg.sel = null;
+        if (!ja) N.nova = { nome: f.nome, ficha_id: id, pessoa: f.responsavel || "" };
+        render(); window.scrollTo(0, 0); if (ja) toast(`${f.nome} já está na lição de casa.`); else lcFoco("lc-tarefa"); break;
+      }
+    }
+  });
+  app.addEventListener("submit", async (ev) => {
+    const ac = ev.target.dataset?.acao; if (ac !== "lc-salvar" && ac !== "lc-criar") return; ev.preventDefault();
+    const N = S.li; if (N.salvando) return;
+    if (ac === "lc-criar") {
+      const F = N.nova; if (!(F?.nome || "").trim() || !(F.tarefa || "").trim()) { toast("Escreva o nome e o que fazer."); return; }
+      N.salvando = true; render();
+      const { error } = await sb.rpc("licao_criar", { p_nome: F.nome.trim(), p_tarefa: F.tarefa.trim(), p_data: F.data || null, p_pessoa: F.pessoa || null, p_ficha: F.ficha_id || null, p_usuario: lcDe() });
+      N.salvando = false;
+      if (error) { console.error(error); render(); toast(/ja_esta/.test(error.message || "") ? "Essa administradora já está na lição de casa." : "Não foi possível guardar. Tente de novo."); return; }
+      toast(`${F.nome.trim()} entrou na lição de casa.`); lcLimpar(); await carregarLicao(); render(); if (F.ficha_id) lcAtualizarFicha(F.ficha_id); return;
+    }
+    const t = N.lista.find((x) => x.id === N.aberta), c = N.campos; if (!t) return;
+    N.aviso = !N.op ? "Escolha o que aconteceu." : !LC_FIM.has(N.op) && (!(c.prox || "").trim() || !c.dia) ? "Escreva o próximo passo e a data, para ela não ficar parada." : "";
+    if (N.aviso) { render(); lcFoco(!N.op ? "lc-obs" : !(c.prox || "").trim() ? "lc-prox" : "lc-dia"); return; }
+    const op = N.op; N.salvando = true; render();
+    const { error } = await sb.rpc("licao_passo", { p_id: t.id, p_desfecho: op, p_obs: c.obs || null, p_proximo: c.prox || null, p_data: LC_FIM.has(op) ? null : c.dia });
+    N.salvando = false;
+    if (error) { console.error(error); render(); toast("Não foi possível guardar. Tente de novo."); return; }
+    const dia = c.dia; lcLimpar(); await carregarLicao(); render(); if (t.ficha_id) await lcAtualizarFicha(t.ficha_id);
+    if (op === "demo" && t.ficha_id) { await abrirFicha(t.ficha_id, t.usuario_id); toast("Lição resolvida! Agora marque o dia e a hora da demo."); }
+    else toast(LC_FIM.has(op) ? `${t.nome} resolvida!` : `Guardado. Próximo passo em ${ddmm(dia)}.`);
+  });
+  // a ficha mudou no banco: atualiza a cópia que está na memória (agenda, ficha e contatos)
+  async function lcAtualizarFicha(id) {
+    const L = S.lg; S.ae.em = 0; S.ne.em = 0;
+    if (L.carregado) {
+      const [f, g] = await Promise.all([sb.from("fichas").select(COLS_FICHA).eq("id", id).single(), sb.from("registros").select("*").eq("ficha_id", id).gte("data", hojeISO())]);
+      const i = L.fichas.findIndex((x) => x.id === id); if (f.data && i >= 0) L.fichas[i] = f.data;
+      for (const x of g.data || []) if (!L.regs.some((y) => y.id === x.id)) L.regs.push(x);
+      derivar();
+    }
+    await carregarAgenda(!L.carregado);
+  }
+
   function telaAgenda() {
     if (aeAba() === "lembrar") return telaNaoEsquecer();
+    if (aeAba() === "licao") return telaLicao();
     if (!(aeAba() === "minha" && aeMinhaDeSdr())) return aeTelaToda();
     if (!S.ae.carregado && !S.ae.carregando && !S.ae.erro) carregarAE(true);
     const A = S.ag, hj = hojeISO();
@@ -5654,7 +5797,8 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   const AE_ORDEM = { vendedor: 1, pos_vendas: 2, sdr: 3, gestor: 4 };
   const aeSouGestor = () => S.perfil?.funcao === "gestor" && !!S.perfil?.aprovado;
   const aeAbaPadrao = () => (aeSouGestor() ? "equipe" : "minha");
-  const aeAba = () => (S.ae.aba === "lembrar" && !aeMinhaDeSdr() ? null : S.ae.aba) || aeAbaPadrao();
+  const aeTemLicao = () => aeMinhaDeSdr() || aeSouGestor();
+  const aeAba = () => ((S.ae.aba === "lembrar" && !aeMinhaDeSdr()) || (S.ae.aba === "licao" && !aeTemLicao()) ? null : S.ae.aba) || aeAbaPadrao();
   // a agenda de SDR (retornos e ligações) continua igual; as outras funções usam a lista nova em "Minha agenda"
   const aeMinhaDeSdr = () => !ehVendedor() && !ehPos() && !aeSouGestor();
   const aePessoa = (id) => S.ae.pessoas.find((p) => p.id === id);
@@ -5743,7 +5887,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   function aeAbas() {
     const a = aeAba(), E = S.ae;
     const modos = a === "equipe" ? `<div class="ae-seg" role="tablist" aria-label="Ver por">${[["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"]].map(([k, l]) => `<button type="button" role="tab" data-acao="ae-modo" data-v="${k}" aria-selected="${E.modo === k}">${l}</button>`).join("")}</div>` : "";
-    return `<div class="ae-barra"><div class="ae-seg" role="tablist" aria-label="Agenda">${[["minha", "Minha agenda"], ...(aeMinhaDeSdr() ? [["lembrar", "Para não esquecer"]] : []), ["equipe", "Equipe"]].map(([k, l]) => `<button type="button" role="tab" data-acao="ae-aba" data-v="${k}" aria-selected="${a === k}">${l}</button>`).join("")}</div>${modos}</div>`;
+    return `<div class="ae-barra"><div class="ae-seg" role="tablist" aria-label="Agenda">${[["minha", "Minha agenda"], ...(aeTemLicao() ? [["licao", "Lição de casa"]] : []), ...(aeMinhaDeSdr() ? [["lembrar", "Para não esquecer"]] : []), ["equipe", "Equipe"]].map(([k, l]) => `<button type="button" role="tab" data-acao="ae-aba" data-v="${k}" aria-selected="${a === k}">${l}</button>`).join("")}</div>${modos}</div>`;
   }
   // a página inteira quando não é a agenda de SDR (Equipe para todos; Minha agenda do vendedor, pós-vendas e gestor)
   function aeTelaToda() {
@@ -10931,7 +11075,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   const VIEWS = ["inicio", "meudia", "brasil", "raiox", "ligacao", "guia", "pordentro", "mapeamento", "regiao", "adms", "vendas", "oportunidades", "propostas", "termos", "clientes", "agenda", "relatorios", "indicadores", "concorrencia", "listas", "equipe"];
   const ROTA = {
     agenda: {
-      aba: [() => (S.ae.aba && S.ae.aba !== aeAbaPadrao() ? S.ae.aba : null), (v) => { if (v === "minha" || v === "equipe" || v === "lembrar") S.ae.aba = v; }],
+      aba: [() => (S.ae.aba && S.ae.aba !== aeAbaPadrao() ? S.ae.aba : null), (v) => { if (v === "minha" || v === "equipe" || v === "lembrar" || v === "licao") S.ae.aba = v; }],
       modo: [() => (aeAba() === "equipe" && S.ae.modo !== "semana" ? S.ae.modo : null), (v) => { if (["dia", "semana", "mes"].includes(v)) S.ae.modo = v; }],
     },
     mapeamento: { emp: [() => S.sel, (v) => { S.rotaEmp = v; }] },

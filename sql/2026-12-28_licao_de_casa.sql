@@ -1,0 +1,1 @@
+-- v247: migrações "licao_de_casa" e "licao_mensagem_da_cadencia" no Supabase.

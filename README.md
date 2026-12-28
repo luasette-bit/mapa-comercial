@@ -969,3 +969,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 - Reclamações do Reclame Aqui viram aviso (tipo `reclamacoes`), reunidas por problema, com o que não funciona, datas, links e sugestão para a ligação. Entram por `registrar_reclamacao()`, chamada pela tarefa agendada do Claude (segunda a sexta, 8h). A mesma reclamação nunca entra duas vezes.
 - Notícia repetida vira link em "Também saiu em" (gatilho `noticia_ao_entrar`, função `juntar_eventos()`). Notícia cujo título não cita o concorrente nem condomínio não entra.
+
+## v247 · Agenda: Lição de casa
+
+- Aba **Lição de casa** (SDR e gestor): tarefas que precisam de um resultado, por dia, com placar do mês e meses anteriores. A SDR conta o que aconteceu e marca o próximo passo; o contato entra na ficha e o retorno é atualizado. Contato ou retorno registrado direto na ficha também atualiza a lição.
+- O gestor acompanha e pode passar tarefa. Na ficha, botão **Pôr na lição de casa**.
+- Tabelas `licao_tarefas` e `licao_passos`; funções `licao_lista`, `licao_criar`, `licao_passo`, `licao_mexer`; gatilhos `registro_na_licao` e `retorno_na_licao`.
