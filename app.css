@@ -5583,3 +5583,4 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* ---- v243: Agenda, aba Equipe com as ligações marcadas */
 .ae-ev-lig { padding: 4px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ae-ev-lig .num { font-weight: 600; } div.ae-ev-lig:hover { background: color-mix(in srgb, var(--c) 9%, #fff); }
 .ae-bl .ae-ev-lig { padding: 0 7px; line-height: 26px; }
+.ae-lig-atr { color: var(--vermelho); }

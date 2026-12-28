@@ -5676,10 +5676,18 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   const aeStatusCls = (i) => (i.status === "realizada" ? "ae-st-ok" : i.status === "remarcada" ? "ae-st-re" : i.status === "cancelada" ? "ae-st-ca" : i.pend ? "ae-st-pe" : "");
 
   // ligação marcada (retorno da ficha): só na aba Equipe. Não entra em aeItens, para não mexer em relatórios nem em choque de horário
-  const aeLigacoes = () => (S.ae.ligs || []).map((l) => { const t = localSP(l.quando); return { k: "r", id: l.ficha_id, pessoa: l.usuario_id, dia: t.slice(0, 10), ini: t.slice(11, 16), fim: t.slice(11, 16), titulo: l.nome, tipos: ["Ligação"], status: null }; });
+  // igual à "Minha agenda" da SDR: cada ligação no seu dia e, em hoje, também as atrasadas dos últimos DIAS_ANTIGO dias (com a data de origem)
+  function aeLigacoes() {
+    const hj = hojeISO(), lim = somaDias(hj, -DIAS_ANTIGO), out = [];
+    for (const l of S.ae.ligs || []) {
+      const t = localSP(l.quando), i = { k: "r", id: l.ficha_id, pessoa: l.usuario_id, dia: t.slice(0, 10), ini: t.slice(11, 16), fim: t.slice(11, 16), titulo: l.nome, tipos: ["Ligação"], status: null };
+      out.push(i); if (i.dia < hj && i.dia >= lim) out.push({ ...i, dia: hj, de: i.dia });
+    }
+    return out;
+  }
   function aeEvLig(i, mini) {
     const p = aePessoa(i.pessoa), abre = i.pessoa === S.user?.id || aeSouGestor(), tg = abre ? "button" : "div";
-    return `<${tg} ${abre ? `type="button" data-acao="ae-ligacao" data-id="${i.id}" data-dono="${i.pessoa}"` : ""} class="ae-ev ae-ev-lig ${mini ? "ae-ev-mini" : ""}" style="--c:${p?.cor || "#5B6475"}" title="${esc(`${i.ini} · Ligação · ${i.titulo}`)}"><span class="num">${i.ini}</span> ${mini ? `<b>${esc(p?.curto || "")}</b> · ` : ""}${esc(i.titulo)}</${tg}>`;
+    return `<${tg} ${abre ? `type="button" data-acao="ae-ligacao" data-id="${i.id}" data-dono="${i.pessoa}"` : ""} class="ae-ev ae-ev-lig ${mini ? "ae-ev-mini" : ""}" style="--c:${p?.cor || "#5B6475"}" title="${esc(`${i.de ? `Era para ${ddmm(i.de)}` : i.ini} · Ligação · ${i.titulo}`)}"><span class="num ${i.de ? "ae-lig-atr" : ""}">${i.de ? ddmm(i.de) : i.ini}</span> ${mini ? `<b>${esc(p?.curto || "")}</b> · ` : ""}${esc(i.titulo)}</${tg}>`;
   }
   function aeEv(i, comPessoa) {
     if (i.k === "r") return aeEvLig(i);
@@ -5724,11 +5732,11 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const card = (v, r, cls = "") => `<div class="ae-num ${cls}"><b class="num">${v}</b><span>${r}</span></div>`;
     return `<div class="ae-nums">${card(n((i) => i.dia === hj && i.status !== "cancelada" && i.status !== "remarcada"), "hoje")}${card(n((i) => i.dia >= seg && i.dia <= dom && i.status !== "remarcada"), "nesta semana")}${card(n((i) => i.dia >= seg && i.dia <= dom && i.status === "realizada"), "realizados na semana")}${card(n((i) => i.urgente && !i.status), "urgentes em aberto", "ae-num-urg")}${card(n((i) => i.pend), 'sem "como foi"', "ae-num-pe")}</div>`;
   }
-  // célula da semana: compromissos inteiros e até 4 ligações; o resto abre no dia
+  // célula da semana: compromissos inteiros e até 8 ligações; o resto abre no dia
   function aeCelula(es, d) {
     if (!es.length) return '<span class="ae-livre">livre</span>';
-    const lig = es.filter((i) => i.k === "r"), corta = lig.length > 5 ? new Set(lig.slice(4)) : new Set();
-    return es.filter((i) => !corta.has(i)).map((i) => aeEv(i)).join("") + (corta.size ? `<button type="button" class="agn-mais" data-acao="ae-irdia" data-dia="${d}">+${corta.size} ligações</button>` : "");
+    const lig = [...es.filter((i) => i.k === "r" && !i.de), ...es.filter((i) => i.de)], corta = lig.length > 9 ? new Set(lig.slice(8)) : new Set();
+    return [...es.filter((i) => i.k !== "r"), ...lig].filter((i) => !corta.has(i)).map((i) => aeEv(i)).join("") + (corta.size ? `<button type="button" class="agn-mais" data-acao="ae-irdia" data-dia="${d}">+${corta.size} ligações</button>` : "");
   }
   function aeEquipe() {
     const E = S.ae, todos = [...aeItens(), ...aeLigacoes()].sort((a, b) => (a.dia + a.ini < b.dia + b.ini ? -1 : 1)), vis = E.pessoas.filter((p) => !E.ocultos.has(p.id)), ids = new Set(vis.map((p) => p.id));

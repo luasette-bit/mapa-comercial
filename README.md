@@ -955,3 +955,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v243 · Agenda da equipe com as ligações
 
 - A aba **Equipe** (dia, semana e mês) mostra as ligações marcadas das SDRs (retornos das fichas), de hoje em diante, com horário e nome da administradora. A anotação da ficha não aparece. Função `agenda_equipe_ligacoes()`.
+
+## v244 · Equipe igual à Minha agenda da SDR
+
+- As ligações aparecem todas, cada uma no seu dia. Em **hoje** entram também as atrasadas dos últimos 7 dias, com a data de origem em vermelho.
