@@ -5118,25 +5118,55 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   const nomeCC = (id) => (id === S.user?.id ? "você" : (S.cc.pessoas.find((p) => p.id === id)?.nome || "alguém do time").split(" ")[0]);
   function duracaoTxt(ms) { if (ms >= 2 * 86400000) return `${Math.round(ms / 86400000)} dias`; if (ms >= 3600000) { const h = Math.floor(ms / 3600000), m = Math.round((ms % 3600000) / 60000); return `${h}h${m ? String(m).padStart(2, "0") : ""}`; } return `${Math.max(1, Math.round(ms / 60000))} min`; }
   const horaBR = (iso) => localSP(iso).slice(11, 16).replace(":", "h");
+  /* ---- leitura das quedas (v245): quando, o que aconteceu e o que parece. As regras de juntar e de manutenção ficam no banco. */
+  const qTrechos = (e) => { const t = (e.trechos || []).map((x) => [new Date(x.i), new Date(x.f)]); if (!e.fim) t.push([new Date(e.caiu_em || e.inicio), new Date()]); return t.length ? t : [[new Date(e.inicio), new Date(e.fim || Date.now())]]; };
+  const foraMs = (e) => qTrechos(e).reduce((s, [a, b]) => s + Math.max(0, b - a), 0);
+  // tempo fora no horário de trabalho (segunda a sexta, das 8h às 18h) e em que partes do dia caiu
+  function qPeriodos(e) {
+    const P = new Set(); let com = 0; const passo = 15 * 60000;
+    for (const [a, b] of qTrechos(e)) for (let t = +a; t < +b; t += passo) {
+      const l = localSP(new Date(t).toISOString()), h = +l.slice(11, 13), ds = isoData(l.slice(0, 10)).getUTCDay();
+      P.add(h < 6 ? "de madrugada" : h < 18 ? "de dia" : "à noite"); if (ds > 0 && ds < 6 && h >= 8 && h < 18) com += Math.min(passo, b - t);
+    }
+    const l = ["de dia", "à noite", "de madrugada"].filter((x) => P.has(x));
+    return { com, txt: l.length > 1 ? `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}` : l[0] || "" };
+  }
+  const nPortais = (s) => S.cc.portais.filter((p) => grupoSis(p.sistema) === grupoSis(s)).length;
+  function pareceQueda(e) {
+    const p = qPeriodos(e), fora = foraMs(e), umSo = nPortais(e.sistema) === 1;
+    if (e.categoria === "manutencao") return ["Provável manutenção", "s-vazio", "Foi rápida e de madrugada. Não vale ligar por causa dela."];
+    if (umSo && fora >= 3 * 86400000) return ["A confirmar", "s-amarelo", "Tempo demais para um sistema inteiro parar. Testamos só um endereço: pode ter sido só esse cliente."];
+    if (!e.fim) return ["Fora do ar agora", "s-errado", "Ainda não voltou."];
+    if (p.com >= 30 * 60000) return ["Problema de verdade", "s-errado", `Ficou ${duracaoTxt(p.com)} fora em horário de trabalho.`];
+    if (e.quedas > 1) return ["Problema de verdade", "s-errado", "Caiu e voltou várias vezes, fora do horário de trabalho."];
+    return ["Fora do horário de trabalho", "s-amarelo", "Pode ter sido uma manutenção mais longa. Pouca gente deve ter sentido."];
+  }
+  const qDia = (x) => { const l = localSP(x); return `${ddmm(l.slice(0, 10))}, ${horaCurta(x)}`; };
+  const horaCurta = (x) => { const [h, m] = localSP(x).slice(11, 16).split(":"); return `${+h}h${m === "00" ? "" : m}`; };
+  function tabelaQuedas(sistema) {
+    const g = grupoSis(sistema), seis = Date.now() - 183 * 86400000;
+    const q = S.cc.eventos.filter((e) => e.tipo === "queda" && grupoSis(e.sistema) === g && new Date(e.inicio).getTime() >= seis).sort((a, b) => (a.inicio < b.inicio ? -1 : 1)); if (!q.length) return "";
+    const linha = (a, b, sel, cls, c) => `<tr><td data-r="Quando"><b>${a}</b></td><td data-r="O que aconteceu">${b}</td><td data-r="O que parece"><span class="selo ${cls}">${esc(sel)}</span>${c ? `<small>${esc(c)}</small>` : ""}</td></tr>`;
+    const ls = q.map((e) => {
+      const mesmo = e.fim && localSP(e.inicio).slice(0, 10) === localSP(e.fim).slice(0, 10), [sel, cls, c] = pareceQueda(e), dur = duracaoTxt(foraMs(e));
+      const quando = !e.fim ? `Desde ${qDia(e.inicio)}` : mesmo ? ddmm(localSP(e.inicio).slice(0, 10)) : `${qDia(e.inicio)}, até ${qDia(e.fim)}`;
+      const oq = e.quedas > 1 ? `Caiu <b>${fmtN(e.quedas)} vezes</b>, ${qPeriodos(e).txt}. Somando tudo, ficou <b>${dur}</b> fora do ar.` : !e.fim ? `1 queda, já são <b>${dur}</b> fora do ar.` : mesmo ? `1 queda, das ${horaCurta(e.inicio)} às ${horaCurta(e.fim)} (<b>${dur}</b>).` : `1 queda de <b>${dur}</b>.`;
+      return linha(quando, oq, sel, cls, c);
+    });
+    const ult = q[q.length - 1]; if (ult.fim) ls.push(linha(`Depois de ${qDia(ult.fim)}`, "Nenhuma queda.", "Normal", "s-conf", ""));
+    const np = nPortais(sistema);
+    return `<table class="cc-tq"><thead><tr><th>Quando</th><th>O que aconteceu</th><th>O que parece</th></tr></thead><tbody>${ls.join("")}</tbody></table>${np ? `<p class="t12 fraco cc-tq-nota">${np === 1 ? `Testamos só um endereço da ${esc(nomeSis(sistema))}. Na ligação, pergunte se eles sentiram a queda em vez de afirmar.` : `Só conta como queda quando os ${np} endereços testados param juntos.`}</p>` : ""}`;
+  }
   function historicoSis(sistema) {
     const g = grupoSis(sistema), seis = Date.now() - 183 * 86400000;
-    const q = S.cc.eventos.filter((e) => e.tipo === "queda" && grupoSis(e.sistema) === g && new Date(e.inicio).getTime() >= seis);
-    const maior = q.reduce((m, e) => Math.max(m, (e.fim ? new Date(e.fim) : new Date()) - new Date(e.inicio)), 0);
+    const q = S.cc.eventos.filter((e) => e.tipo === "queda" && e.categoria !== "manutencao" && grupoSis(e.sistema) === g && new Date(e.inicio).getTime() >= seis);
+    const maior = q.reduce((m, e) => Math.max(m, foraMs(e)), 0);
     return { quedas: q.length, maior, problemas: S.cc.eventos.filter((e) => e.categoria === "brecha" && e.tipo !== "queda" && grupoSis(e.sistema) === g && new Date(e.inicio).getTime() >= seis).length };
-  }
-  function oQueAconteceu(e) {
-    const s = nomeSis(e.sistema);
-    if (e.tipo === "queda") {
-      const ini = new Date(e.inicio), hj = localSP(new Date().toISOString()).slice(0, 10) === localSP(e.inicio).slice(0, 10);
-      if (!e.fim) return `Os portais da ${s} usados pelas administradoras (área do condômino e segunda via de boleto) pararam de responder ${hj ? "hoje" : `em ${ddmm(localSP(e.inicio).slice(0, 10))}`} às ${horaBR(e.inicio)}. O sistema testa a cada 15 minutos e eles ainda não voltaram. Quem usa ${s} pode estar sem emitir boleto e sem acesso dos moradores neste momento.`;
-      return `Os portais da ${s} ficaram fora do ar por cerca de ${duracaoTxt(new Date(e.fim) - ini)}, de ${dataHoraBR(e.inicio)} até ${dataHoraBR(e.fim)}. Nesse período, quem usa ${s} ficou sem portal do condômino e sem segunda via de boleto.`;
-    }
-    return "";
   }
   function fatosEvento(e) {
     const h = historicoSis(e.sistema), f = [];
     if (e.tipo === "queda") {
-      f.push(["Começou", dataHoraBR(e.inicio)], [e.fim ? "Durou" : "Duração até agora", duracaoTxt((e.fim ? new Date(e.fim) : new Date()) - new Date(e.inicio))], ["Afeta", "Portal e boletos"]);
+      f.push(["Começou", dataHoraBR(e.inicio)], [e.fim ? "Tempo fora do ar" : "Fora do ar até agora", duracaoTxt(foraMs(e))], ["Afeta", "Portal e boletos"]);
     } else {
       f.push(["Publicada", ddmmaaaa(localSP(e.inicio).slice(0, 10))], ["Fonte", e.fonte || "—"]);
       if (e.valido_ate) f.push(["Vale até", ddmm(localSP(e.valido_ate).slice(0, 10))]);
@@ -5162,7 +5192,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
           <span class="t12 fraco">${esc(sub)}${link && e.tipo !== "queda" ? ` · <a href="${esc(link)}" target="_blank" rel="noopener">abrir a matéria original</a>` : ""}</span></div>
         <span class="t12 fraco cc-prazo">${ativa ? (e.valido_ate ? `Vale até ${ddmm(localSP(e.valido_ate).slice(0, 10))}` : "Em andamento · vale até 14 dias depois de voltar") : "Encerrada"}</span></div>
       <div class="cc-corpo"><div class="cc-esq">
-          ${e.tipo === "queda" ? `<div class="cc-texto"><p class="cc-rot">O que aconteceu</p><div class="cc-txt cc-txt-g">${esc(oQueAconteceu(e))}</div></div>` : blocoTexto(e, "resumo", { vazio: e.url ? "Sem resumo ainda. Abra a matéria e escreva em poucas palavras o que ela diz." : "Sem resumo ainda." })}
+          ${e.tipo === "queda" ? `<div class="cc-texto"><p class="cc-rot">Histórico do portal</p>${tabelaQuedas(e.sistema)}</div>` : blocoTexto(e, "resumo", { vazio: e.url ? "Sem resumo ainda. Abra a matéria e escreva em poucas palavras o que ela diz." : "Sem resumo ainda." })}
           ${fatosEvento(e)}
           ${blocoTexto(e, "roteiro", { cls: "cc-roteiro", vazio: "Escreva como abordar quem usa este sistema. Fica para todo o time." })}
           ${notasEvento(e)}
@@ -5329,14 +5359,14 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       const nomes = [...new Set([...C.portais.map((p) => nomeSis(p.sistema)), ...C.eventos.map((e) => nomeSis(e.sistema))])].sort((a, b) => (a === "Superlógica" ? -1 : b === "Superlógica" ? 1 : a.localeCompare(b, "pt-BR")));
       corpo = `<div class="cc-conc">${nomes.map((s) => {
         const g = grupoSis(s), ps = C.portais.filter((p) => grupoSis(p.sistema) === g), ev = C.eventos.filter((e) => grupoSis(e.sistema) === g);
-        const quedas = ev.filter((e) => e.tipo === "queda" && new Date(e.inicio).getTime() >= seis);
-        const maior = quedas.reduce((m, e) => Math.max(m, (e.fim ? new Date(e.fim) : new Date()) - new Date(e.inicio)), 0);
+        const quedas = ev.filter((e) => e.tipo === "queda" && e.categoria !== "manutencao" && new Date(e.inicio).getTime() >= seis);
+        const maior = quedas.reduce((m, e) => Math.max(m, foraMs(e)), 0), tq = tabelaQuedas(s);
         const fora = ps.length && ps.every((p) => p.falhas >= 2), ult = ps.map((p) => p.ultimo_teste).filter(Boolean).sort().pop();
         const durTxt = maior >= 2 * 86400000 ? `${Math.round(maior / 86400000)} dias` : maior >= 3600000 ? `${Math.round(maior / 3600000)} h` : maior ? "menos de 1 h" : "";
-        return `<section class="cartao pad pilha" style="gap:10px"><div class="linha-flex" style="justify-content:space-between"><b>${esc(s)}</b>${ps.length ? `<span class="selo ${fora ? "s-errado" : "s-conf"}">${fora ? "Portal fora do ar" : "Portal no ar"}</span>` : '<span class="selo s-vazio">Sem portal para testar</span>'}</div>
+        return `<section class="cartao pad pilha ${tq ? "cc-larga" : ""}" style="gap:10px"><div class="linha-flex" style="justify-content:space-between"><b>${esc(s)}</b>${ps.length ? `<span class="selo ${fora ? "s-errado" : "s-conf"}">${fora ? "Portal fora do ar" : "Portal no ar"}</span>` : '<span class="selo s-vazio">Sem portal para testar</span>'}</div>
           ${(() => { const nu = quemUsa(s).length, np = ev.filter((e) => e.categoria === "brecha" && e.tipo !== "queda").length, nm = ev.filter((e) => e.categoria === "movimento").length;
             return `<div class="cc-mini"><span><b class="num">${fmtN(nu)}</b> ${nu === 1 ? "administradora usa" : "administradoras usam"}</span><span><b class="num">${fmtN(quedas.length)}</b> ${quedas.length === 1 ? "queda" : "quedas"} em 6 meses${durTxt ? ` · maior: ${durTxt}` : ""}</span><span><b class="num">${fmtN(np)}</b> ${np === 1 ? "notícia de problema" : "notícias de problema"}</span><span><b class="num">${fmtN(nm)}</b> ${nm === 1 ? "movimento" : "movimentos"}</span></div>`; })()}
-          ${ult ? `<span class="t11 fraco">Último teste do portal: ${esc(dataHoraBR(ult))}</span>` : ""}</section>`; }).join("")}</div>`;
+          ${tq}${ult ? `<span class="t11 fraco">Último teste do portal: ${esc(dataHoraBR(ult))}</span>` : ""}</section>`; }).join("")}</div>`;
     }
     return cab + (C.form ? formEventoManual() : "") + abas + corpo;
   }
@@ -7975,7 +8005,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const pendentes = V.demos.filter((d) => d.status === "agendada" && d.dia && d.dia < hj);
     const ops = S.op.lista ? opItens() : [], retomar = ops.filter(opVence);
     const opsHoje = ops.filter((o) => o.aba === "depois" && o.retomar_em === hj).length;
-    const brechas = S.cc.carregado ? S.cc.eventos.filter(brechaAtiva) : [], movs = S.cc.carregado ? S.cc.eventos.filter((e) => e.categoria !== "brecha").slice(0, 3) : [];
+    const brechas = S.cc.carregado ? S.cc.eventos.filter(brechaAtiva) : [], movs = S.cc.carregado ? S.cc.eventos.filter((e) => e.categoria === "movimento").slice(0, 3) : [];
     const pl = (n, um, v) => `${fmtN(n)} ${n === 1 ? um : v}`;
     const partes = [hojeD.length ? `<span class="roxo">${pl(hojeD.length, "demonstração", "demonstrações")}</span>` : "", retomar.length ? `<span class="agn-azul">${pl(retomar.length, "retomada", "retomadas")}</span>` : ""].filter(Boolean);
     const frase = partes.length ? `Hoje você tem ${partes.join(" e ")}.` : "Hoje você não tem demonstrações marcadas.";

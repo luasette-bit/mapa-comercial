@@ -1,0 +1,1 @@
+-- v245: quedas da concorrência (migrações "quedas_manutencao_e_instabilidade" e "quedas_trechos_e_consolidacao" no Supabase).

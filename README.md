@@ -959,3 +959,8 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v244 · Equipe igual à Minha agenda da SDR
 
 - As ligações aparecem todas, cada uma no seu dia. Em **hoje** entram também as atrasadas dos últimos 7 dias, com a data de origem em vermelho.
+
+## v245 · Concorrência separa manutenção de problema
+
+- Tabela **Quando / O que aconteceu / O que parece** em cada queda e em Por concorrente. O sistema classifica: provável manutenção, fora do horário de trabalho, problema de verdade, a confirmar, fora do ar agora.
+- Queda até 2h, toda entre 0h e 6h, não vira brecha (categoria `manutencao`). Queda de novo em menos de 6h continua no mesmo aviso (`quedas`, `fora_min`, `trechos`). Regras nos gatilhos `queda_ao_abrir`, `queda_ao_fechar` e em `conferir_quedas()` (pg_cron, a cada 15 min).
