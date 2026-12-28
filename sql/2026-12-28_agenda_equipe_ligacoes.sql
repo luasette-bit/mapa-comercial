@@ -1,0 +1,1 @@
+-- v243: função agenda_equipe_ligacoes() (migração "agenda_equipe_ligacoes" no Supabase).

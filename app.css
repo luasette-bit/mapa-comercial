@@ -5579,3 +5579,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .ne-vz { background: var(--rsf); border: 1px solid var(--rsm); border-radius: 20px; padding: 44px 24px; text-align: center; } .ne-vz h2 { margin: 0 0 6px; font-size: 19px; color: var(--azul-escuro); } .ne-vz p { margin: 0 auto; max-width: 46ch; color: var(--fraco); }
 .ne-av { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 28px); padding: 8px 10px 8px 18px; border-radius: 14px; background: var(--azul-escuro); color: #fff; } .ne-av button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: #FFB9D3; font-weight: 600; }
 @media (max-width: 640px) { .ne-li { grid-template-columns: 1fr; } .ne-tp .ne-nv { width: 100%; } .ne-ac .ne-nv { flex: 1; } .ne .ae-seg { display: flex; width: 100%; } .ne .ae-seg button, .ae-seg[aria-label="Agenda"] button { flex: 1; height: auto; min-height: 40px; padding: 4px 8px; line-height: 1.25; } }
+
+/* ---- v243: Agenda, aba Equipe com as ligações marcadas */
+.ae-ev-lig { padding: 4px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ae-ev-lig .num { font-weight: 600; } div.ae-ev-lig:hover { background: color-mix(in srgb, var(--c) 9%, #fff); }
+.ae-bl .ae-ev-lig { padding: 0 7px; line-height: 26px; }

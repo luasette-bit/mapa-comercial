@@ -5645,6 +5645,8 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       E.carregado = true; E.em = Date.now();
     } catch (e) { console.error(e); E.erro = true; if (!silencioso) toast("Não deu para carregar a agenda da equipe."); }
     finally { E.carregando = false; }
+    // ligações marcadas das SDRs (retornos das fichas), para a aba Equipe; à parte: se falhar, a agenda abre igual
+    try { const { data, error } = await sb.rpc("agenda_equipe_ligacoes"); if (!error) E.ligs = data || []; else console.error(error); } catch (e) { console.error(e); }
     // atas das reuniões (à parte: se falhar, a agenda abre igual)
     try { const desde = new Date(Date.now() - 120 * 864e5).toISOString(); const { data, error } = await sb.from("atas").select("id,compromisso_id,demo_id,titulo,dia,criado_por,origem,status,partes,duracao_seg,ata,texto,erro,criado_em").gte("criado_em", desde).order("criado_em", { ascending: false }).limit(2000); if (!error) E.atas = data || []; } catch { /* sem atas */ }
     if (!S.vend.demos && !S.vend.carregando) await carregarVendedor(true);
@@ -5673,7 +5675,14 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
   const aeStatusTxt = (i) => (i.status === "realizada" ? (i.k === "d" ? "Aconteceu" : "Realizada") : i.status === "remarcada" ? "Remarcada" : i.status === "cancelada" ? (i.k === "d" ? "Não aconteceu" : "Cancelada") : i.pend ? "Como foi?" : "");
   const aeStatusCls = (i) => (i.status === "realizada" ? "ae-st-ok" : i.status === "remarcada" ? "ae-st-re" : i.status === "cancelada" ? "ae-st-ca" : i.pend ? "ae-st-pe" : "");
 
+  // ligação marcada (retorno da ficha): só na aba Equipe. Não entra em aeItens, para não mexer em relatórios nem em choque de horário
+  const aeLigacoes = () => (S.ae.ligs || []).map((l) => { const t = localSP(l.quando); return { k: "r", id: l.ficha_id, pessoa: l.usuario_id, dia: t.slice(0, 10), ini: t.slice(11, 16), fim: t.slice(11, 16), titulo: l.nome, tipos: ["Ligação"], status: null }; });
+  function aeEvLig(i, mini) {
+    const p = aePessoa(i.pessoa), abre = i.pessoa === S.user?.id || aeSouGestor(), tg = abre ? "button" : "div";
+    return `<${tg} ${abre ? `type="button" data-acao="ae-ligacao" data-id="${i.id}" data-dono="${i.pessoa}"` : ""} class="ae-ev ae-ev-lig ${mini ? "ae-ev-mini" : ""}" style="--c:${p?.cor || "#5B6475"}" title="${esc(`${i.ini} · Ligação · ${i.titulo}`)}"><span class="num">${i.ini}</span> ${mini ? `<b>${esc(p?.curto || "")}</b> · ` : ""}${esc(i.titulo)}</${tg}>`;
+  }
   function aeEv(i, comPessoa) {
+    if (i.k === "r") return aeEvLig(i);
     const p = aePessoa(i.pessoa), cls = i.status === "cancelada" || i.status === "remarcada" ? "ae-ev-off" : i.status ? "ae-ev-feito" : "";
     return `<button type="button" class="ae-ev ${cls}" style="--c:${p?.cor || "#5B6475"}" data-acao="ae-ver" data-k="${i.k}" data-id="${i.id}" title="${esc(`${i.ini}–${i.fim} · ${p?.curto || ""} · ${i.titulo}`)}">
       <span class="ae-ev-h num">${i.ini}–${i.fim}${comPessoa && p ? ` · ${esc(p.curto)}` : ""}</span>${i.urgente ? '<span class="ae-urg">Urgente</span>' : ""}
@@ -5715,28 +5724,41 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const card = (v, r, cls = "") => `<div class="ae-num ${cls}"><b class="num">${v}</b><span>${r}</span></div>`;
     return `<div class="ae-nums">${card(n((i) => i.dia === hj && i.status !== "cancelada" && i.status !== "remarcada"), "hoje")}${card(n((i) => i.dia >= seg && i.dia <= dom && i.status !== "remarcada"), "nesta semana")}${card(n((i) => i.dia >= seg && i.dia <= dom && i.status === "realizada"), "realizados na semana")}${card(n((i) => i.urgente && !i.status), "urgentes em aberto", "ae-num-urg")}${card(n((i) => i.pend), 'sem "como foi"', "ae-num-pe")}</div>`;
   }
+  // célula da semana: compromissos inteiros e até 4 ligações; o resto abre no dia
+  function aeCelula(es, d) {
+    if (!es.length) return '<span class="ae-livre">livre</span>';
+    const lig = es.filter((i) => i.k === "r"), corta = lig.length > 5 ? new Set(lig.slice(4)) : new Set();
+    return es.filter((i) => !corta.has(i)).map((i) => aeEv(i)).join("") + (corta.size ? `<button type="button" class="agn-mais" data-acao="ae-irdia" data-dia="${d}">+${corta.size} ligações</button>` : "");
+  }
   function aeEquipe() {
-    const E = S.ae, todos = aeItens(), vis = E.pessoas.filter((p) => !E.ocultos.has(p.id)), ids = new Set(vis.map((p) => p.id));
+    const E = S.ae, todos = [...aeItens(), ...aeLigacoes()].sort((a, b) => (a.dia + a.ini < b.dia + b.ini ? -1 : 1)), vis = E.pessoas.filter((p) => !E.ocultos.has(p.id)), ids = new Set(vis.map((p) => p.id));
     const itens = todos.filter((i) => ids.has(i.pessoa)), hj = hojeISO();
     const chips = E.pessoas.map((p) => `<button type="button" class="ae-pchip" style="--c:${p.cor}" data-acao="ae-pessoa" data-id="${p.id}" aria-pressed="${!E.ocultos.has(p.id)}"><i></i>${esc(p.curto)}</button>`).join("");
     let titulo, passo, corpo;
     if (E.modo === "dia") {
       titulo = `${DIAS[isoData(E.ref).getUTCDay()].slice(0, 3)} ${ddmm(E.ref)}${E.ref === hj ? " · hoje" : ""}`; passo = 1;
-      const H0 = 7, H1 = 20, PX = 54, alt = (H1 - H0) * PX, top = (h) => Math.max(0, (aeMin(h) - H0 * 60) * PX / 60);
+      const H0 = 7, H1 = 20, PX = 54, top = (h) => Math.max(0, (aeMin(h) - H0 * 60) * PX / 60);
+      // ligações no mesmo horário ficam uma embaixo da outra
+      const posLig = new Map(); let fundo = (H1 - H0) * PX;
+      for (const p of vis) {
+        const es = itens.filter((i) => i.pessoa === p.id && i.dia === E.ref), fixos = es.filter((i) => i.k !== "r").map((i) => [top(i.ini), top(i.ini) + Math.max(40, (aeMin(i.fim) - aeMin(i.ini)) * PX / 60 - 3)]); let y = 0;
+        for (const i of es) if (i.k === "r") { y = Math.max(y, top(i.ini)); for (const [a, b] of fixos) if (y < b && y + 26 > a) y = b + 2; posLig.set(i, y); y += 28; fundo = Math.max(fundo, y); }
+      }
+      const alt = fundo;
       const linhas = Array.from({ length: H1 - H0 }, (_, k) => `<div class="ae-hl" style="top:${k * PX}px"></div>`).join("");
       const cols = vis.map((p) => { const es = itens.filter((i) => i.pessoa === p.id && i.dia === E.ref);
-        return `<div class="ae-dcol"><div class="ae-dcab" style="--c:${p.cor}"><i></i>${esc(p.curto)}</div><div class="ae-horas" style="height:${alt}px">${linhas}${es.map((i) => `<div class="ae-bl" style="top:${top(i.ini)}px;height:${Math.max(40, (aeMin(i.fim) - aeMin(i.ini)) * PX / 60 - 3)}px">${aeEv(i)}</div>`).join("")}</div></div>`; }).join("");
+        return `<div class="ae-dcol"><div class="ae-dcab" style="--c:${p.cor}"><i></i>${esc(p.curto)}</div><div class="ae-horas" style="height:${alt}px">${linhas}${es.map((i) => i.k === "r" ? `<div class="ae-bl" style="top:${posLig.get(i)}px;height:26px">${aeEv(i)}</div>` : `<div class="ae-bl" style="top:${top(i.ini)}px;height:${Math.max(40, (aeMin(i.fim) - aeMin(i.ini)) * PX / 60 - 3)}px">${aeEv(i)}</div>`).join("")}</div></div>`; }).join("");
       corpo = `<p class="t12 fraco ae-dica">Os espaços em branco são horários livres.</p><div class="ae-rola"><div class="ae-dia" style="grid-template-columns:52px repeat(${vis.length || 1},minmax(160px,1fr))"><div><div class="ae-dcab"></div><div class="ae-horas" style="height:${alt}px">${Array.from({ length: H1 - H0 }, (_, k) => `<div class="ae-hl ae-hl-n" style="top:${k * PX}px">${H0 + k}h</div>`).join("")}</div></div>${cols || '<div class="vazio">Escolha ao menos uma pessoa.</div>'}</div></div>`;
     } else if (E.modo === "mes") {
       const ini = E.ref.slice(0, 8) + "01", m = +ini.slice(5, 7), c0 = segundaDe(ini), dias = Array.from({ length: 42 }, (_, k) => somaDias(c0, k));
       titulo = `${MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1)} de ${ini.slice(0, 4)}`; passo = "m";
       corpo = `<div class="ae-mes">${["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((d) => `<span class="ae-mdn">${d}</span>`).join("")}${dias.map((d) => { const es = itens.filter((i) => i.dia === d && i.status !== "remarcada");
-        return `<div class="ae-md ${+d.slice(5, 7) !== m ? "ae-fora" : ""} ${d === hj ? "ae-hoje" : ""}"><button type="button" class="ae-mn num" data-acao="ae-irdia" data-dia="${d}">${+d.slice(8)}</button>${es.slice(0, 3).map((i) => { const p = aePessoa(i.pessoa); return `<button type="button" class="ae-ev ae-ev-mini ${i.status ? "ae-ev-feito" : ""}" style="--c:${p?.cor}" data-acao="ae-ver" data-k="${i.k}" data-id="${i.id}" title="${esc(`${i.ini} · ${p?.curto} · ${i.titulo}`)}"><span class="num">${i.ini}</span> ${i.urgente ? "! " : ""}<b>${esc(p?.curto || "")}</b> · ${esc(i.titulo)}</button>`; }).join("")}${es.length > 3 ? `<button type="button" class="agn-mais" data-acao="ae-irdia" data-dia="${d}">+${es.length - 3} mais</button>` : ""}</div>`; }).join("")}</div>`;
+        return `<div class="ae-md ${+d.slice(5, 7) !== m ? "ae-fora" : ""} ${d === hj ? "ae-hoje" : ""}"><button type="button" class="ae-mn num" data-acao="ae-irdia" data-dia="${d}">${+d.slice(8)}</button>${[...es.filter((i) => i.k !== "r"), ...es.filter((i) => i.k === "r")].slice(0, 3).map((i) => { if (i.k === "r") return aeEvLig(i, true); const p = aePessoa(i.pessoa); return `<button type="button" class="ae-ev ae-ev-mini ${i.status ? "ae-ev-feito" : ""}" style="--c:${p?.cor}" data-acao="ae-ver" data-k="${i.k}" data-id="${i.id}" title="${esc(`${i.ini} · ${p?.curto} · ${i.titulo}`)}"><span class="num">${i.ini}</span> ${i.urgente ? "! " : ""}<b>${esc(p?.curto || "")}</b> · ${esc(i.titulo)}</button>`; }).join("")}${es.length > 3 ? `<button type="button" class="agn-mais" data-acao="ae-irdia" data-dia="${d}">+${es.length - 3} mais</button>` : ""}</div>`; }).join("")}</div>`;
     } else {
       const ini = segundaDe(E.ref), dias = Array.from({ length: 6 }, (_, k) => somaDias(ini, k)); passo = 7;
       titulo = `${ddmm(dias[0])} a ${ddmm(dias[5])}`;
       corpo = `<div class="ae-rola"><table class="ae-sem"><thead><tr><th>Pessoa</th>${dias.map((d) => `<th class="${d === hj ? "ae-th-hoje" : ""}"><button type="button" data-acao="ae-irdia" data-dia="${d}">${DIAS[isoData(d).getUTCDay()].slice(0, 3)} ${ddmm(d)}</button></th>`).join("")}</tr></thead><tbody>
-        ${vis.map((p) => `<tr><th scope="row" class="ae-quem" style="--c:${p.cor}"><i></i><span>${esc(p.curto)}<small>${AE_FUNCAO[p.funcao] || ""}</small></span></th>${dias.map((d) => { const es = itens.filter((i) => i.pessoa === p.id && i.dia === d); return `<td class="${d === hj ? "ae-td-hoje" : ""}">${es.map((i) => aeEv(i)).join("") || '<span class="ae-livre">livre</span>'}</td>`; }).join("")}</tr>`).join("") || `<tr><td colspan="7" class="vazio">Escolha ao menos uma pessoa.</td></tr>`}</tbody></table></div>`;
+        ${vis.map((p) => `<tr><th scope="row" class="ae-quem" style="--c:${p.cor}"><i></i><span>${esc(p.curto)}<small>${AE_FUNCAO[p.funcao] || ""}</small></span></th>${dias.map((d) => { const es = itens.filter((i) => i.pessoa === p.id && i.dia === d); return `<td class="${d === hj ? "ae-td-hoje" : ""}">${aeCelula(es, d)}</td>`; }).join("")}</tr>`).join("") || `<tr><td colspan="7" class="vazio">Escolha ao menos uma pessoa.</td></tr>`}</tbody></table></div>`;
     }
     const faltam = E.pessoas.length < 5 ? `<p class="t12 fraco ae-dica">Aparecem aqui as pessoas com conta aprovada no sistema. Quem ainda não tem conta entra na agenda assim que for aprovado em Equipe.</p>` : "";
     return `<div class="ae-equipe">${aeResumo(itens)}<div class="ae-ctrl"><div class="linha-flex ae-nav"><button type="button" class="agn-seta" data-acao="ae-nav" data-v="-${passo}" aria-label="Anterior">‹</button><button type="button" class="agn-hojebt" data-acao="ae-hoje">Hoje</button><button type="button" class="agn-seta" data-acao="ae-nav" data-v="${passo}" aria-label="Próximo">›</button><b class="ae-tit">${titulo}</b></div><div class="ae-pessoas">${chips}</div></div>${corpo}${faltam}</div>`;
@@ -5897,6 +5919,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
       case "ae-hoje": E.ref = hojeISO(); render(); break;
       case "ae-nav": { const v = b.dataset.v; if (v.endsWith("m")) { const d = isoData(E.ref.slice(0, 8) + "01"); d.setUTCMonth(d.getUTCMonth() + (v.startsWith("-") ? -1 : 1)); E.ref = d.toISOString().slice(0, 10); } else E.ref = somaDias(E.ref, +v); render(); break; }
       case "ae-irdia": E.ref = b.dataset.dia; E.modo = "dia"; render(); break;
+      case "ae-ligacao": await abrirFicha(b.dataset.id, b.dataset.dono); break;
       case "ae-ver": E.sel = { k: b.dataset.k, id: b.dataset.k === "c" ? +b.dataset.id : +b.dataset.id }; E.res = null; E.apagar = null; render(); break;
       case "ae-fechar": E.sel = null; E.form = null; E.res = null; E.apagar = null; E.consent = null; E.verAta = null; E.transcricao = null; render(); break;
       case "ae-novo": E.form = aeNovoForm(); E.sel = null; render(); setTimeout(() => $("#ae-f-titulo")?.focus(), 40); break;

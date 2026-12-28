@@ -951,3 +951,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 - Aba **Para não esquecer** na Agenda (só SDR): a listinha pessoal de pessoas que valem a pena procurar de novo, com uma frase e uma etiqueta opcional (Tem chance, Foi aberto, Pediu para voltar). Ninguém entra nem sai sozinho. Mostra a última conversa e o retorno da ficha, com Ligar e WhatsApp.
 - Tabela `para_nao_esquecer` (cada um só lê e grava a própria) e função `minha_lista_nao_esquecer()`.
+
+## v243 · Agenda da equipe com as ligações
+
+- A aba **Equipe** (dia, semana e mês) mostra as ligações marcadas das SDRs (retornos das fichas), de hoje em diante, com horário e nome da administradora. A anotação da ficha não aparece. Função `agenda_equipe_ligacoes()`.
