@@ -938,3 +938,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 - Onde aparece contratos fechados, aparece a retenção (contratos que ficaram ÷ contratos fechados, desde o começo): Início (Matheus, Léo e SDR), Indicadores (Visão geral, Conversão e Excel), Relatórios (tela e PDF, contando até o fim do período) e Oportunidades > Fecharam. A aba Resultados fica só com a planilha.
 - Botão **Desistiu do contrato** na ficha de Oportunidades de quem fechou: data, motivo e se vale tentar de novo. O contrato continua contando como fechado; a administradora deixa de ser cliente e vai para "Retomar depois" ou "Negaram". Fechou de novo: a desistência deixa de valer.
 - Tabela `contratos_encerrados`; funções `retencao_contratos()` e `encerrar_contrato()`.
+
+## v240 · Legenda das pizzas
+
+- Indicadores: com o menu aberto, os números da legenda encavalavam nos nomes. Agora, sem espaço ao lado, a legenda desce para baixo da pizza.

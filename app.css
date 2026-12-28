@@ -5533,3 +5533,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .opf-des-s label:has(:checked) { border-color: var(--link); background: var(--azul-selo); }
 .opf-des:has([value=negou]:checked) .opf-des-ret { display: none; }
 .opf-des-b { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+
+/* ---- v240: pizzas dos Indicadores: sem espaço ao lado (menu aberto), a legenda desce para baixo em vez de encavalar */
+.in-rosca { display: flex; flex-wrap: wrap; justify-content: center; }
+.in-rosca-g { flex: none; }
+.in-rosca .in-leg { flex: 1 1 215px; min-width: 0; }
+.in-rosca .in-leg button > span { min-width: 0; overflow-wrap: break-word; }
+.in-rosca .in-leg button > b, .in-rosca .in-leg button > em, .in-rosca .in-leg button > i { flex: none; }
+@media print { body.imprimindo-ind .in-tres .in-rosca .in-leg { flex-basis: 100%; } }
