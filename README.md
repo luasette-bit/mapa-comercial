@@ -942,3 +942,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v240 · Legenda das pizzas
 
 - Indicadores: com o menu aberto, os números da legenda encavalavam nos nomes. Agora, sem espaço ao lado, a legenda desce para baixo da pizza.
+
+## v241 · Textos encavalados com o menu aberto
+
+- Varredura de todas as telas, com o menu aberto e várias larguras. Corrigidos: Conversão (etiqueta "1 contrato" saía do cartão), Mapeamento (sistema em cima da contatabilidade; botões Ligação, WhatsApp e E-mail na ficha) e atalhos do Início da gestão.

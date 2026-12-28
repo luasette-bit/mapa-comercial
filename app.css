@@ -5541,3 +5541,15 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .in-rosca .in-leg button > span { min-width: 0; overflow-wrap: break-word; }
 .in-rosca .in-leg button > b, .in-rosca .in-leg button > em, .in-rosca .in-leg button > i { flex: none; }
 @media print { body.imprimindo-ind .in-tres .in-rosca .in-leg { flex-basis: 100%; } }
+
+/* ---- v241: Conversão, cartões das perguntas: com pouco espaço as bolinhas e as palavras se ajeitam dentro do cartão */
+.cv-duas > * { min-width: 0; }
+.cv-pr { flex-wrap: wrap; } .cv-pr > span { min-width: 0; }
+.cv-pp { flex: 0 1 var(--pp, 260px); min-width: 0; grid-template-columns: repeat(auto-fill, 13px); }
+@media (max-width: 560px) { .cv-pp { flex-basis: min(var(--pp, 126px), 126px); grid-template-columns: repeat(auto-fill, 12px); } }
+/* v241: mesmos ajustes em outras telas, com o menu aberto */
+.t-linha .selo { white-space: normal; max-width: 100%; line-height: 1.3; overflow-wrap: anywhere; }
+.rg-canal, .rg-painel-lg .rg-canal { flex-wrap: wrap; }
+.gs-atalhos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr)); }
+.gs-atalhos button > div { min-width: 0; overflow-wrap: break-word; }
+@media (max-width: 640px) { .rg-op > span { flex-wrap: wrap; } .rg-op > span small { min-width: 0; white-space: normal; } }

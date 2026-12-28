@@ -6227,7 +6227,7 @@ Vou te encaminhar uma imagem para conhecer melhor essa funcionalidade! 😊` },
     const pergunta = (cls, ic, svg, q, n, [um, varios], res, conta) => { const ok = isFinite(n), v = Math.round(n), bol = ok ? Math.max(1, Math.min(56, v)) : 0;
       return `<section class="cv-card cv-pg ${cls}"><div class="cv-pq"><span class="cv-ic ${ic}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${svg}</svg></span><h2>${q}</h2></div>
         <div class="cv-pr"><span class="cv-big ${cls ? "cv-bigvd" : ""} num">${f(v)}</span><span>${ok ? (v === 1 ? um : varios) : "ainda sem dados"}</span></div>
-        ${ok ? `<div class="cv-pc"><div class="cv-pp" aria-hidden="true">${"<i></i>".repeat(bol)}</div><span class="cv-ps" aria-hidden="true">→</span><span class="cv-pu">${res}</span></div>` : ""}
+        ${ok ? `<div class="cv-pc"><div class="cv-pp" style="--pp:${Math.min(14, bol) * 19}px" aria-hidden="true">${"<i></i>".repeat(bol)}</div><span class="cv-ps" aria-hidden="true">→</span><span class="cv-pu">${res}</span></div>` : ""}
         <p class="cv-pn num">${conta}</p></section>`; };
     // contatos do mês
     const ct = C.ct, mesAt = hojeISO().slice(0, 7), tot = (m) => (+m.lig || 0) + (+m.msg || 0);
