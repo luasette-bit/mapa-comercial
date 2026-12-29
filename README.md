@@ -984,3 +984,7 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 
 - **Nova tarefa** procura a administradora nas fichas e no Mapeamento e preenche telefone, cidade, sistema, condomínios e contato. Se não existir, cadastra na hora e a ficha nasce junto (`licao_busca`, `licao_anotar`). "Só um assunto" não cria ficha.
 - O cartão avisa o que falta e abre para completar. Marca-texto e ordem da folha ligados (`licao_quadro`).
+
+## v250 · Sem a faixa amarela da agenda
+
+- A faixa "Você tem X retornos para hoje" saiu de todas as páginas. Os retornos ficam na Agenda, no número do menu e no cartão do Início; os avisos do navegador continuam.

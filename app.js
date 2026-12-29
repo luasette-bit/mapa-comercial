@@ -612,7 +612,7 @@
     if (S.view !== "concorrencia") S.cc.abertura = false; // ao voltar para a Concorrência, a abertura toca de novo
     if ((S.view === "clientes" || S.view === "meudia") && !ehPos()) S.view = "inicio";
     const tela = S.view === "inicio" ? telaInicio() : S.view === "brasil" ? telaBrasil() : S.view === "mapeamento" ? telaMapeamento() : S.view === "raiox" ? telaRaioX() : S.view === "guia" ? telaGuia() : S.view === "ligacao" ? telaLigacao() : S.view === "pordentro" ? telaPorDentro() : S.view === "regiao" ? telaRegiao() : S.view === "listas" ? telaListas() : S.view === "adms" ? telaAdms() : S.view === "vendas" ? telaVendas() : S.view === "oportunidades" ? telaOportunidades() : S.view === "propostas" ? telaPropostas() : S.view === "termos" ? telaTermos() : S.view === "clientes" ? telaClientes() : S.view === "meudia" ? telaMeuDia() : S.view === "agenda" ? telaAgenda() : S.view === "relatorios" ? telaRelatorios() : S.view === "indicadores" ? telaIndicadores() : S.view === "concorrencia" ? telaConcorrencia() : telaEquipe();
-    return `<div data-pedaco="topo" class="pedaco">${topo()}</div><main class="${S.view === "inicio" ? "main-inicio" : ""}">${S.view === "inicio" ? tela : `<div data-pedaco="faixa" class="pedaco">${faixaAgenda()}</div><div data-pedaco="tela" class="pedaco">${S.voltarAtivo && !(S.view === "adms" && S.lg.sel) ? '<div class="voltar-barra"><button type="button" class="fc-voltar" data-acao="voltar">← Voltar</button></div>' : ""}${tela}</div>`}</main>`;
+    return `<div data-pedaco="topo" class="pedaco">${topo()}</div><main class="${S.view === "inicio" ? "main-inicio" : ""}">${S.view === "inicio" ? tela : `<div data-pedaco="faixa" class="pedaco"></div><div data-pedaco="tela" class="pedaco">${S.voltarAtivo && !(S.view === "adms" && S.lg.sel) ? '<div class="voltar-barra"><button type="button" class="fc-voltar" data-acao="voltar">← Voltar</button></div>' : ""}${tela}</div>`}</main>`;
   }
   const PEDACOS = new Map();
   function guardarPedacos() {
@@ -7103,22 +7103,6 @@ case "lc-adm": { ev.preventDefault(); const F = N.nova, f = F.achados?.[+b.datas
     const lf = S.lg.fichas.find((x) => x.id === id); if (lf) lf.retorno_em = data.retorno_em; S.dv = (S.dv || 0) + 1;
     S.ag.dia = dia; toast(`Retorno remarcado para ${ddmm(dia)} às ${hora}.`); render();
   }
-  function faixaAgenda() {
-    if (!S.ag.carregado || S.view === "agenda") return "";
-    const hj = hojeISO(), its = itensAgenda().filter((i) => i.dia <= hj);
-    if (!its.length) return "";
-    let fechada; try { fechada = localStorage.getItem("mapa-faixa-agenda") === hj; } catch { fechada = false; }
-    if (fechada) return "";
-    const ret = its.filter((i) => i.tipo === "retorno" && !ehAntigo(i)), atr = ret.filter((i) => i.dia < hj).length, demos = its.filter((i) => i.tipo === "demo" && i.dia === hj).length;
-    const partes = [];
-    if (ret.length - atr) partes.push(`${ret.length - atr} ${ret.length - atr === 1 ? "retorno" : "retornos"} para hoje`);
-    if (atr) partes.push(`${atr} ${atr === 1 ? "atrasado" : "atrasados"}`);
-    if (demos) partes.push(`${demos} ${demos === 1 ? "demonstração" : "demonstrações"} hoje`);
-    if (!partes.length) return "";
-    const prox = ret.filter((i) => i.dia === hj).find((i) => i.ts && new Date(i.ts) > new Date());
-    return `<section class="faixa-novas faixa-agenda" aria-label="Agenda de hoje"><div class="linha-flex" style="gap:12px;flex-wrap:nowrap"><div class="sino">${ICONE.sino}</div><div class="pilha" style="gap:2px"><strong>Você tem ${partes.join(", ").replace(/, ([^,]*)$/, " e $1")}.</strong>${prox ? `<span class="t12" style="color:#5B4A12">Próximo: ${prox.hora} · ${esc(prox.f.nome)}${prox.f.retorno_nota ? ` (${esc(prox.f.retorno_nota)})` : ""}</span>` : ""}</div></div><div class="linha-flex"><button type="button" class="btn btn-escuro" data-acao="ir" data-view="agenda">Ver agenda</button><button type="button" class="mini" data-acao="av-faixa-fechar">Fechar</button></div></section>`;
-  }
-
   // Avisos no horário: notificação do navegador (computador ou celular), 5 minutos antes
   let swReg = null;
   const avisosStatus = () => (!("Notification" in window) ? "sem" : Notification.permission);
@@ -7712,7 +7696,6 @@ case "lc-adm": { ev.preventDefault(); const F = N.nova, f = F.achados?.[+b.datas
       }
       case "ag-hoje": A.ref = A.dia = hojeISO(); render(); break;
       case "av-ativar": await ativarAvisos(); break;
-      case "av-faixa-fechar": try { localStorage.setItem("mapa-faixa-agenda", hojeISO()); } catch { /* sem armazenamento */ } b.closest(".faixa-agenda")?.remove(); break;
       case "rl-periodo": R.periodo = b.dataset.v; R.editObs = R.editAj = false; render(); break;
       case "rl-ant": case "rl-prox": {
         const s = a === "rl-ant" ? -1 : 1;
