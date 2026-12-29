@@ -988,3 +988,9 @@ Sistema interno da equipe comercial para mapear administradoras de condomínio p
 ## v250 · Sem a faixa amarela da agenda
 
 - A faixa "Você tem X retornos para hoje" saiu de todas as páginas. Os retornos ficam na Agenda, no número do menu e no cartão do Início; os avisos do navegador continuam.
+
+## v251 · Pedir mapeamento num lugar só
+
+- Topo do **Mapeamento**: "O que você quer mapear?", com estado, uma cidade ou o estado inteiro (confirma antes). O campo da cidade abre todas as cidades do estado, com busca, a capital primeiro e as já mapeadas marcadas. Código em `PM`/`pmHtml()`.
+- O pedido roda pelo `pxTrabalhar` e abre Prospecções novas com o andamento e a lista em ordem de força.
+- Prospecções novas: clicar num estado só abre a lista. Botão **Mapear mais** e aviso quando a capital ainda não foi mapeada (antes, estado com poucas empresas soltas, como a Bahia, parecia pronto).
